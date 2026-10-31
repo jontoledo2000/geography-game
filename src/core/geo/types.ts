@@ -20,6 +20,10 @@ export interface CountryShape {
   /** English display name (interim, until i18n data lands). */
   readonly name: string;
   readonly status: CountryStatus;
+  /** For territories: the state responsible for them, so game rules can decide how to score a click. */
+  readonly sovereignId?: string;
+  /** Natural Earth `ADM0_A3` codes whose geometry was merged into this shape (provenance). */
+  readonly sourceIds: readonly string[];
   readonly polygons: readonly Polygon[];
   readonly bbox: BBox;
   /** Point guaranteed inside the largest polygon (pole of inaccessibility). */
@@ -50,15 +54,13 @@ export interface MapDataset {
     readonly sha256: string;
   };
   readonly projection: MapProjection;
-  /** Geographic frame of the data (degrees). Geometry outside it is clipped. */
-  readonly coverage: {
-    readonly lon: readonly [number, number];
-    readonly lat: readonly [number, number];
-  };
-  /** Size of the clipped coverage in map units. */
+  /**
+   * Coverage is the projected rectangle [0, 0, width, height]: geometry outside it is clipped.
+   * It is derived from geographic anchors (see data-pipeline/europe.config.ts).
+   */
   readonly width: number;
   readonly height: number;
-  /** Default camera framing in map units. Independent from coverage. */
+  /** Default camera framing in map units. Independent from (and smaller than) coverage. */
   readonly initialView: BBox;
   readonly countries: readonly CountryShape[];
 }
