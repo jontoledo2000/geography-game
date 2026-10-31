@@ -1,0 +1,64 @@
+/**
+ * Planar map model. All coordinates are in "map units": already projected by
+ * the data pipeline, origin top-left, y growing downwards.
+ */
+export type Point = readonly [x: number, y: number];
+
+/** Closed implicitly: the first point is not repeated at the end. */
+export type Ring = readonly Point[];
+
+/** `[exterior, ...holes]`. Exterior rings have positive `ringArea`, holes negative. */
+export type Polygon = readonly Ring[];
+
+export type BBox = readonly [minX: number, minY: number, maxX: number, maxY: number];
+
+export type CountryStatus = 'sovereign' | 'partially_recognized' | 'territory';
+
+export interface CountryShape {
+  /** ISO 3166-1 alpha-3, or a documented exception (e.g. `XKX` for Kosovo). */
+  readonly id: string;
+  /** English display name (interim, until i18n data lands). */
+  readonly name: string;
+  readonly status: CountryStatus;
+  readonly polygons: readonly Polygon[];
+  readonly bbox: BBox;
+  /** Point guaranteed inside the largest polygon (pole of inaccessibility). */
+  readonly labelPoint: Point;
+  /** Spherical area of the unsimplified, unclipped source geometry. */
+  readonly areaKm2: number;
+}
+
+export interface MapProjection {
+  /** Spherical Lambert azimuthal equal-area as implemented by d3-geo (not EPSG:3035). */
+  readonly type: 'd3.geoAzimuthalEqualArea';
+  /** d3 `rotate` ([λ, φ] in degrees); the projection centre is (-λ, -φ). */
+  readonly rotate: readonly [number, number];
+  /** d3 `scale`: map units per Earth radius. */
+  readonly scale: number;
+  readonly translate: readonly [number, number];
+  /** Kilometres per map unit at the projection centre (equal-area: exact for areas everywhere). */
+  readonly kmPerUnit: number;
+}
+
+export interface MapDataset {
+  readonly schemaVersion: 1;
+  readonly region: 'europe';
+  readonly source: {
+    readonly name: string;
+    readonly version: string;
+    readonly url: string;
+    readonly sha256: string;
+  };
+  readonly projection: MapProjection;
+  /** Geographic frame of the data (degrees). Geometry outside it is clipped. */
+  readonly coverage: {
+    readonly lon: readonly [number, number];
+    readonly lat: readonly [number, number];
+  };
+  /** Size of the clipped coverage in map units. */
+  readonly width: number;
+  readonly height: number;
+  /** Default camera framing in map units. Independent from coverage. */
+  readonly initialView: BBox;
+  readonly countries: readonly CountryShape[];
+}
