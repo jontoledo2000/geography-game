@@ -90,8 +90,10 @@ export const europeConfig = {
 
   simplification: {
     /** Visvalingam minimum triangle area, in map units². Tuned against the fidelity report. */
-    minWeight: 0.0005,
+    minWeight: 0.02,
     /** Shapes smaller than this keep every vertex (microstates, small islands states). */
     protectBelowKm2: 3000,
+    /** Rings (islands, enclaves) smaller than this keep every vertex, so they can never vanish. */
+    protectRingsBelowKm2: 50,
   },
 };
