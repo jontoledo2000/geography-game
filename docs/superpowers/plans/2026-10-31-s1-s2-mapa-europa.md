@@ -10,13 +10,26 @@
 
 **Spec:** prompt de inicialización de la Fase 0 (secciones 2, 6, 7, 8) + `docs/decisions/0001-stack-inicial.md` + `CLAUDE.md`.
 
+## Estado
+
+**S1 (Tasks 1–4): completada** en `feat/s1-geo-pipeline` (2026-10-31). Cambios respecto al plan original, decididos durante la ejecución:
+
+- Coordenadas con **3 decimales** (no 2): con 1 unidad ≈ 6,85 km, 2 decimales (≈ 69 m) deformaban Mónaco y el Vaticano.
+- `MapDataset` separa **cobertura** (`width × height`, derivada de anclajes geográficos) de **`initialView`**; Canarias, Madeira y Azores están en los datos.
+- `CountryShape` sin `playable`; añade `sourceIds` (procedencia) y `sovereignId` (territorios). Lo jugable lo deciden los **GameSets** (`src/core/game/gameSet.ts`, `src/data/gameSets.ts`).
+- Ids: `idOverrides[ADM0_A3] ?? ISO_A3_EH`; el build falla ante fusiones o estados no decididos explícitamente.
+- Simplificación: protección de anillos pequeños además de países pequeños; métrica de **desviación posicional** (Hausdorff dirigida) además del área. `minWeight = 0.02` (489 KB gzip; el objetivo de 400 KB es orientativo).
+- Resultados y limitaciones: `data-pipeline/README.md`.
+
+Antes de S2: revisar el algoritmo de selección de microestados (Task 6) priorizando selecciones geométricas inequívocas (condición de aprobación de S1).
+
 ## Global Constraints
 
 - `src/core` sin React, sin DOM, sin dependencias externas en tiempo de ejecución.
 - La app no proyecta: consume coordenadas planas ya proyectadas.
 - Fuente: Natural Earth **v5.1.2**, `geojson/ne_10m_admin_0_countries.geojson`, URL fijada al tag, verificada con SHA-256.
-- Proyección: Lambert Azimuthal Equal Area centrada en 10°E 52°N (equivalente a ETRS89-LAEA / EPSG:3035).
-- Sistema de coordenadas del dataset: ancho 1000 unidades, origen arriba-izquierda, y hacia abajo; coordenadas redondeadas a 2 decimales.
+- Proyección: `d3.geoAzimuthalEqualArea` **esférica** centrada en 10°E 52°N (mismo centro que ETRS89-LAEA / EPSG:3035, pero **no** idéntica: EPSG:3035 es elipsoidal; ver `docs/geo/europa-territorios.md`).
+- Sistema de coordenadas del dataset: ancho 1000 unidades, origen arriba-izquierda, y hacia abajo; coordenadas redondeadas a 3 decimales.
 - Presupuesto: `europe.json` ≤ 400 KB gzip.
 - Objetivo táctil mínimo: 44 px (radio 22 px).
 - Identificadores ISO 3166-1 alpha-3; excepción Kosovo `XKX`.

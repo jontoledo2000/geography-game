@@ -37,3 +37,47 @@ Verificadas el 2026-10-31 con `npm view` antes de instalar:
 | `@types/*`, `@types/geojson`, `@types/node@24` | —       | MIT      | Tipos                                                  |
 
 `polylabel` no publica tipos: declaración local en `polylabel.d.ts`.
+
+## Algoritmo (resumen)
+
+1. Cada feature se proyecta y recorta con el stream de d3 (`precision 0.01`), se redondea a 3 decimales (≈ 6,9 m) y se agrupa en polígonos por orientación (`rings.ts`).
+2. Topología plana (`topojson-server`): cada frontera compartida es un único arco, así que vecinos simplificados nunca dejan huecos ni solapes.
+3. `presimplify` (Visvalingam, área de triángulo en unidades²) + **protección** (peso ∞) de: todos los arcos de países < 3000 km² y todos los arcos de anillos < 50 km² (islas, enclaves). Una isla puede perder vértices, nunca desaparecer.
+4. `simplify(minWeight = 0.02 unidades² ≈ 0,94 km²)`; `merge` por id (disuelve fronteras internas de las fusiones, p. ej. Chipre).
+5. Metadatos: `bbox`, `labelPoint` (`polylabel` sobre el polígono mayor), `areaKm2` (área esférica de la fuente sin simplificar ni recortar).
+
+El build es determinista (mismo hash de salida en ejecuciones repetidas).
+
+## Resultados (dataset actual)
+
+| Métrica                                                                                | Valor                                                                  |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Formas                                                                                 | 73 (todas las de la cobertura, incluidos países de contexto)           |
+| Vértices                                                                               | 138 203 → 76 930                                                       |
+| Tamaño                                                                                 | 1,34 MB sin comprimir · **489 KB gzip** (objetivo orientativo: 400 KB) |
+| Desviación posicional máx. (Hausdorff dirigida, vértice original → borde simplificado) | mediana 0,92 km · p90 2,41 km · máx. 3,46 km (RUS)                     |
+| Desviación de área                                                                     | mediana 0,003 % · máx. 0,22 %                                          |
+| Polígonos perdidos                                                                     | 0 (Chipre 11 → 1 es la fusión documentada)                             |
+| Escala                                                                                 | 1 unidad = 6,853 km; cobertura 1000 × 848,7 unidades                   |
+
+Barrido de `minWeight` usado para elegir el valor (misma protección):
+
+| `minWeight`        | gzip   | Desviación máx. | Mediana |
+| ------------------ | ------ | --------------- | ------- |
+| 0,02 (**elegido**) | 489 KB | 3,5 km          | 0,92 km |
+| 0,05               | 369 KB | 7,2 km          | 1,7 km  |
+| 0,1                | 289 KB | 17,8 km         | 2,6 km  |
+
+Se prioriza la fidelidad sobre el tamaño (decisión del 2026-10-31). El 26 % de los vértices pertenece a formas fuera de todo GameSet; Groenlandia y Canadá suman el 18 % (fiordos en las esquinas de la cobertura).
+
+## Validación (`npm test`)
+
+- `src/data/europe.test.ts`: esquema, ids, anillos (orientación, límites, finitud), `bbox`, `labelPoint`, enclaves (SMR y VAT fuera de ITA), microestados, multipolígonos, fusiones, estados y GameSets (44 / 46 / 51).
+- `data-pipeline/validate.test.ts`: reconstruye la proyección con d3 a partir de los parámetros guardados y comprueba anclajes de cobertura, islas atlánticas sobre su país, proyección inversa, **equivalencia de áreas** (área proyectada × `kmPerUnit²` vs. área esférica, < 1 %), coherencia del informe, 0 polígonos perdidos, umbrales de área (2 % / 5 %), desviación ≤ 5 km y tamaño (guarda dura 600 KB).
+- Comprobado por mutación: con `minWeight = 0.1` el test de desviación falla.
+
+## Limitaciones conocidas
+
+- **Microestados en la fuente 1:10m:** la geometría de Natural Earth es aproximada a esta escala. Vaticano: 0,01 km² en la fuente (real ≈ 0,49 km²); Mónaco: 18,8 km² (real ≈ 2 km²); Gibraltar: 3,7 km² (real ≈ 6,7 km²). San Marino, Liechtenstein, Andorra, Malta y Luxemburgo son coherentes. `areaKm2` es el área **de la geometría fuente**, no la oficial. La selección de microestados en S2 se resolverá con marcadores, no con su geometría.
+- Accidentes menores que la rejilla de 3 decimales (≈ 7 m) desaparecen en el redondeo (antes de simplificar; no cuentan como pérdidas).
+- Los tests de fidelidad leen `reports/europe.report.json`, generado por el mismo build; el test de coherencia impide que quede desfasado respecto al dataset.

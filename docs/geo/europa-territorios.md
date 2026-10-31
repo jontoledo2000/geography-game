@@ -82,9 +82,15 @@ Por defecto `sovereign`. El campo `TYPE` de Natural Earth **no** es fiable para 
 - **Unidades:** `kmPerUnit = R / scale` con R = 6371,0088 km (radio medio IUGG). Al ser una proyección equivalente (equal-area) sobre la esfera, `área en unidades² × kmPerUnit²` reproduce el área esférica; los tests lo usan para validar proyección y unidades.
 - **Recorte:** `clipExtent` de d3 sobre el rectángulo proyectado de cobertura, aplicado tras proyectar.
 
+## Calidad de la fuente para microestados
+
+A escala 1:10m, Natural Earth aproxima los microestados: el polígono del Vaticano mide 0,01 km² (real ≈ 0,49 km²) y el de Mónaco 18,8 km² (real ≈ 2 km²). No afecta a la identificación (los ids y los enclaves son correctos), pero sí a su forma. Métricas y detalle: `data-pipeline/README.md`.
+
 ## Decisiones pendientes
 
 1. Conjunto por defecto definitivo (hoy `europe-extended`, provisional).
 2. Cómo puntúa un modo un clic en un territorio (`ALA` → ¿Finlandia?). Lo decide cada modo con `sovereignId`.
 3. Insets o vistas dedicadas para Canarias, Madeira y Azores (los datos ya están).
 4. Representación de Chipre en un posible modo experto.
+5. Tamaño: si se quiere bajar de 400 KB sin perder fidelidad en Europa, opciones por orden de impacto: reducir la cobertura noroeste (Groenlandia/Canadá), simplificar más las formas lejos de la vista inicial, o niveles de detalle (LOD) cargados según el zoom.
+6. Fuente de mayor resolución para microestados (debe ser dominio público o licencia permisiva; OSM queda excluido por ODbL).
