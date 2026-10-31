@@ -50,15 +50,15 @@ El build es determinista (mismo hash de salida en ejecuciones repetidas).
 
 ## Resultados (dataset actual)
 
-| Métrica                                                                                | Valor                                                                  |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Formas                                                                                 | 73 (todas las de la cobertura, incluidos países de contexto)           |
-| Vértices                                                                               | 138 203 → 76 930                                                       |
-| Tamaño                                                                                 | 1,34 MB sin comprimir · **489 KB gzip** (objetivo orientativo: 400 KB) |
-| Desviación posicional máx. (Hausdorff dirigida, vértice original → borde simplificado) | mediana 0,92 km · p90 2,41 km · máx. 3,46 km (RUS)                     |
-| Desviación de área                                                                     | mediana 0,003 % · máx. 0,22 %                                          |
-| Polígonos perdidos                                                                     | 0 (Chipre 11 → 1 es la fusión documentada)                             |
-| Escala                                                                                 | 1 unidad = 6,853 km; cobertura 1000 × 848,7 unidades                   |
+| Métrica                                                                                | Valor                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Formas                                                                                 | 73 (todas las de la cobertura, incluidos países de contexto)                                                                  |
+| Vértices                                                                               | 138 203 → 76 911                                                                                                              |
+| Tamaño                                                                                 | 1,37 MB (1 367 833 bytes) sin comprimir · **489 KB gzip** (objetivo orientativo: 400 KB)                                      |
+| Desviación posicional máx. (Hausdorff dirigida, vértice original → borde simplificado) | sobre las 73 formas: mediana 0,92 km · p90 2,41 km (rango más cercano) · máx. 3,46 km (RUS)                                   |
+| Desviación de área                                                                     | mediana 0,003 % · máx. 0,22 %                                                                                                 |
+| Polígonos perdidos                                                                     | 0 por simplificación. (Chipre: las 11 partes fuente quedan en 1 polígono por la fusión; el informe mide "antes" ya fusionado) |
+| Escala                                                                                 | 1 unidad = 6,853 km; cobertura 1000 × 848,7 unidades                                                                          |
 
 Barrido de `minWeight` usado para elegir el valor (misma protección):
 
@@ -74,7 +74,9 @@ Se prioriza la fidelidad sobre el tamaño (decisión del 2026-10-31). El 26 % de
 
 - `src/data/europe.test.ts`: esquema, ids, anillos (orientación, límites, finitud), `bbox`, `labelPoint`, enclaves (SMR y VAT fuera de ITA), microestados, multipolígonos, fusiones, estados y GameSets (44 / 46 / 51).
 - `data-pipeline/validate.test.ts`: reconstruye la proyección con d3 a partir de los parámetros guardados y comprueba anclajes de cobertura, islas atlánticas sobre su país, proyección inversa, **equivalencia de áreas** (área proyectada × `kmPerUnit²` vs. área esférica, < 1 %), coherencia del informe, 0 polígonos perdidos, umbrales de área (2 % / 5 %), desviación ≤ 5 km y tamaño (guarda dura 600 KB).
+- `data-pipeline/topo.test.ts` y `rings.test.ts`: helpers del build (anillos desde arcos con dirección, desviación posicional, agrupación de anillos).
 - Comprobado por mutación: con `minWeight = 0.1` el test de desviación falla.
+- Revisión independiente (2026-10-31): un bug confirmado y corregido — el área de anillos reconstruidos desde arcos ignoraba la dirección de los arcos invertidos (61 de 899 anillos con área errónea; PSE y una parte de CYP quedaban sobreprotegidos). Sin pérdida de geometría en ningún momento.
 
 ## Limitaciones conocidas
 

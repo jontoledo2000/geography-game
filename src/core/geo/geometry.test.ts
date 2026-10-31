@@ -62,15 +62,23 @@ describe('pointInPolygon', () => {
     expect(pointInPolygon([-1, -1], squareWithHole)).toBe(false);
   });
 
-  it('is stable on vertices and edges', () => {
+  it('assigns a point on a shared border to exactly one of two neighbours', () => {
+    // Half-open rule: a click on a border never selects both countries, nor neither.
+    const right: Polygon = [
+      [
+        [10, 0],
+        [20, 0],
+        [20, 10],
+        [10, 10],
+      ],
+    ];
     for (const p of [
-      [0, 0],
       [10, 5],
-      [5, 0],
+      [10, 0.5],
+      [10, 9.5],
     ] as const) {
-      const r = pointInPolygon(p, squareWithHole);
-      expect(typeof r).toBe('boolean');
-      expect(pointInPolygon(p, squareWithHole)).toBe(r);
+      const hits = [pointInPolygon(p, islandA), pointInPolygon(p, right)].filter(Boolean);
+      expect(hits, `${p}`).toHaveLength(1);
     }
   });
 });

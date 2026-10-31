@@ -17,7 +17,7 @@ import type {
 } from 'topojson-specification';
 
 type Topology = GenericTopology<Objects<{ id: string }>>;
-import { bboxOf, pointToSegmentDistance, polygonArea } from '../src/core/geo/geometry.ts';
+import { bboxOf, polygonArea } from '../src/core/geo/geometry.ts';
 import type {
   BBox,
   CountryShape,
@@ -29,6 +29,7 @@ import type {
 import { europeConfig, type GeoAnchor } from './europe.config.ts';
 import { fetchSource } from './fetch.ts';
 import { cleanRing, ringsToPolygons } from './rings.ts';
+import { arcIndex, maxVertexDeviation, ringAreaFromArcs, topologyRings } from './topo.ts';
 import { naturalEarthCountries10m as source } from './sources.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,38 +120,6 @@ function totalArea(polygons: readonly Polygon[]): number {
   return polygons.reduce((a, p) => a + polygonArea(p), 0);
 }
 
-/**
- * Directed Hausdorff distance (map units): the farthest any original vertex lies from the
- * simplified boundary. Bbox-pruned brute force; fine for a build step.
- */
-function maxVertexDeviation(original: readonly Polygon[], simplified: readonly Polygon[]): number {
-  const segments: [Point, Point, BBox][] = [];
-  for (const ring of simplified.flat()) {
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % ring.length]!;
-      segments.push([
-        a,
-        b,
-        [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])],
-      ]);
-    });
-  }
-  let worst = 0;
-  for (const p of original.flat(2)) {
-    let best = Infinity;
-    for (const [a, b, [x0, y0, x1, y1]] of segments) {
-      // Lower bound from the segment bbox: skip segments that cannot beat the current best.
-      const dx = Math.max(x0 - p[0], 0, p[0] - x1);
-      const dy = Math.max(y0 - p[1], 0, p[1] - y1);
-      if (dx >= best || dy >= best) continue;
-      best = Math.min(best, pointToSegmentDistance(p, a, b));
-      if (best === 0) break;
-    }
-    worst = Math.max(worst, best);
-  }
-  return worst;
-}
-
 function toGeoJsonPolygons(polygons: readonly Polygon[]): MultiPolygon {
   return {
     type: 'MultiPolygon',
@@ -158,18 +127,6 @@ function toGeoJsonPolygons(polygons: readonly Polygon[]): MultiPolygon {
       poly.map((ring) => [...ring.map((p) => [...p]), [...ring[0]!]]),
     ),
   };
-}
-
-/** Each ring of a topology geometry as a list of absolute arc indices. */
-function ringArcs(geom: TopoPolygon | TopoMultiPolygon): number[][] {
-  const rings = geom.type === 'Polygon' ? geom.arcs : geom.arcs.flat();
-  return rings.map((ring) => ring.map((i) => (i < 0 ? ~i : i)));
-}
-
-/** Unsigned planar area of a ring rebuilt from (unquantized) topology arcs. */
-function ringAreaFromArcs(topo: Topology, arcs: readonly number[]): number {
-  const points: Point[] = arcs.flatMap((i) => topo.arcs[i]!.map(([x, y]) => [x!, y!] as const));
-  return Math.abs(polygonArea([points]));
 }
 
 async function main(): Promise<void> {
@@ -272,9 +229,10 @@ async function main(): Promise<void> {
   const protectedArcs = new Set<number>();
   for (const geom of geometries) {
     const whole = protectedIds.includes(geom.properties!.id);
-    for (const arcs of ringArcs(geom)) {
-      if (whole || ringAreaFromArcs(topo, arcs) < smallRingUnits)
-        arcs.forEach((i) => protectedArcs.add(i));
+    for (const ring of topologyRings(geom)) {
+      if (whole || ringAreaFromArcs(topo.arcs, ring) < smallRingUnits) {
+        ring.forEach((ref) => protectedArcs.add(arcIndex(ref)));
+      }
     }
   }
   for (const i of protectedArcs) for (const point of topo.arcs[i]!) point[2] = Infinity;

@@ -28,7 +28,10 @@ export interface CountryShape {
   readonly bbox: BBox;
   /** Point guaranteed inside the largest polygon (pole of inaccessibility). */
   readonly labelPoint: Point;
-  /** Spherical area of the unsimplified, unclipped source geometry. */
+  /**
+   * Spherical area of the unsimplified source features that reach the coverage, each counted in
+   * full (not clipped). Source geometry, not official area: see data-pipeline/README.md.
+   */
   readonly areaKm2: number;
 }
 

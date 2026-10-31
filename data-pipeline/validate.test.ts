@@ -86,7 +86,9 @@ describe('fidelity report', () => {
     }
   });
 
-  it('never drops a polygon (islands) except documented merges', () => {
+  // Scope: simplification only. Rings below the 3-decimal grid are removed earlier, when
+  // rounding, and clipping removes what lies outside coverage; both are documented.
+  it('simplification never drops a polygon (islands, enclaves)', () => {
     for (const row of report.countries) {
       expect(row.polygonsAfter, row.id).toBe(row.polygonsBefore);
     }
