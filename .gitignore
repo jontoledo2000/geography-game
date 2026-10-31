@@ -33,3 +33,6 @@ Thumbs.db
 # Vite
 *.local
 scripts/browser/out/
+
+# Wrangler (Cloudflare) local state
+.wrangler/

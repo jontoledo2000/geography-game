@@ -1,0 +1,12 @@
+// Cloudflare Workers with static assets: serves the Vite build (dist/) from the existing Worker
+// "geo-app". No Worker script and no credentials here; deployment runs only from the manual
+// GitHub Actions workflow (.github/workflows/deploy-cloudflare.yml). See docs/deploy.md.
+{
+  "name": "geo-app",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    // Single-page app without client-side routes: unknown paths get a plain 404.
+    "not_found_handling": "none",
+  },
+}
