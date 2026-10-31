@@ -21,7 +21,7 @@
 - Simplificación: protección de anillos pequeños además de países pequeños; métrica de **desviación posicional** (Hausdorff dirigida) además del área. `minWeight = 0.02` (489 KB gzip; el objetivo de 400 KB es orientativo).
 - Resultados y limitaciones: `data-pipeline/README.md`.
 
-Antes de S2: revisar el algoritmo de selección de microestados (Task 6) priorizando selecciones geométricas inequívocas (condición de aprobación de S1).
+Algoritmo de selección de microestados **revisado** (Task 6): la geometría inequívoca manda; marcadores, tolerancias y zoom contextual solo resuelven ambigüedades, que se devuelven explícitamente (`kind: 'ambiguous'`) en lugar de adivinarse. Pendiente de aprobación antes de S2.
 
 ## Global Constraints
 
@@ -64,8 +64,8 @@ Reglas de representación (independientes de los GameSets):
 | Kosovo                                                       | Forma propia, id `XKX`, `status: 'partially_recognized'`                                                    |
 | Islas Feroe, Gibraltar, Åland, Isla de Man, Jersey, Guernsey | Formas propias, `status: 'territory'` (seleccionables; ningún GameSet candidato las incluye)                |
 | Rusia y transcontinentales                                   | Recortados por la extensión del mapa                                                                        |
-| Canarias, Madeira, Azores, ultramar                          | Fuera de la extensión (recortados). Insets: decisión futura                                                 |
-| Extensión                                                    | lon −25…50, lat 34…72 (recorte en espacio proyectado)                                                       |
+| Canarias, Madeira, Azores                                    | **Dentro de la cobertura** (en los datos), fuera de la vista inicial. Insets: decisión futura               |
+| Cobertura / vista inicial                                    | Separadas: cobertura por anclajes geográficos; `initialView` Islandia–Volga, Chipre–Cabo Norte              |
 
 Campo de Natural Earth para ids: `ADM0_A3` con tabla de excepciones (p. ej. `KOS` → `XKX`), porque `ISO_A3` vale `-99` en algunos países. Verificar en la Task 2.
 
@@ -225,23 +225,30 @@ Orden de operaciones (decisión, no derivable de los tests):
 
 - Consumes: Task 1, Task 5.
 - Produces:
-  - `interface HitOptions { readonly markerRadiusPx: number; readonly minScreenSizePx: number; readonly tolerancePx: number }` — defaults `DEFAULT_HIT_OPTIONS = { markerRadiusPx: 22, minScreenSizePx: 12, tolerancePx: 8 }`
+  - `interface HitOptions { readonly markerVisibleRadiusPx: number; readonly markerTouchRadiusPx: number; readonly minScreenSizePx: number; readonly coastTolerancePx: number }` — `DEFAULT_HIT_OPTIONS = { markerVisibleRadiusPx: 8, markerTouchRadiusPx: 22, minScreenSizePx: 12, coastTolerancePx: 8 }`
   - `needsMarker(country: CountryShape, k: number, opts: HitOptions): boolean` — `max(ancho, alto del bbox)·k < minScreenSizePx`
-  - `hitTest(countries: readonly CountryShape[], camera: Camera, screenPoint: Point, opts?: HitOptions): string | null`
+  - `type HitResult = { kind: 'country'; id: string; via: 'geometry' | 'marker' | 'tolerance' } | { kind: 'ambiguous'; ids: readonly string[]; focus: BBox } | { kind: 'none' }`
+  - `hitTest(countries: readonly CountryShape[], camera: Camera, screenPoint: Point, opts?: HitOptions): HitResult`
 
-Algoritmo (orden de prioridad, decisión de diseño):
+Algoritmo (revisado tras S1: **la geometría inequívoca manda**; marcadores, tolerancias y zoom contextual solo resuelven dificultades de interacción):
 
-1. **Marcadores**: entre los países con `needsMarker`, el más cercano cuyo `labelPoint` esté a ≤ `markerRadiusPx` en pantalla. Así se pueden seleccionar los enclaves (Vaticano, San Marino) aunque estén dentro de Italia.
-2. **Contención exacta**: prefiltrar por `bbox`, `pointInPolygon`; si hay varios, gana el de menor área.
-3. **Tolerancia**: el país más cercano con `distanceToPolygon ≤ tolerancePx / k`.
-4. Si no, `null`.
+1. **Geometría exacta**: prefiltrar por `bbox` y `pointInPolygon`. Los enclaves son huecos del contenedor, así que un punto dentro del Vaticano solo está dentro del Vaticano. → candidato `G` (o ninguno).
+2. **Marcadores cercanos**: países con `needsMarker` cuyo `labelPoint` esté a ≤ `markerTouchRadiusPx` en pantalla → conjunto `M`.
+3. Decisión:
+   - Puntero sobre el **disco visible** de un marcador (≤ `markerVisibleRadiusPx`) → ese país, `via: 'marker'`. Es lo que el jugador ve y toca.
+   - `G` existe y `M` está vacío → `G`, `via: 'geometry'`. Caso habitual; es inequívoco.
+   - `G` existe y `M` no está vacío (p. ej. tocar Roma junto al Vaticano, fuera de su disco) → `ambiguous` con `ids = [G, ...M]` y `focus` = unión de sus `bbox`. **No se adivina.**
+   - Sin `G` (mar) y exactamente un candidato entre `M` ∪ {países a ≤ `coastTolerancePx`} → ese país (`marker` o `tolerance`); varios → `ambiguous`; ninguno → `none`.
+4. **Zoom contextual** (responsabilidad de la UI, Task 7): ante `ambiguous`, la cámara se acerca a `focus` hasta que los candidatos superen `minScreenSizePx` y dejen de necesitar marcador; el siguiente toque ya es geométrico. En modos de juego, la UI puede optar por un selector de candidatos en vez de zoom.
 
 - [ ] **Step 1: Tests que fallan** (fixtures sintéticas + `europe.json` real):
-  - fixture con enclave: clic dentro del hueco → el enclave; en el exterior → el contenedor.
-  - el `labelPoint` de cada país de `europe-with-transcontinental` (el GameSet más amplio), a la cámara de `fitBounds` en 1280×800, devuelve su id, **excepto** los que necesitan marcador, que se comprueban con el marcador. Objetivo: 100 %.
-  - los 6 microestados (VAT, MCO, SMR, LIE, AND, MLT) son seleccionables a la cámara inicial en 390×844 (móvil) mediante marcador.
-  - un punto en el Atlántico lejos de la costa → `null` (Review Focus 4).
-  - a 1 px fuera de la costa de Malta con zoom alto → MLT por tolerancia.
+  - fixture con enclave: clic dentro del hueco → el enclave (`geometry`); en el exterior lejos del enclave → el contenedor (`geometry`).
+  - el `labelPoint` de cada país de `europe-with-transcontinental` que no necesita marcador, a la cámara de `fitBounds(initialView)` en 1280×800, devuelve `{ kind: 'country', id, via: 'geometry' }`. Objetivo: 100 %.
+  - los 6 microestados (VAT, MCO, SMR, LIE, AND, MLT) son seleccionables en 390×844 (móvil) tocando el centro de su marcador (`via: 'marker'`).
+  - **Roma** (Italia, a pocos píxeles del Vaticano pero fuera de su disco visible) a la cámara inicial → `ambiguous` con `ITA` y `VAT`; con zoom suficiente → `ITA` por geometría.
+  - con zoom suficiente, un punto dentro del polígono de VAT → `VAT` por `geometry` (sin marcador).
+  - un punto en el Atlántico lejos de la costa → `none` (Review Focus 4).
+  - a 1 px de la costa de Malta con zoom alto → `MLT` por `tolerance`; un punto en el mar equidistante de dos países a menos de la tolerancia → `ambiguous`.
 - [ ] **Step 2:** FALLA. **Step 3:** Implementar. **Step 4:** `npm run check` → PASA.
 - [ ] **Step 5:** Commit: `feat(core): add hit testing with markers for small countries`
 
@@ -262,6 +269,7 @@ Decisiones de implementación:
 - Paths calculados una vez con `useMemo`.
 - **La cámara vive en un `ref`**: durante el gesto se aplica `transform` al `<g>` directamente en `requestAnimationFrame`, sin re-renderizar React por frame. El estado de React solo cambia al terminar el gesto (para recalcular marcadores) y con la selección.
 - Pointer events en el `<svg>` raíz (nunca en paths individuales): clic = `pointerup` con desplazamiento < 6 px → `hitTest`; > 6 px → pan. Dos punteros → `pinch`; si se levanta uno, re-anclar el pan al puntero restante (Review Focus 2). `wheel` con `{ passive: false }`: `factor = Math.exp(-deltaY * 0.002)` (`ctrlKey` incluido). `pointercancel` resetea el gesto (Review Focus 5). `touch-action: none`.
+- `HitResult`: `country` → `onSelect(id)`; `none` → `onSelect(null)`; `ambiguous` → zoom contextual animado a `focus` (sin cambiar la selección).
 - `ResizeObserver` → `clampCamera` con el nuevo viewport.
 - Botones +/− y "encuadrar" (accesibilidad y escritorio sin rueda).
 
