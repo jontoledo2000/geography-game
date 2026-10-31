@@ -1,6 +1,6 @@
 # Europa: criterios geográficos y geopolíticos
 
-- **Estado:** provisional (aprobado para S1 el 2026-10-31). Ninguna lista es definitiva.
+- **Estado:** aprobado para S1 y S2 (2026-10-31). Los GameSets siguen siendo configurables.
 - **Configuración:** `data-pipeline/europe.config.ts` (fuente de verdad ejecutable) y `src/data/gameSets.ts`.
 
 ## Principio
@@ -14,11 +14,11 @@ La **geometría** es neutral y completa dentro de la cobertura: el dataset conti
 
 ## GameSets candidatos
 
-| GameSet                                        | Criterio                                                                                                             | Nº  |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --- |
-| `europe-m49`                                   | Región 150 "Europe" de UN M49: 43 Estados miembros de la ONU + Santa Sede                                            | 44  |
-| `europe-extended` (**referencia provisional**) | `europe-m49` + Chipre (UE, Consejo de Europa; M49 lo clasifica en Asia Occidental) + Kosovo (reconocimiento parcial) | 46  |
-| `europe-with-transcontinental`                 | `europe-extended` + Turquía, Georgia, Armenia, Azerbaiyán, Kazajistán                                                | 51  |
+| GameSet                             | Criterio                                                                                                             | Nº  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --- |
+| `europe-m49`                        | Región 150 "Europe" de UN M49: 43 Estados miembros de la ONU + Santa Sede                                            | 44  |
+| `europe-extended` (**por defecto**) | `europe-m49` + Chipre (UE, Consejo de Europa; M49 lo clasifica en Asia Occidental) + Kosovo (reconocimiento parcial) | 46  |
+| `europe-with-transcontinental`      | `europe-extended` + Turquía, Georgia, Armenia, Azerbaiyán, Kazajistán                                                | 51  |
 
 Lista M49 **verificada** el 2026-10-31 contra la [página oficial de la División de Estadística de la ONU](https://unstats.un.org/unsd/methodology/m49/): los 44 Estados coinciden; Chipre figura en Asia Occidental (145). M49 incluye además **territorios** en la región Europa (`ALA`, `FRO`, `GGY`, `IMN`, `JEY`, `SJM`, `GIB`); `europe-m49` toma **solo los Estados**. Svalbard y Jan Mayen (`SJM`) no es una forma separada en Natural Earth: forma parte de Noruega.
 
@@ -86,11 +86,17 @@ Por defecto `sovereign`. El campo `TYPE` de Natural Earth **no** es fiable para 
 
 A escala 1:10m, Natural Earth aproxima los microestados: el polígono del Vaticano mide 0,01 km² (real ≈ 0,49 km²) y el de Mónaco 18,8 km² (real ≈ 2 km²). No afecta a la identificación (los ids y los enclaves son correctos), pero sí a su forma. Métricas y detalle: `data-pipeline/README.md`.
 
+## Decisiones aprobadas (2026-10-31)
+
+1. **Conjunto por defecto:** `europe-extended` (46), `DEFAULT_GAME_SET` en `src/data/gameSets.ts`. Los otros conjuntos siguen disponibles (el explorador permite cambiarlo).
+2. **Territorios:** se pueden seleccionar en el explorador, que muestra su nombre y su soberanía (`sovereignId`), pero **no puntúan** en los modos de juego ni se aceptan como respuesta equivalente a su Estado soberano (tocar Åland no es una respuesta válida para Finlandia).
+3. **Selección:** la contención geométrica exacta manda; marcadores, tolerancia de costa y zoom contextual solo resuelven ambigüedades, que nunca se resuelven eligiendo un país arbitrariamente (ver el plan, Task 6).
+4. **Fuente:** se mantiene Natural Earth; no se añaden fuentes hasta observar problemas concretos en el mapa.
+5. **Fidelidad antes que tamaño:** se mantienen los 489 KB gzip y la simplificación actual; la preservación de islas y enclaves tiene prioridad sobre la compresión.
+
 ## Decisiones pendientes
 
-1. Conjunto por defecto definitivo (hoy `europe-extended`, provisional).
-2. Cómo puntúa un modo un clic en un territorio (`ALA` → ¿Finlandia?). Lo decide cada modo con `sovereignId`.
-3. Insets o vistas dedicadas para Canarias, Madeira y Azores (los datos ya están).
-4. Representación de Chipre en un posible modo experto.
-5. Tamaño: si se quiere bajar de 400 KB sin perder fidelidad en Europa, opciones por orden de impacto: reducir la cobertura noroeste (Groenlandia/Canadá), simplificar más las formas lejos de la vista inicial, o niveles de detalle (LOD) cargados según el zoom.
-6. Fuente de mayor resolución para microestados (debe ser dominio público o licencia permisiva; OSM queda excluido por ODbL).
+1. Insets o vistas dedicadas para Canarias, Madeira y Azores (los datos ya están).
+2. Representación de Chipre en un posible modo experto.
+3. Tamaño (aplazado por la decisión 5): opciones por orden de impacto si hiciera falta: reducir la cobertura noroeste (Groenlandia/Canadá), simplificar más las formas lejos de la vista inicial, o niveles de detalle (LOD) cargados según el zoom.
+4. Fuente de mayor resolución para microestados, solo si se observan problemas (dominio público o licencia permisiva; OSM queda excluido por ODbL).

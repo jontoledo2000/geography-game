@@ -1,0 +1,91 @@
+/* Mobile first: map on top, compact panel at the bottom. ≥ 900 px: side panel. */
+.explorer {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  /* dvh: the visible height on iOS Safari, with the browser bars. */
+  height: 100dvh;
+}
+
+.explorer__map {
+  min-height: 0;
+}
+
+.explorer__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.explorer__info {
+  min-height: 4.5em;
+}
+
+.explorer__name {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.explorer__status,
+.explorer__meta,
+.explorer__hint {
+  margin: 4px 0 0;
+}
+
+.explorer__status {
+  font-weight: 500;
+}
+
+.explorer__meta,
+.explorer__hint {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.explorer__set {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.explorer__set span {
+  white-space: nowrap;
+}
+
+.explorer__set select {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  /* ≥ 16px avoids the automatic zoom of iOS Safari on focus. */
+  font-size: 16px;
+}
+
+@media (min-width: 900px) {
+  .explorer {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 320px;
+  }
+
+  .explorer__panel {
+    justify-content: space-between;
+    padding: 24px;
+    border-top: none;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .explorer__set {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

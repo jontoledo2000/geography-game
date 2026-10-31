@@ -21,7 +21,17 @@
 - Simplificación: protección de anillos pequeños además de países pequeños; métrica de **desviación posicional** (Hausdorff dirigida) además del área. `minWeight = 0.02` (489 KB gzip; el objetivo de 400 KB es orientativo).
 - Resultados y limitaciones: `data-pipeline/README.md`.
 
-Algoritmo de selección de microestados **revisado** (Task 6): la geometría inequívoca manda; marcadores, tolerancias y zoom contextual solo resuelven ambigüedades, que se devuelven explícitamente (`kind: 'ambiguous'`) en lugar de adivinarse. Pendiente de aprobación antes de S2.
+Algoritmo de selección de microestados **revisado** (Task 6) y aprobado el 2026-10-31.
+
+**S2 (Tasks 5–8): implementada** en la misma rama (2026-10-31), pendiente de verificación manual en iPhone. Cambios respecto al plan:
+
+- **`focus` local** en `ambiguous`: caja alrededor del puntero y de los marcadores en competencia (ampliada por el radio táctil), no la unión de los `bbox` completos (que junto al Vaticano sería toda Italia). `zoomToFocus` (core) calcula el zoom contextual (≥ 2×); devuelve `null` en el zoom máximo y la UI ofrece entonces un **selector de candidatos**. El Vaticano (0,019 unidades) necesita marcador incluso con zoom máximo; los marcadores solapados (Jersey/Guernsey en móvil) se resuelven con 1–2 zooms contextuales (test).
+- Cámara: además `resizeCamera` (mantiene el centro al rotar/redimensionar) e `interpolateCamera` (animaciones con zoom geométrico).
+- Gestos: máquina de estados pura en `src/map/gestures.ts` con tests (tap/arrastre, pinch, levantar un dedo, cancel).
+- Bordes de la cobertura difuminados hacia el mar (`CoverageFade`): en móvil vertical se ve más allá de la cobertura.
+- El dataset se carga como chunk aparte (`import()`): shell 75 KB gzip.
+- Comprobaciones añadidas: `src/data/anomalies.test.ts` (ids esperados, picos, anillos degenerados, paths válidos) y vista previa visual versionada `data-pipeline/reports/europe.preview.svg` (`npm run data:preview`, test de frescura); `scripts/browser/` (34 comprobaciones de interacción y medición de fps en Chromium headless).
+- Rendimiento medido: `docs/perf/2026-10-31-s2-mapa-europa.md` (~60 fps en escritorio y móvil emulado, CPU ×1 y ×4). iPhone real: pendiente.
 
 ## Global Constraints
 

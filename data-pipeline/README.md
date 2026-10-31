@@ -4,7 +4,8 @@ Genera `src/data/europe.json` a partir de fuentes fijadas. Es reproducible: mism
 
 ```sh
 npm run data:fetch   # descarga a data-pipeline/.cache/ (ignorado) y verifica SHA-256
-npm run data:build   # proyecta, recorta, simplifica y escribe src/data/europe.json + reports/
+npm run data:build   # proyecta, recorta, simplifica y escribe src/data/europe.json + reports/ (incl. la vista previa)
+npm run data:preview # solo regenera reports/europe.preview.svg
 npm test             # valida integridad y fidelidad del dataset
 ```
 
@@ -12,14 +13,15 @@ TypeScript se ejecuta directamente con Node ≥ 24 (type stripping nativo): sin 
 
 ## Archivos
 
-| Archivo                      | Responsabilidad                                                              |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `sources.ts`                 | URL, versión, licencia y hash de cada fuente                                 |
-| `fetch.ts`                   | Descarga con caché y verificación de hash                                    |
-| `europe.config.ts`           | Proyección, cobertura, vista inicial, ids, fusiones, estados, simplificación |
-| `rings.ts`                   | Limpieza de anillos y agrupación en polígonos (exterior + huecos)            |
-| `build.ts`                   | Construcción del dataset y del informe de métricas                           |
-| `reports/europe.report.json` | Métricas por país: vértices, áreas, polígonos descartados                    |
+| Archivo                      | Responsabilidad                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `sources.ts`                 | URL, versión, licencia y hash de cada fuente                                    |
+| `fetch.ts`                   | Descarga con caché y verificación de hash                                       |
+| `europe.config.ts`           | Proyección, cobertura, vista inicial, ids, fusiones, estados, simplificación    |
+| `rings.ts`                   | Limpieza de anillos y agrupación en polígonos (exterior + huecos)               |
+| `build.ts`                   | Construcción del dataset y del informe de métricas                              |
+| `reports/europe.report.json` | Métricas por país: vértices, áreas, polígonos descartados                       |
+| `preview.ts`                 | Vista previa visual: `reports/europe.preview.svg` (ids, estados, vista inicial) |
 
 Criterios geopolíticos: [`docs/geo/europa-territorios.md`](../docs/geo/europa-territorios.md).
 
@@ -72,6 +74,8 @@ Se prioriza la fidelidad sobre el tamaño (decisión del 2026-10-31). El 26 % de
 
 ## Validación (`npm test`)
 
+- `src/data/anomalies.test.ts`: lista exacta de ids esperados (detecta países ausentes), sin picos (aristas > 25 unidades fuera del borde de cobertura; se comprueba que detecta uno inyectado), sin anillos degenerados, paths SVG válidos.
+- `data-pipeline/preview.test.ts`: la vista previa está al día con el dataset y dibuja y etiqueta todos los países.
 - `src/data/europe.test.ts`: esquema, ids, anillos (orientación, límites, finitud), `bbox`, `labelPoint`, enclaves (SMR y VAT fuera de ITA), microestados, multipolígonos, fusiones, estados y GameSets (44 / 46 / 51).
 - `data-pipeline/validate.test.ts`: reconstruye la proyección con d3 a partir de los parámetros guardados y comprueba anclajes de cobertura, islas atlánticas sobre su país, proyección inversa, **equivalencia de áreas** (área proyectada × `kmPerUnit²` vs. área esférica, < 1 %), coherencia del informe, 0 polígonos perdidos, umbrales de área (2 % / 5 %), desviación ≤ 5 km y tamaño (guarda dura 600 KB).
 - `data-pipeline/topo.test.ts` y `rings.test.ts`: helpers del build (anillos desde arcos con dirección, desviación posicional, agrupación de anillos).

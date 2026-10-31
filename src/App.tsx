@@ -1,20 +1,26 @@
-import { useState } from 'react';
-import { europe } from './data/europe.ts';
-import { DEFAULT_GAME_SET } from './data/gameSets.ts';
-import { MapView } from './map/MapView.tsx';
+import { useEffect, useState } from 'react';
+import type { MapDataset } from './core/geo/types.ts';
+import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
 
-const activeIds = new Set(DEFAULT_GAME_SET.countryIds);
-
+/** The dataset is a separate chunk (≈ 490 KB gzip) so the shell renders before it arrives. */
 export function App() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dataset, setDataset] = useState<MapDataset | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    import('./data/europe.ts')
+      .then((m) => !cancelled && setDataset(m.europe))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (dataset) return <MapExplorer dataset={dataset} />;
   return (
-    <main style={{ height: '100%' }}>
-      <MapView
-        dataset={europe}
-        activeIds={activeIds}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-      />
+    <main className="app-status" aria-busy={!failed}>
+      {failed ? 'No se pudo cargar el mapa. Recarga la página.' : 'Cargando mapa…'}
     </main>
   );
 }

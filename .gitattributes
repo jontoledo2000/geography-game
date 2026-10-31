@@ -5,3 +5,6 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+
+# Generated visual check of the dataset (see data-pipeline/preview.ts)
+data-pipeline/reports/europe.preview.svg -diff linguist-generated

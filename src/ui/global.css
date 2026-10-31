@@ -63,3 +63,10 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
 }
+
+.app-status {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-muted);
+}
