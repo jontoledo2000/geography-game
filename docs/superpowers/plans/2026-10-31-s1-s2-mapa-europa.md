@@ -25,9 +25,11 @@ Algoritmo de selección de microestados **revisado** (Task 6) y aprobado el 2026
 
 **S2 (Tasks 5–8): implementada** en la misma rama (2026-10-31), pendiente de verificación manual en iPhone. Cambios respecto al plan:
 
-- **`focus` local** en `ambiguous`: caja alrededor del puntero y de los marcadores en competencia (ampliada por el radio táctil), no la unión de los `bbox` completos (que junto al Vaticano sería toda Italia). `zoomToFocus` (core) calcula el zoom contextual (≥ 2×); devuelve `null` en el zoom máximo y la UI ofrece entonces un **selector de candidatos**. El Vaticano (0,019 unidades) necesita marcador incluso con zoom máximo; los marcadores solapados (Jersey/Guernsey en móvil) se resuelven con 1–2 zooms contextuales (test).
+- **`focus` local** en `ambiguous`: caja alrededor del puntero y de los marcadores en competencia (ampliada por el radio táctil), no la unión de los `bbox` completos (que junto al Vaticano sería toda Italia). `zoomToFocus` (core) calcula el zoom contextual (≥ 2×); devuelve `null` en el zoom máximo y la UI ofrece entonces un **selector de candidatos**. `maxK = 32 · minK` depende del viewport: el Vaticano (0,019 unidades) necesita marcador incluso con zoom máximo en cualquier pantalla, y en móvil también Mónaco y Gibraltar (en vertical); en el zoom máximo, tocar junto a ellos abre el selector de candidatos; los marcadores solapados (Jersey/Guernsey en móvil) se resuelven con 1–2 zooms contextuales (test).
 - Cámara: además `resizeCamera` (mantiene el centro al rotar/redimensionar) e `interpolateCamera` (animaciones con zoom geométrico).
-- Gestos: máquina de estados pura en `src/map/gestures.ts` con tests (tap/arrastre, pinch, levantar un dedo, cancel).
+- Gestos: máquina de estados pura en `src/map/gestures.ts` con tests (tap/arrastre, pinch, levantar un dedo, cancelación de un puntero, re-anclaje cuando la cámara cambia fuera del gesto: rueda, botones, animación, rotación).
+- `hitTest` recibe la cobertura: fuera de ella no se selecciona nada (la geometría está recortada en su borde).
+- Revisión independiente: sin defectos graves; 12 hallazgos menores, corregidos salvo la selección de países con teclado (pendiente, ver resumen de S2).
 - Bordes de la cobertura difuminados hacia el mar (`CoverageFade`): en móvil vertical se ve más allá de la cobertura.
 - El dataset se carga como chunk aparte (`import()`): shell 75 KB gzip.
 - Comprobaciones añadidas: `src/data/anomalies.test.ts` (ids esperados, picos, anillos degenerados, paths válidos) y vista previa visual versionada `data-pipeline/reports/europe.preview.svg` (`npm run data:preview`, test de frescura); `scripts/browser/` (34 comprobaciones de interacción y medición de fps en Chromium headless).

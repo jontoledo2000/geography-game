@@ -205,6 +205,24 @@ describe('hitTest on the Europe dataset', () => {
     });
   });
 
+  it('returns none outside the coverage, even next to land clipped at its edge', () => {
+    const camera = initialCamera(desktop);
+    const coverage = [0, 0, europe.width, europe.height] as const;
+    // Just beyond the eastern edge, where Russia and Kazakhstan are clipped.
+    const beyond = mapToScreen(camera, [europe.width + 3, 50]);
+    expect(hitTest(europe.countries, camera, beyond).kind).not.toBe('none'); // without bounds
+    expect(hitTest(europe.countries, camera, beyond, DEFAULT_HIT_OPTIONS, coverage)).toEqual({
+      kind: 'none',
+    });
+    // Inside the coverage nothing changes.
+    const deu = mapToScreen(camera, get('DEU').labelPoint);
+    expect(hitTest(europe.countries, camera, deu, DEFAULT_HIT_OPTIONS, coverage)).toEqual({
+      kind: 'country',
+      id: 'DEU',
+      via: 'geometry',
+    });
+  });
+
   it('returns none in the Atlantic far from any coast', () => {
     const camera = initialCamera(desktop);
     // ~ 45°N 20°W: open ocean between Iberia and the Azores.

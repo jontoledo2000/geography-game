@@ -159,6 +159,48 @@ check(
 );
 await shot('desktop-zoomed');
 
+// Wheel while dragging: the zoom must survive the next drag move (gesture re-anchoring).
+await mouse('mousePressed', 500, 400);
+await mouse('mouseMoved', 520, 400);
+await b.send('Input.dispatchMouseEvent', {
+  type: 'mouseWheel',
+  x: 520,
+  y: 400,
+  deltaX: 0,
+  deltaY: -200,
+  buttons: 1,
+});
+await sleep(50);
+const cw = await camera();
+await mouse('mouseMoved', 540, 400);
+await sleep(50);
+const cw2 = await camera();
+await mouse('mouseReleased', 540, 400);
+await sleep(50);
+check(
+  'desktop wheel during drag keeps the zoom',
+  cw.k > c4.k * 1.2 && Math.abs(cw2.k - cw.k) < 1e-9 && Math.abs(cw2.x - cw.x - 20) < 0.5,
+  `k ${c4.k.toFixed(2)} → ${cw.k.toFixed(2)} → ${cw2.k.toFixed(2)}, dx ${(cw2.x - cw.x).toFixed(1)}`,
+);
+
+// Tap beyond the coverage edge (next to clipped Russia): nothing selected, no contextual zoom.
+for (let i = 0; i < 3; i++) {
+  await button('Alejar');
+  await sleep(450);
+}
+const ce = await camera();
+const beyond = toScreen(ce, [d.width + 3, 60]);
+if (beyond[0] < 955) {
+  await click(...beyond);
+  await sleep(500);
+  const ce2 = await camera();
+  check(
+    'desktop tap beyond coverage: no selection, no zoom',
+    (await selectedLabel()) === null && ce2.k === ce.k,
+    `k ${ce.k.toFixed(2)} → ${ce2.k.toFixed(2)}`,
+  );
+} else check('desktop tap beyond coverage: point visible', false, `x ${beyond[0].toFixed(0)}`);
+
 await button('Encuadrar Europa');
 await sleep(500);
 const cFit = await camera();

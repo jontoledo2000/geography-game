@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Camera, CameraLimits, Viewport } from '../core/camera/camera.ts';
-import { IDLE_GESTURE, TAP_SLOP_PX, pointerDown, pointerMove, pointerUp } from './gestures.ts';
+import {
+  IDLE_GESTURE,
+  TAP_SLOP_PX,
+  pointerCancel,
+  pointerDown,
+  pointerMove,
+  pointerUp,
+  reanchor,
+} from './gestures.ts';
 
 // Huge bounds so clamping never interferes with the gesture arithmetic.
 const limits: CameraLimits = { bounds: [-1e6, -1e6, 1e6, 1e6], minK: 0.01, maxK: 100 };
@@ -76,11 +84,48 @@ describe('two pointers', () => {
   });
 });
 
-describe('cancel', () => {
-  it('IDLE_GESTURE has no pointers, so a cancelled gesture leaves nothing stuck', () => {
-    const s = pointerDown(IDLE_GESTURE, 1, [100, 100], c0);
+describe('pointerCancel', () => {
+  it('drops a cancelled single pointer: no tap, and its later moves are ignored', () => {
+    let s = pointerDown(IDLE_GESTURE, 1, [100, 100], c0);
+    s = pointerCancel(s, 1, c0);
+    expect(s.pointers.size).toBe(0);
+    expect(pointerMove(s, 1, [300, 300], limits, vp).camera).toBeNull();
+    expect(pointerUp(s, 1, c0).tap).toBeNull();
+  });
+
+  it('keeps the other finger of a pinch panning from the current camera', () => {
+    let s = pointerDown(IDLE_GESTURE, 1, [300, 300], c0);
+    s = pointerDown(s, 2, [500, 300], c0);
+    const pinched = pointerMove(s, 2, [700, 300], limits, vp);
+    s = pointerCancel(pinched.state, 2, pinched.camera!);
     expect(s.pointers.size).toBe(1);
-    // pointercancel resets to IDLE_GESTURE: later moves of that pointer are ignored.
-    expect(pointerMove(IDLE_GESTURE, 1, [300, 300], limits, vp).camera).toBeNull();
+    const panned = pointerMove(s, 1, [310, 300], limits, vp);
+    expect(panned.camera!.k).toBeCloseTo(pinched.camera!.k);
+    expect(panned.camera!.x).toBeCloseTo(pinched.camera!.x + 10);
+    expect(pointerUp(panned.state, 1, panned.camera!).tap).toBeNull();
+  });
+});
+
+describe('reanchor', () => {
+  it('continues a drag from a camera changed outside the gesture (wheel, animation, resize)', () => {
+    let s = pointerDown(IDLE_GESTURE, 1, [100, 100], c0);
+    s = pointerMove(s, 1, [150, 100], limits, vp).state;
+    const zoomed: Camera = { k: 3, x: -200, y: -100 };
+    s = reanchor(s, zoomed);
+    // The pointer has not moved since the zoom: the camera keeps the zoom.
+    const still = pointerMove(s, 1, [150, 100], limits, vp);
+    expect(still.camera).toEqual(zoomed);
+    const moved = pointerMove(still.state, 1, [170, 100], limits, vp);
+    expect(moved.camera).toEqual({ k: 3, x: -180, y: -100 });
+  });
+
+  it('keeps a pending tap pending', () => {
+    let s = pointerDown(IDLE_GESTURE, 1, [100, 100], c0);
+    s = reanchor(s, { k: 2, x: 0, y: 0 });
+    expect(pointerUp(s, 1, c0).tap).toEqual([100, 100]);
+  });
+
+  it('is a no-op without pointers', () => {
+    expect(reanchor(IDLE_GESTURE, { k: 2, x: 0, y: 0 })).toBe(IDLE_GESTURE);
   });
 });

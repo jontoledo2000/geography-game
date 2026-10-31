@@ -95,3 +95,24 @@ export function pointerUp(
     tap: null,
   };
 }
+
+/**
+ * The system took a pointer away (pointercancel, lost capture). It never produces a tap; the
+ * remaining pointers, if any, continue from the current camera.
+ */
+export function pointerCancel(s: GestureState, id: number, camera: Camera): GestureState {
+  if (!s.pointers.has(id)) return s;
+  const pointers = new Map(s.pointers);
+  pointers.delete(id);
+  if (pointers.size === 0) return IDLE_GESTURE;
+  return { pointers, anchorCamera: camera, anchor: new Map(pointers), tapStart: null };
+}
+
+/**
+ * The camera changed outside the gesture (wheel, animation, resize): continue the gesture from
+ * it instead of overwriting it on the next move. A pending tap stays pending.
+ */
+export function reanchor(s: GestureState, camera: Camera): GestureState {
+  if (s.pointers.size === 0) return s;
+  return { ...s, anchorCamera: camera, anchor: new Map(s.pointers) };
+}

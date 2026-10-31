@@ -24,7 +24,14 @@ import { DEFAULT_HIT_OPTIONS, hitTest, needsMarker, zoomToFocus } from '../core/
 import { polygonsToSvgPath } from '../core/geo/svgPath.ts';
 import type { BBox, MapDataset, Point } from '../core/geo/types.ts';
 import { CoverageFade } from './CoverageFade.tsx';
-import { IDLE_GESTURE, pointerDown, pointerMove, pointerUp } from './gestures.ts';
+import {
+  IDLE_GESTURE,
+  pointerCancel,
+  pointerDown,
+  pointerMove,
+  pointerUp,
+  reanchor,
+} from './gestures.ts';
 import './map.css';
 
 export interface MapViewProps {
@@ -61,6 +68,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
   const svgRef = useRef<SVGSVGElement>(null);
   const sceneRef = useRef<SVGGElement>(null);
   const overlayRef = useRef<SVGGElement>(null);
+  const candidatesRef = useRef<HTMLDivElement>(null);
 
   const cameraRef = useRef<Camera | null>(null);
   const viewportRef = useRef<Viewport>({ width: 0, height: 0 });
@@ -104,9 +112,14 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     }
   }, [dataset]);
 
+  /**
+   * The only way the camera changes. Changes from outside the pointer gesture (wheel, buttons,
+   * animation, resize) re-anchor an ongoing gesture so its next move does not undo them.
+   */
   const setCamera = useCallback(
-    (c: Camera) => {
+    (c: Camera, source: 'gesture' | 'external' = 'external') => {
       cameraRef.current = c;
+      if (source === 'external') gestureRef.current = reanchor(gestureRef.current, c);
       frameRef.current ??= requestAnimationFrame(draw);
     },
     [draw],
@@ -128,13 +141,27 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       const start = performance.now();
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / ANIMATION_MS);
-        setCamera(interpolateCamera(from, target, easeInOut(t), viewportRef.current));
+        const vp = viewportRef.current;
+        // Clamped so intermediate frames never show beyond the bounds; drawn in this same frame.
+        setCamera(clampCamera(interpolateCamera(from, target, easeInOut(t), vp), limits(), vp));
+        if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+        draw();
         animationRef.current = t < 1 ? requestAnimationFrame(step) : null;
       };
       animationRef.current = requestAnimationFrame(step);
     },
-    [setCamera],
+    [draw, limits, setCamera],
   );
+
+  // The candidate picker takes focus so keyboard and screen-reader users notice it.
+  useEffect(() => {
+    if (candidates) candidatesRef.current?.querySelector('button')?.focus();
+  }, [candidates]);
+
+  const closeCandidates = () => {
+    setCandidates(null);
+    containerRef.current?.focus();
+  };
 
   // Overlay elements re-rendered by React need their positions immediately.
   useLayoutEffect(() => {
@@ -152,6 +179,8 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       if (next.width === 0 || next.height === 0) return;
       const prev = viewportRef.current;
       viewportRef.current = next;
+      // An animation target computed for the old viewport would no longer fit.
+      stopAnimation();
       const lim = limitsFor(coverage, next);
       const c = cameraRef.current;
       setCamera(
@@ -193,6 +222,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
   useEffect(
     () => () => {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
       stopAnimation();
     },
     [],
@@ -206,7 +236,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
   const handleTap = (p: Point) => {
     const c = cameraRef.current;
     if (!c) return;
-    const hit = hitTest(dataset.countries, c, p);
+    const hit = hitTest(dataset.countries, c, p, DEFAULT_HIT_OPTIONS, coverage);
     if (hit.kind === 'country') {
       setCandidates(null);
       onSelect(hit.id);
@@ -216,8 +246,8 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     } else {
       // Several plausible countries: zoom in to separate them, or let the player choose.
       const zoomed = zoomToFocus(c, hit.focus, limits(), viewportRef.current);
+      setCandidates(zoomed ? null : hit.ids);
       if (zoomed) animateTo(zoomed);
-      else setCandidates(hit.ids);
     }
   };
 
@@ -226,6 +256,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     const c = cameraRef.current;
     if (!c) return;
     stopAnimation();
+    setCandidates(null);
     e.currentTarget.setPointerCapture(e.pointerId);
     if (gestureRef.current.pointers.size === 0) {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -243,7 +274,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       viewportRef.current,
     );
     gestureRef.current = r.state;
-    if (r.camera) setCamera(r.camera);
+    if (r.camera) setCamera(r.camera, 'gesture');
   };
 
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
@@ -254,9 +285,13 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     if (r.tap) handleTap(r.tap);
   };
 
-  /** System gestures, alerts, tab switches: drop the gesture so no pan stays "stuck". */
+  /**
+   * System gestures, alerts, tab switches, lost capture: drop that pointer (never a tap) so no pan
+   * stays "stuck"; other fingers carry on from the current camera.
+   */
   const onPointerCancel = (e: PointerEvent<SVGSVGElement>) => {
-    if (gestureRef.current.pointers.has(e.pointerId)) gestureRef.current = IDLE_GESTURE;
+    const c = cameraRef.current;
+    if (c) gestureRef.current = pointerCancel(gestureRef.current, e.pointerId, c);
   };
 
   const zoomBy = (factor: number) => {
@@ -287,10 +322,11 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       ArrowRight: () => panKey(-KEY_PAN_PX, 0),
       ArrowUp: () => panKey(0, KEY_PAN_PX),
       ArrowDown: () => panKey(0, -KEY_PAN_PX),
-      Escape: () => setCandidates(null),
+      Escape: closeCandidates,
     };
     const action = actions[e.key];
-    if (action && e.target === e.currentTarget) {
+    // Works with focus on the map or on its own buttons (zoom controls, candidates).
+    if (action && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       action();
     }
@@ -365,14 +401,19 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       </svg>
 
       {candidates && (
-        <div className="map__candidates" role="group" aria-label="¿Qué país querías elegir?">
+        <div
+          ref={candidatesRef}
+          className="map__candidates"
+          role="group"
+          aria-label="Hay varios países cerca. ¿Cuál querías elegir?"
+        >
           <span className="map__candidates-title">¿Cuál?</span>
           {candidates.map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => {
-                setCandidates(null);
+                closeCandidates();
                 onSelect(id);
               }}
             >

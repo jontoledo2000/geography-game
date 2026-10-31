@@ -52,14 +52,19 @@ const inBBox = ([x, y]: Point, [minX, minY, maxX, maxY]: BBox, margin = 0) =>
  * Resolves a pointer position to a country. Unambiguous geometry wins; markers and coast
  * tolerance only help where geometry is too small or the pointer is just off a coast. When more
  * than one country is plausible, the result says so instead of guessing.
+ *
+ * `bounds` (the dataset coverage): geometry is clipped there, so beyond it nothing is selectable,
+ * not even by coast tolerance against the clipped edge.
  */
 export function hitTest(
   countries: readonly CountryShape[],
   camera: Camera,
   screenPoint: Point,
   opts: HitOptions = DEFAULT_HIT_OPTIONS,
+  bounds?: BBox,
 ): HitResult {
   const p = screenToMap(camera, screenPoint);
+  if (bounds && !inBBox(p, bounds)) return { kind: 'none' };
 
   // 1. Exact geometry. Enclaves are holes of their container, so at most one should match.
   const inside = countries.filter(
