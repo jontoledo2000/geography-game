@@ -120,3 +120,31 @@ export function pinch(
   const [sx, sy] = mid(to);
   return clampCamera({ k, x: sx - mx * k, y: sy - my * k }, limits, viewport);
 }
+
+/** Camera for a new viewport size (resize, rotation) that keeps the map point at the centre. */
+export function resizeCamera(
+  c: Camera,
+  from: Viewport,
+  to: Viewport,
+  limits: CameraLimits,
+): Camera {
+  const [cx, cy] = screenToMap(c, [from.width / 2, from.height / 2]);
+  const k = Math.min(limits.maxK, Math.max(limits.minK, c.k));
+  return clampCamera({ k, x: to.width / 2 - cx * k, y: to.height / 2 - cy * k }, limits, to);
+}
+
+/**
+ * Animation step from `a` (t = 0) to `b` (t = 1): the map point at the viewport centre moves
+ * linearly and the zoom changes geometrically, so zooming feels uniform.
+ */
+export function interpolateCamera(a: Camera, b: Camera, t: number, viewport: Viewport): Camera {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const centre: Point = [viewport.width / 2, viewport.height / 2];
+  const [ax, ay] = screenToMap(a, centre);
+  const [bx, by] = screenToMap(b, centre);
+  const k = a.k * (b.k / a.k) ** t;
+  const mx = ax + (bx - ax) * t;
+  const my = ay + (by - ay) * t;
+  return { k, x: centre[0] - mx * k, y: centre[1] - my * k };
+}

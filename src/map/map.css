@@ -1,0 +1,148 @@
+.map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--map-sea);
+  /* Every gesture on the map is ours: no page scroll, no browser pinch-zoom, no double-tap zoom. */
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.map:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.map__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.map__svg:active {
+  cursor: grabbing;
+}
+
+/* Hit testing happens in core; SVG children never capture events. */
+.map__svg * {
+  pointer-events: none;
+}
+
+.map__country {
+  fill: var(--map-land);
+  stroke: var(--map-border);
+  stroke-width: 0.75px;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+  vector-effect: non-scaling-stroke;
+}
+
+.map__country--context {
+  fill: var(--map-land-context);
+}
+
+.map__country--territory {
+  fill: var(--map-land-territory);
+}
+
+.map__selected {
+  fill: var(--map-selected);
+  stroke: var(--map-selected-border);
+  stroke-width: 1.5px;
+  fill-rule: evenodd;
+  vector-effect: non-scaling-stroke;
+}
+
+.map__marker {
+  fill: var(--map-land);
+  stroke: var(--map-border-strong);
+  stroke-width: 1.5px;
+}
+
+.map__marker--selected {
+  fill: var(--map-selected);
+  stroke: var(--map-selected-border);
+}
+
+.map__label {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--color-text);
+  stroke: var(--map-label-halo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.map__controls {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map__controls button,
+.map__candidates button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.map__controls button:focus-visible,
+.map__candidates button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.map__candidates {
+  position: absolute;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 96px);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.map__candidates button {
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.map__candidates-title {
+  font-weight: 600;
+}
+
+.map__fade-solid {
+  stop-color: var(--map-sea);
+  stop-opacity: 1;
+}
+
+.map__fade-clear {
+  stop-color: var(--map-sea);
+  stop-opacity: 0;
+}

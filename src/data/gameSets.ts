@@ -1,6 +1,6 @@
 import type { GameSet } from '../core/game/gameSet.ts';
 
-// Candidate sets. None is final; criteria and sources: docs/geo/europa-territorios.md.
+// Configurable sets; criteria and sources: docs/geo/europa-territorios.md.
 
 /**
  * UN M49 "Europe" region (150): 43 UN member states + the Holy See (states only;
@@ -42,8 +42,8 @@ export const europeWithTranscontinental: GameSet = {
   countryIds: [...europeExtended.countryIds, 'TUR', 'GEO', 'ARM', 'AZE', 'KAZ'],
 };
 
-/** Provisional reference set (approved 2026-10-31). Not hard-wired anywhere in geometry. */
-export const REFERENCE_GAME_SET = europeExtended;
+/** Default set for the explorer and future game modes (decision 2026-10-31). The others stay selectable. */
+export const DEFAULT_GAME_SET = europeExtended;
 
 export const GAME_SETS: readonly GameSet[] = [
   europeM49,

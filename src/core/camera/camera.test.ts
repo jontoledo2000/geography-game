@@ -6,7 +6,9 @@ import {
   limitsFor,
   mapToScreen,
   panBy,
+  interpolateCamera,
   pinch,
+  resizeCamera,
   screenToMap,
   zoomAt,
   type Camera,
@@ -213,5 +215,42 @@ describe('pinch', () => {
     const c = pinch(start, from, to, limits, desktop);
     expect(c.k).toBeCloseTo(limits.minK);
     expect(respectsBounds(c, desktop)).toBe(true);
+  });
+});
+
+describe('resizeCamera', () => {
+  it('keeps the map point at the centre and stays valid after rotating a phone', () => {
+    const portrait: Viewport = { width: 390, height: 844 };
+    const landscape: Viewport = { width: 844, height: 390 };
+    const pLimits = limitsFor(bounds, portrait, 32);
+    const lLimits = limitsFor(bounds, landscape, 32);
+    const c = clampCamera(
+      { k: pLimits.minK * 6, x: 195 - 500 * pLimits.minK * 6, y: 422 - 420 * pLimits.minK * 6 },
+      pLimits,
+      portrait,
+    );
+    const centre = screenToMap(c, [195, 422]);
+    const r = resizeCamera(c, portrait, landscape, lLimits);
+    expect(r.k).toBeCloseTo(c.k);
+    expectPointClose(mapToScreen(r, centre), [422, 195]);
+    expect(respectsBounds(r, landscape)).toBe(true);
+  });
+});
+
+describe('interpolateCamera', () => {
+  const a: Camera = { k: 1, x: 0, y: 0 };
+  const b: Camera = { k: 8, x: -3000, y: -2000 };
+  const vp: Viewport = { width: 800, height: 600 };
+
+  it('starts at a and ends at b', () => {
+    expect(interpolateCamera(a, b, 0, vp)).toEqual(a);
+    const end = interpolateCamera(a, b, 1, vp);
+    expect(end.k).toBeCloseTo(b.k);
+    expect(end.x).toBeCloseTo(b.x);
+    expect(end.y).toBeCloseTo(b.y);
+  });
+
+  it('interpolates zoom geometrically (constant perceived speed)', () => {
+    expect(interpolateCamera(a, b, 0.5, vp).k).toBeCloseTo(Math.sqrt(8));
   });
 });

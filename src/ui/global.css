@@ -2,6 +2,19 @@
   color-scheme: light dark;
   --color-bg: #f5f3ee;
   --color-text: #1c1f24;
+  --color-muted: #5b6270;
+  --color-surface: #ffffff;
+  --color-border: #d6d3cc;
+  --color-focus: #2a6fdb;
+  --map-sea: #dce9f2;
+  --map-land: #f4efe3;
+  --map-land-context: #e4e1da;
+  --map-land-territory: #efe6cf;
+  --map-border: #8a8576;
+  --map-border-strong: #4d4a42;
+  --map-selected: #f2a541;
+  --map-selected-border: #8a4b00;
+  --map-label-halo: #ffffff;
   font-family:
     system-ui,
     -apple-system,
@@ -14,6 +27,19 @@
   :root {
     --color-bg: #12151a;
     --color-text: #e8e6e1;
+    --color-muted: #a3a8b3;
+    --color-surface: #1e232b;
+    --color-border: #3a404b;
+    --color-focus: #7fb0ff;
+    --map-sea: #0f2030;
+    --map-land: #3a3f47;
+    --map-land-context: #2a2e34;
+    --map-land-territory: #43403a;
+    --map-border: #8d93a0;
+    --map-border-strong: #d5d8de;
+    --map-selected: #e39a35;
+    --map-selected-border: #ffd08a;
+    --map-label-halo: #12151a;
   }
 }
 
@@ -31,10 +57,9 @@ body,
 }
 
 body {
+  /* Full-screen app: the page itself never scrolls or rubber-bands. */
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--color-bg);
   color: var(--color-text);
-}
-
-.app {
-  padding: 16px;
 }
