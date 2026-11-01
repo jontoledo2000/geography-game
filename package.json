@@ -21,7 +21,8 @@
     "data:build": "node data-pipeline/build.ts && node data-pipeline/preview.ts",
     "data:preview": "node data-pipeline/preview.ts",
     "browser:check": "node scripts/browser/interact.mjs",
-    "browser:perf": "node scripts/browser/perf.mjs"
+    "browser:perf": "node scripts/browser/perf.mjs",
+    "data:names": "node data-pipeline/names.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -6,6 +6,7 @@ Genera `src/data/europe.json` a partir de fuentes fijadas. Es reproducible: mism
 npm run data:fetch   # descarga a data-pipeline/.cache/ (ignorado) y verifica SHA-256
 npm run data:build   # proyecta, recorta, simplifica y escribe src/data/europe.json + reports/ (incl. la vista previa)
 npm run data:preview # solo regenera reports/europe.preview.svg
+npm run data:names   # regenera src/data/names.{es,en}.json (nombres de países, CLDR)
 npm test             # valida integridad y fidelidad del dataset
 ```
 
@@ -24,6 +25,16 @@ TypeScript se ejecuta directamente con Node ≥ 24 (type stripping nativo): sin 
 | `preview.ts`                 | Vista previa visual: `reports/europe.preview.svg` (ids, estados, vista inicial) |
 
 Criterios geopolíticos: [`docs/geo/europa-territorios.md`](../docs/geo/europa-territorios.md).
+
+## Nombres de países (`names.ts`)
+
+`src/data/names.es.json` y `names.en.json` (`id → nombre`) se generan una vez y se versionan: la app nunca depende del CLDR del navegador.
+
+1. id → ISO 3166-1 alfa-2 con `ISO_A2_EH` de la primera feature de origen de cada forma (los 73 ids tienen código; `XKX` → `XK`).
+2. Nombre con `Intl.DisplayNames` de Node (Node 24.22.1 trae **CLDR 48.0**, licencia Unicode-3.0). La versión exacta queda en el campo `source` del JSON.
+3. Correcciones documentadas en `names.overrides.ts`, con su motivo: `PSE` "Palestina"/"Palestine" (CLDR: "Territorios Palestinos"), `ALA` "Islas Åland" (CLDR quita la Å en español), `BIH` en "Bosnia and Herzegovina" (CLDR usa "&").
+
+Regenerar con otra versión de Node puede cambiar nombres: revisar el diff antes de hacer commit.
 
 ## Dependencias (solo desarrollo; nunca importadas desde `src/`)
 

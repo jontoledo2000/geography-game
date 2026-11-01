@@ -75,6 +75,10 @@ Por defecto `sovereign`. El campo `TYPE` de Natural Earth **no** es fiable para 
 - **Vista inicial** (`initialView`): encuadre por defecto de la cámara (Islandia–Volga, Chipre–Cabo Norte). Es independiente de la cobertura: **Canarias, Madeira y Azores están en los datos** aunque no se vean en el primer encuadre.
 - Rusia, Kazajistán, Groenlandia y los países de contexto de África y Asia se recortan por el borde de la cobertura.
 
+## Nombres
+
+Los identificadores son independientes del idioma. Los nombres visibles salen de `src/data/names.<idioma>.json`, generados desde CLDR 48 con tres correcciones documentadas (Palestina, Islas Åland, "Bosnia and Herzegovina" en inglés); detalle en `data-pipeline/README.md`. El campo `name` del dataset (inglés de Natural Earth) es solo procedencia y no se muestra.
+
 ## Proyección
 
 - **Implementación:** `d3.geoAzimuthalEqualArea()` de `d3-geo`, **esférica**, `rotate([-10, -52])` (centro en 10°E 52°N), escalada y trasladada para que la cobertura mida 1000 unidades de ancho, eje y hacia abajo.

@@ -1,0 +1,97 @@
+/**
+ * Spanish UI messages: the source of the `Messages` type. Other locales must provide every key.
+ * Sentences avoid articles or agreement that depend on the country (e.g. "Has tocado Austria").
+ */
+export const es = {
+  app: {
+    loading: 'Cargando mapa…',
+    loadFailed: 'No se pudo cargar el mapa. Recarga la página.',
+    back: 'Inicio',
+  },
+  home: {
+    title: 'Geografía',
+    subtitle: 'Europa',
+    explore: 'Explorar el mapa',
+    exploreHint: 'Toca un país para identificarlo.',
+    locate: 'Localizar países',
+    locateHint: 'Encuentra en el mapa el país que se te pide.',
+  },
+  map: {
+    regionLabel:
+      'Mapa de Europa. Teclas: + y − para ampliar o reducir, flechas para desplazar, 0 para encuadrar.',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
+    fit: 'Encuadrar Europa',
+    candidatesLabel: 'Hay varios países cerca. ¿Cuál querías elegir?',
+    candidatesTitle: '¿Cuál?',
+  },
+  status: {
+    sovereign: 'Estado soberano',
+    partially_recognized: 'Reconocimiento internacional limitado',
+    territory: 'Territorio dependiente',
+  },
+  explorer: {
+    panelLabel: 'País seleccionado',
+    hint: 'Toca o haz clic en un país para identificarlo.',
+    setLabel: 'Conjunto de países',
+    sovereignty: (name: string) => `soberanía: ${name}`,
+    territoryNote: 'Los territorios no puntúan como respuesta en los modos de juego.',
+    inSet: (set: string) => `Incluido en «${set}».`,
+    outsideSet: (set: string) => `Fuera de «${set}» (contexto).`,
+  },
+  gameSet: {
+    'europe-m49': 'Europa (ONU M49)',
+    'europe-extended': 'Europa',
+    'europe-with-transcontinental': 'Europa y países transcontinentales',
+  } as Record<string, string>,
+  locate: {
+    title: 'Localizar países',
+    setLabel: 'Conjunto de países',
+    rules: '10 países · 3 intentos por país · 100, 60 o 30 puntos según el intento.',
+    smallCountries: 'Los países muy pequeños aparecen como puntos al ampliar el mapa.',
+    start: 'Empezar',
+    invalidSeed: 'Semilla no válida: se jugará una partida aleatoria.',
+    unknownSet: 'Conjunto desconocido: se usará el conjunto por defecto.',
+    seedLabel: (seed: string) => `Partida ${seed}`,
+    question: 'Encuentra',
+    progress: (n: number, total: number) => `${n}/${total}`,
+    progressLabel: (n: number, total: number) => `Pregunta ${n} de ${total}`,
+    attemptsLabel: (left: number) => (left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`),
+    score: (points: number) => `${points} pts`,
+    menu: 'Opciones de la partida',
+    restart: 'Reiniciar',
+    abandon: 'Abandonar',
+    confirmRestart: '¿Reiniciar la partida?',
+    confirmAbandon: '¿Abandonar la partida?',
+    yes: 'Sí',
+    no: 'No',
+    continue: 'Continuar',
+    feedback: {
+      correct: (points: number) => `¡Correcto! +${points}`,
+      wrong: (name: string, left: number) =>
+        `Has tocado ${name}. ${left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`}.`,
+      revealed: (name: string) => `Era ${name}.`,
+      notInGame: (name: string) => `${name} no forma parte de esta partida.`,
+      repeated: (name: string) => `${name} ya está descartado.`,
+    },
+  },
+  results: {
+    title: 'Resultados',
+    score: (score: number, max: number) => `${score} / ${max}`,
+    accuracy: (pct: number) => `Precisión: ${pct} %`,
+    firstTry: (n: number, total: number) => `A la primera: ${n} de ${total}`,
+    correct: (n: number, total: number) => `Aciertos: ${n} de ${total}`,
+    mistakesTitle: 'Para repasar',
+    noMistakes: 'Sin errores. ¡Perfecto!',
+    mistake: (question: string, tapped: string) => `${question}: tocaste ${tapped}`,
+    and: 'y',
+    review: 'Ver en el mapa',
+    playAgain: 'Jugar otra vez',
+    replay: 'Repetir partida',
+    copyLink: 'Copiar enlace',
+    copied: 'Enlace copiado',
+    linkLabel: 'Enlace para repetir esta partida',
+  },
+};
+
+export type Messages = typeof es;
