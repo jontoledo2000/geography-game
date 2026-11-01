@@ -45,10 +45,11 @@ import {
 import './map.css';
 
 /** How a country is emphasised. The map has no idea why (explorer selection, game feedback…). */
-export type HighlightKind = 'selected' | 'correct' | 'wrong' | 'discarded' | 'revealed';
+export type HighlightKind = 'selected' | 'correct' | 'wrong' | 'discarded' | 'revealed' | 'placed';
 
 /** Drawing order: later kinds are drawn on top. */
 const HIGHLIGHT_ORDER: readonly HighlightKind[] = [
+  'placed',
   'discarded',
   'wrong',
   'revealed',
@@ -70,6 +71,8 @@ export interface MapViewProps {
   /** Display name for a country id (labels, candidate picker). */
   readonly nameOf: (id: string) => string;
   readonly onSelect: (id: string | null) => void;
+  /** `coastline`: every land the same colour, no inner borders (Place). Default `countries`. */
+  readonly land?: 'countries' | 'coastline';
 }
 
 const FIT_PADDING_PX = 16;
@@ -105,6 +108,7 @@ export function MapView({
   focusRequest,
   nameOf,
   onSelect,
+  land = 'countries',
 }: MapViewProps) {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -421,7 +425,7 @@ export function MapView({
   return (
     <div
       ref={containerRef}
-      className="map"
+      className={land === 'coastline' ? 'map map--coastline' : 'map'}
       tabIndex={0}
       role="region"
       aria-label={t.map.regionLabel}

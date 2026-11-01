@@ -51,6 +51,18 @@
   fill: var(--map-land-territory);
 }
 
+/*
+ * Coastline-only land (Place): one land colour and no inner borders. The stroke has the fill's
+ * colour so antialiasing seams between neighbours never let the sea show through.
+ */
+.map--coastline .map__country,
+.map--coastline .map__country--context,
+.map--coastline .map__country--territory {
+  fill: var(--map-land);
+  stroke: var(--map-land);
+  stroke-width: 1px;
+}
+
 .map__marker {
   fill: var(--map-land);
   stroke: var(--map-border-strong);
@@ -90,6 +102,13 @@
 .map__marker--discarded {
   fill: var(--map-discarded);
   stroke: var(--map-border);
+}
+
+/* Already placed (Place): discreet, no marked outline. */
+.map__hl--placed {
+  fill: var(--map-placed);
+  stroke: var(--map-placed);
+  stroke-width: 1px;
 }
 
 .map__marker--selected {

@@ -23,7 +23,8 @@
     "browser:check": "node scripts/browser/interact.mjs",
     "browser:perf": "node scripts/browser/perf.mjs http://localhost:4173/",
     "data:names": "node data-pipeline/names.ts",
-    "browser:locate": "node scripts/browser/locate.mjs"
+    "browser:locate": "node scripts/browser/locate.mjs",
+    "browser:seams": "node scripts/browser/seams.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

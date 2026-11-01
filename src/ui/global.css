@@ -20,6 +20,7 @@
   --map-wrong: #e8796f;
   --map-wrong-border: #8f1d14;
   --map-discarded: #c9c4ba;
+  --map-placed: #e3dccb;
   font-family:
     system-ui,
     -apple-system,
@@ -50,6 +51,7 @@
     --map-wrong: #b5483f;
     --map-wrong-border: #ffb4ac;
     --map-discarded: #24272c;
+    --map-placed: #4a4f57;
   }
 }
 
