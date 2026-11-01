@@ -98,6 +98,10 @@ A escala 1:10m, Natural Earth aproxima los microestados: el polígono del Vatica
 4. **Fuente:** se mantiene Natural Earth; no se añaden fuentes hasta observar problemas concretos en el mapa.
 5. **Fidelidad antes que tamaño:** se mantienen los 489 KB gzip y la simplificación actual; la preservación de islas y enclaves tiene prioridad sobre la compresión.
 
+## Modo Colocar países
+
+Qué países pregunta Place y qué geometría omiten sus piezas (sin cambiar el dataset): [`place-countries.md`](place-countries.md).
+
 ## Decisiones pendientes
 
 1. Insets o vistas dedicadas para Canarias, Madeira y Azores (los datos ya están).
