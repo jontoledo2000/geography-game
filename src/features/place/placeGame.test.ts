@@ -25,17 +25,11 @@ const tolOf = (id: string) =>
   toleranceKm(pieceOf(country(id), PLACE_RULES.piecePolicy, K).areaKm2, PLACE_RULES.tolerance);
 
 /** A game whose questions are known (BEL, then DEU). */
-const game = (questions: readonly string[] = ['BEL', 'DEU']): PlaceGameState => {
-  const base = initPlaceGame(europeExtended, europe, 1, 7);
-  return { ...base, ...initQuestion(base, questions) };
-};
-const initQuestion = (base: PlaceGameState, questions: readonly string[]) => {
-  const session = createSession(questions, 1);
-  return {
-    session,
-    piece: pieceOf(country(questions[0]!), PLACE_RULES.piecePolicy, K),
-  };
-};
+const game = (questions: readonly string[] = ['BEL', 'DEU']): PlaceGameState => ({
+  ...initPlaceGame(europeExtended, europe, 1, 7),
+  session: createSession(questions, 1),
+  piece: pieceOf(country(questions[0]!), PLACE_RULES.piecePolicy, K),
+});
 /** Drop the piece `km` away from its true position (east), as a finished drag would. */
 const dropAt = (km: number, angle = 0): PlaceAction[] => [
   { type: 'drag-start' },
