@@ -42,16 +42,12 @@ export const en: Messages = {
     'europe-extended': 'Europe',
     'europe-with-transcontinental': 'Europe and transcontinental countries',
   },
-  locate: {
-    title: 'Locate countries',
+  game: {
     setLabel: 'Country set',
-    rules: '10 countries · 3 attempts each · 100, 60 or 30 points depending on the attempt.',
-    smallCountries: 'Very small countries appear as dots when you zoom in.',
     start: 'Start',
     invalidSeed: 'Invalid seed: playing a random game.',
     unknownSet: 'Unknown set: using the default set.',
     seedLabel: (seed: string) => `Game ${seed}`,
-    question: 'Find',
     progress: (n: number, total: number) => `${n}/${total}`,
     progressLabel: (n: number, total: number) => `Question ${n} of ${total}`,
     attemptsLabel: (left: number) => (left === 1 ? '1 attempt left' : `${left} attempts left`),
@@ -64,6 +60,12 @@ export const en: Messages = {
     yes: 'Yes',
     no: 'No',
     continue: 'Continue',
+  },
+  locate: {
+    title: 'Locate countries',
+    rules: '10 countries · 3 attempts each · 100, 60 or 30 points depending on the attempt.',
+    smallCountries: 'Very small countries appear as dots when you zoom in.',
+    question: 'Find',
     feedback: {
       correct: (points: number) => `Correct! +${points}`,
       wrong: (name: string, left: number) =>

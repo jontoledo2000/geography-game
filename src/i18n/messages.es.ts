@@ -44,16 +44,12 @@ export const es = {
     'europe-extended': 'Europa',
     'europe-with-transcontinental': 'Europa y países transcontinentales',
   } as Record<string, string>,
-  locate: {
-    title: 'Localizar países',
+  game: {
     setLabel: 'Conjunto de países',
-    rules: '10 países · 3 intentos por país · 100, 60 o 30 puntos según el intento.',
-    smallCountries: 'Los países muy pequeños aparecen como puntos al ampliar el mapa.',
     start: 'Empezar',
     invalidSeed: 'Semilla no válida: se jugará una partida aleatoria.',
     unknownSet: 'Conjunto desconocido: se usará el conjunto por defecto.',
     seedLabel: (seed: string) => `Partida ${seed}`,
-    question: 'Encuentra',
     progress: (n: number, total: number) => `${n}/${total}`,
     progressLabel: (n: number, total: number) => `Pregunta ${n} de ${total}`,
     attemptsLabel: (left: number) => (left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`),
@@ -66,6 +62,12 @@ export const es = {
     yes: 'Sí',
     no: 'No',
     continue: 'Continuar',
+  },
+  locate: {
+    title: 'Localizar países',
+    rules: '10 países · 3 intentos por país · 100, 60 o 30 puntos según el intento.',
+    smallCountries: 'Los países muy pequeños aparecen como puntos al ampliar el mapa.',
+    question: 'Encuentra',
     feedback: {
       correct: (points: number) => `¡Correcto! +${points}`,
       wrong: (name: string, left: number) =>

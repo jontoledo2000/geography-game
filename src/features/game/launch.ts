@@ -3,15 +3,18 @@ import { DEFAULT_GAME_SET, GAME_SETS } from '../../data/gameSets.ts';
 
 export type LaunchNotice = 'invalid-seed' | 'unknown-set';
 
+export type GameMode = 'locate' | 'place';
+const MODES: readonly GameMode[] = ['locate', 'place'];
+
 export interface LaunchParams {
-  readonly mode: 'locate' | null;
+  readonly mode: GameMode | null;
   readonly setId: string;
   /** null: no seed or an invalid one; the game then starts with a random seed. */
   readonly seed: number | null;
   readonly notices: readonly LaunchNotice[];
 }
 
-/** Reads `?mode=locate&set=<id>&seed=<seed>` (a shared or replayed game). Never throws. */
+/** Reads `?mode=<locate|place>&set=<id>&seed=<seed>` (a shared or replayed game). Never throws. */
 export function readLaunchParams(search: string): LaunchParams {
   const params = new URLSearchParams(search);
   const notices: LaunchNotice[] = [];
@@ -25,7 +28,7 @@ export function readLaunchParams(search: string): LaunchParams {
   if (rawSeed && seed === null) notices.push('invalid-seed');
 
   return {
-    mode: params.get('mode') === 'locate' ? 'locate' : null,
+    mode: MODES.find((m) => m === params.get('mode')) ?? null,
     setId: knownSet ? rawSet : DEFAULT_GAME_SET.id,
     seed,
     notices,

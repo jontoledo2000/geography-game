@@ -5,12 +5,12 @@ import { europe } from '../../data/europe.ts';
 import { europeExtended } from '../../data/gameSets.ts';
 import {
   autoAdvanceDelay,
-  hasProgress,
   highlightsFor,
   initLocateGame,
   locateGameReducer,
   type LocateGameState,
 } from './locateGame.ts';
+import { hasProgress } from '../game/progress.ts';
 
 const reduce = locateGameReducer(europeExtended, europe, LOCATE_RULES);
 /** A game whose first questions are known: FIN, then FRA. */

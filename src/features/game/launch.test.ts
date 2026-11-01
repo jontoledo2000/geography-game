@@ -45,3 +45,14 @@ describe('readLaunchParams', () => {
     expect(readLaunchParams('?mode=flags').mode).toBeNull();
   });
 });
+
+describe('readLaunchParams: Place', () => {
+  it('reads a place link with set and seed', () => {
+    expect(readLaunchParams('?mode=place&set=europe-m49&seed=1x9k2q')).toEqual({
+      mode: 'place',
+      setId: 'europe-m49',
+      seed: parseInt('1x9k2q', 36),
+      notices: [],
+    });
+  });
+});

@@ -4,10 +4,10 @@ import type { MapDataset } from './core/geo/types.ts';
 import { randomSeed } from './core/seed.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { Home } from './features/home/Home.tsx';
-import { readLaunchParams, type LaunchNotice } from './features/locate/launch.ts';
+import { GameSetup } from './features/game/GameSetup.tsx';
+import { readLaunchParams, type LaunchNotice } from './features/game/launch.ts';
 import { LocateGame } from './features/locate/LocateGame.tsx';
 import { LocateResults } from './features/locate/LocateResults.tsx';
-import { LocateSetup } from './features/locate/LocateSetup.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
 
@@ -101,7 +101,9 @@ function Screens() {
   if (screen.name === 'explorer') return <MapExplorer dataset={dataset} onBack={home} />;
   if (screen.name === 'locate-setup') {
     return (
-      <LocateSetup
+      <GameSetup
+        title={t.locate.title}
+        ruleTexts={[t.locate.rules, t.locate.smallCountries]}
         setId={screen.setId}
         seed={screen.seed}
         notices={screen.notices}

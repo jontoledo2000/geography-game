@@ -66,11 +66,11 @@ const clickButton = (label) =>
   js(
     `[...document.querySelectorAll('button')].find((el) => el.innerText.trim() === ${JSON.stringify(label)} || el.getAttribute('aria-label') === ${JSON.stringify(label)})?.click()`,
   );
-const question = async () => idByName[await text('.locate__country')];
-const progress = async () => Number((await text('.locate__stats'))?.match(/(\d+)\//)?.[1]);
-const score = async () => Number((await text('.locate__score'))?.match(/\d+/)?.[0]);
-const attempts = () => js(`document.querySelectorAll('.locate__dot--on').length`);
-const feedback = () => text('.locate__feedback');
+const question = async () => idByName[await text('.game__country')];
+const progress = async () => Number((await text('.game__stats'))?.match(/(\d+)\//)?.[1]);
+const score = async () => Number((await text('.game__score'))?.match(/\d+/)?.[0]);
+const attempts = () => js(`document.querySelectorAll('.game__dot--on').length`);
+const feedback = () => text('.game__feedback');
 
 /** Fit Europe, then wheel-zoom over a small country until markers appear (like a player). */
 const frame = async (id) => {
@@ -172,7 +172,7 @@ await shot('revealed');
 await sleep(2000);
 check('a revealed answer waits for Continue', (await progress()) === 2);
 await js(
-  `(() => { const btn = document.querySelector('.locate__feedback .button'); btn.click(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()`,
+  `(() => { const btn = document.querySelector('.game__feedback .button'); btn.click(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()`,
 );
 await sleep(300);
 check('Continue + Enter together advance only once', (await progress()) === 3);
@@ -201,7 +201,7 @@ await clickButton('Abandonar');
 await sleep(100);
 check(
   'abandon asks for confirmation once there is progress',
-  (await text('.locate__confirm')) !== null,
+  (await text('.game__confirm')) !== null,
 );
 await clickButton('Sí');
 await sleep(500);
@@ -252,7 +252,7 @@ check('play again starts at 1/10', (await progress()) === 1);
 // Invalid seed.
 await b.send('Page.navigate', { url: `${base}?mode=locate&seed=ZZZZZZZZ` });
 await sleep(1200);
-check('invalid seed shows a notice', /Semilla no válida/.test((await text('.locate-setup')) ?? ''));
+check('invalid seed shows a notice', /Semilla no válida/.test((await text('.game-setup')) ?? ''));
 
 // ---------- Phone ----------
 await b.send('Emulation.setDeviceMetricsOverride', {
@@ -272,13 +272,13 @@ await tap(otherThan(p1, ['FRA', 'DEU']));
 await sleep(200);
 // With the feedback pill visible, a point in the strip but outside the pill belongs to the map.
 const passthrough = await js(`(() => {
-  const strip = document.querySelector('.locate__feedback').getBoundingClientRect();
+  const strip = document.querySelector('.game__feedback').getBoundingClientRect();
   const el = document.elementFromPoint(8, strip.bottom - 20);
   return !!el && !!el.closest('.map__svg');
 })()`);
 check('phone: the feedback strip lets taps through to the map', passthrough === true);
 await shot('phone');
-const hud = await js(`document.querySelector('.locate__hud').getBoundingClientRect().height`);
+const hud = await js(`document.querySelector('.game__hud').getBoundingClientRect().height`);
 check('phone: the top bar stays compact', hud <= 110, `${hud.toFixed(0)} px`);
 
 check('no runtime errors', errors.length === 0, errors.join(' | '));

@@ -1,5 +1,5 @@
 /* ---------- Setup ---------- */
-.locate-setup {
+.game-setup {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -12,26 +12,26 @@
   overflow-y: auto;
 }
 
-.locate-setup__title {
+.game-setup__title {
   margin: 0;
   font-size: 1.8rem;
 }
 
-.locate-setup__notice {
+.game-setup__notice {
   margin: 0;
   padding: 8px 12px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--map-wrong) 20%, var(--color-surface));
 }
 
-.locate-setup__field {
+.game-setup__field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   color: var(--color-muted);
 }
 
-.locate-setup__field select {
+.game-setup__field select {
   min-height: 44px;
   padding: 0 8px;
   border: 1px solid var(--color-border);
@@ -42,13 +42,13 @@
   font-size: 16px;
 }
 
-.locate-setup__text,
-.locate-setup__seed {
+.game-setup__text,
+.game-setup__seed {
   margin: 0;
   color: var(--color-muted);
 }
 
-.locate-setup__actions {
+.game-setup__actions {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -56,14 +56,14 @@
 }
 
 /* ---------- Game: mobile first (bar on top, map below) ---------- */
-.locate {
+.game {
   display: grid;
   grid-template-rows: auto 1fr;
   height: 100%;
   height: 100dvh;
 }
 
-.locate__hud {
+.game__hud {
   position: relative;
   z-index: 2;
   display: flex;
@@ -79,26 +79,26 @@
   touch-action: manipulation;
 }
 
-.locate__question {
+.game__question {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
 
-.locate__ask {
+.game__ask {
   color: var(--color-muted);
   font-size: 0.8rem;
 }
 
 /* The name is the question: it may wrap to two lines, never get truncated. */
-.locate__country {
+.game__country {
   font-size: 1.25rem;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.locate__stats {
+.game__stats {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -106,28 +106,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.locate__attempts {
+.game__attempts {
   display: inline-flex;
   gap: 4px;
 }
 
-.locate__dot {
+.game__dot {
   width: 10px;
   height: 10px;
   border: 1.5px solid var(--map-border-strong);
   border-radius: 50%;
 }
 
-.locate__dot--on {
+.game__dot--on {
   border-color: var(--map-selected-border);
   background: var(--map-selected);
 }
 
-.locate__score {
+.game__score {
   font-weight: 600;
 }
 
-.locate__menu-button {
+.game__menu-button {
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--color-border);
@@ -139,8 +139,8 @@
   cursor: pointer;
 }
 
-.locate__menu,
-.locate__confirm {
+.game__menu,
+.game__confirm {
   position: absolute;
   top: 100%;
   right: max(12px, env(safe-area-inset-right));
@@ -156,13 +156,13 @@
   box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
 }
 
-.locate__map {
+.game__map {
   position: relative;
   min-height: 0;
 }
 
 /* Feedback strip: never captures taps meant for the map, except its own button. */
-.locate__feedback {
+.game__feedback {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -177,11 +177,11 @@
   pointer-events: none;
 }
 
-.locate__feedback .button {
+.game__feedback .button {
   pointer-events: auto;
 }
 
-.locate__feedback-text {
+.game__feedback-text {
   padding: 8px 14px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -190,23 +190,23 @@
   font-weight: 500;
 }
 
-.locate__feedback--correct .locate__feedback-text {
+.game__feedback--correct .game__feedback-text {
   border-color: var(--map-correct-border);
 }
 
-.locate__feedback--wrong .locate__feedback-text,
-.locate__feedback--revealed .locate__feedback-text {
+.game__feedback--wrong .game__feedback-text,
+.game__feedback--revealed .game__feedback-text {
   border-color: var(--map-wrong-border);
 }
 
 /* ---------- Game: desktop (side panel) ---------- */
 @media (min-width: 900px) {
-  .locate {
+  .game {
     grid-template-rows: none;
     grid-template-columns: 1fr 320px;
   }
 
-  .locate__hud {
+  .game__hud {
     grid-row: 1;
     grid-column: 2;
     flex-direction: column;
@@ -219,17 +219,17 @@
     border-left: 1px solid var(--color-border);
   }
 
-  .locate__country {
+  .game__country {
     font-size: 1.8rem;
   }
 
-  .locate__map {
+  .game__map {
     grid-row: 1;
     grid-column: 1;
   }
 
-  .locate__menu,
-  .locate__confirm {
+  .game__menu,
+  .game__confirm {
     position: static;
     margin: 0;
     box-shadow: none;
