@@ -62,6 +62,13 @@ const tap = async (x, y) => {
   await touch('touchEnd', []);
   await sleep(80);
 };
+/** The app opens on the home screen: enter the explorer like a user would. */
+const openExplorer = async () => {
+  await b.evaluate(
+    `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
+  );
+  await sleep(1200);
+};
 const button = (label) => b.evaluate(`document.querySelector('[aria-label="${label}"]').click()`);
 
 await b.send('Page.enable');
@@ -82,7 +89,8 @@ await b.send('Emulation.setDeviceMetricsOverride', {
   mobile: false,
 });
 await b.send('Page.navigate', { url });
-await sleep(1500);
+await sleep(800);
+await openExplorer();
 await shot('desktop-initial');
 let c = await camera();
 check('desktop: initial camera', c.k > 1 && c.k < 1.5, JSON.stringify(c));
@@ -250,7 +258,8 @@ await b.send('Emulation.setDeviceMetricsOverride', {
 });
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await b.send('Page.navigate', { url });
-await sleep(1500);
+await sleep(800);
+await openExplorer();
 await shot('phone-initial');
 c = await camera();
 for (const id of ['VAT', 'MCO', 'SMR', 'LIE', 'AND', 'MLT', 'ESP', 'UKR']) {
