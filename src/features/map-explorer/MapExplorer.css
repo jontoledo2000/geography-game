@@ -92,3 +92,19 @@
     align-items: stretch;
   }
 }
+
+.explorer__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.explorer__back {
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}

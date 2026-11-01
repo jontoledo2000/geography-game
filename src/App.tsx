@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
 import type { MapDataset } from './core/geo/types.ts';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
+import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
+
+export function App() {
+  return (
+    <I18nProvider locale="es">
+      <Screens />
+    </I18nProvider>
+  );
+}
 
 /** The dataset is a separate JS chunk (≈ 516 KB gzip) so the shell renders before it arrives. */
-export function App() {
+function Screens() {
+  const { t } = useI18n();
   const [dataset, setDataset] = useState<MapDataset | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -20,7 +30,7 @@ export function App() {
   if (dataset) return <MapExplorer dataset={dataset} />;
   return (
     <main className="app-status" aria-busy={!failed}>
-      {failed ? 'No se pudo cargar el mapa. Recarga la página.' : 'Cargando mapa…'}
+      {failed ? t.app.loadFailed : t.app.loading}
     </main>
   );
 }

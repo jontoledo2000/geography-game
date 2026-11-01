@@ -51,18 +51,45 @@
   fill: var(--map-land-territory);
 }
 
-.map__selected {
-  fill: var(--map-selected);
-  stroke: var(--map-selected-border);
-  stroke-width: 1.5px;
-  fill-rule: evenodd;
-  vector-effect: non-scaling-stroke;
-}
-
 .map__marker {
   fill: var(--map-land);
   stroke: var(--map-border-strong);
   stroke-width: 1.5px;
+}
+
+/* Highlight copies drawn over the countries (one per highlighted id). */
+.map__hl {
+  fill-rule: evenodd;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map__hl--selected,
+.map__hl--correct,
+.map__marker--correct {
+  fill: var(--map-correct);
+  stroke: var(--map-correct-border);
+}
+
+.map__hl--revealed,
+.map__marker--revealed {
+  fill: var(--map-correct);
+  stroke: var(--map-correct-border);
+  stroke-width: 3px;
+  stroke-dasharray: 6 3;
+}
+
+.map__hl--wrong,
+.map__marker--wrong {
+  fill: var(--map-wrong);
+  stroke: var(--map-wrong-border);
+}
+
+.map__hl--discarded,
+.map__marker--discarded {
+  fill: var(--map-discarded);
+  stroke: var(--map-border);
 }
 
 .map__marker--selected {

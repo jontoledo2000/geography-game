@@ -11,6 +11,7 @@ import {
 import {
   clampCamera,
   fitBounds,
+  frameBounds,
   interpolateCamera,
   limitsFor,
   mapToScreen,
@@ -20,9 +21,18 @@ import {
   type Camera,
   type Viewport,
 } from '../core/camera/camera.ts';
-import { DEFAULT_HIT_OPTIONS, hitTest, needsMarker, zoomToFocus } from '../core/geo/hitTest.ts';
+import {
+  DEFAULT_HIT_OPTIONS,
+  hitTest,
+  markersVisible,
+  minKForMarkers,
+  needsMarker,
+  zoomToFocus,
+  type MarkerPolicy,
+} from '../core/geo/hitTest.ts';
 import { polygonsToSvgPath } from '../core/geo/svgPath.ts';
 import type { BBox, MapDataset, Point } from '../core/geo/types.ts';
+import { useI18n } from '../i18n/I18nProvider.tsx';
 import { CoverageFade } from './CoverageFade.tsx';
 import {
   IDLE_GESTURE,
@@ -34,15 +44,38 @@ import {
 } from './gestures.ts';
 import './map.css';
 
+/** How a country is emphasised. The map has no idea why (explorer selection, game feedback…). */
+export type HighlightKind = 'selected' | 'correct' | 'wrong' | 'discarded' | 'revealed';
+
+/** Drawing order: later kinds are drawn on top. */
+const HIGHLIGHT_ORDER: readonly HighlightKind[] = [
+  'discarded',
+  'wrong',
+  'revealed',
+  'correct',
+  'selected',
+];
+
 export interface MapViewProps {
   readonly dataset: MapDataset;
   /** Countries of the active GameSet; the rest are drawn as context. */
   readonly activeIds: ReadonlySet<string>;
-  readonly selectedId: string | null;
+  readonly highlights: ReadonlyMap<string, HighlightKind>;
+  /** Show the name of the 'selected' country on the map. */
+  readonly showLabel: boolean;
+  /** When small countries get a marker (see core/geo/hitTest.ts). Keep the value stable. */
+  readonly markers: MarkerPolicy;
+  /** Frame this country whenever `nonce` changes. */
+  readonly focusRequest: { readonly id: string; readonly nonce: number } | null;
+  /** Display name for a country id (labels, candidate picker). */
+  readonly nameOf: (id: string) => string;
   readonly onSelect: (id: string | null) => void;
 }
 
 const FIT_PADDING_PX = 16;
+const FOCUS_PADDING_PX = 48;
+/** A focused country smaller than this on screen is framed again. */
+const FOCUS_MIN_SIZE_PX = 24;
 const BUTTON_ZOOM = 1.6;
 const KEY_PAN_PX = 80;
 const ANIMATION_MS = 320;
@@ -63,7 +96,17 @@ const prefersReducedMotion = () =>
  * React only re-renders when the set of markers, the selection or the candidate list changes.
  * Hit testing is done in core with map coordinates; no SVG element receives pointer events.
  */
-export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewProps) {
+export function MapView({
+  dataset,
+  activeIds,
+  highlights,
+  showLabel,
+  markers,
+  focusRequest,
+  nameOf,
+  onSelect,
+}: MapViewProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const sceneRef = useRef<SVGGElement>(null);
@@ -77,6 +120,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
   const frameRef = useRef<number | null>(null);
   const animationRef = useRef<number | null>(null);
   const markerKeyRef = useRef('');
+  const markerPolicyRef = useRef(markers);
 
   const [markerIds, setMarkerIds] = useState<readonly string[]>([]);
   const [candidates, setCandidates] = useState<readonly string[] | null>(null);
@@ -87,7 +131,15 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     () => dataset.countries.map((c) => ({ id: c.id, d: polygonsToSvgPath(c.polygons) })),
     [dataset],
   );
-  const selectedPath = paths.find((p) => p.id === selectedId)?.d;
+  const pathById = useMemo(() => new Map(paths.map((p) => [p.id, p.d])), [paths]);
+  const highlighted = useMemo(
+    () =>
+      [...highlights]
+        .filter(([id]) => pathById.has(id))
+        .sort(([, a], [, b]) => HIGHLIGHT_ORDER.indexOf(a) - HIGHLIGHT_ORDER.indexOf(b)),
+    [highlights, pathById],
+  );
+  const selectedId = [...highlights].find(([, kind]) => kind === 'selected')?.[0] ?? null;
 
   const limits = useCallback(() => limitsFor(coverage, viewportRef.current), [coverage]);
 
@@ -102,9 +154,12 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       const [sx, sy] = mapToScreen(c, [Number(el.dataset.x), Number(el.dataset.y)]);
       el.setAttribute('transform', `translate(${sx} ${sy})`);
     }
-    const ids = dataset.countries
-      .filter((country) => needsMarker(country, c.k, DEFAULT_HIT_OPTIONS))
-      .map((country) => country.id);
+    const visible = markersVisible(markerPolicyRef.current, c.k, viewportRef.current);
+    const ids = visible
+      ? dataset.countries
+          .filter((country) => needsMarker(country, c.k, DEFAULT_HIT_OPTIONS))
+          .map((country) => country.id)
+      : [];
     const key = ids.join();
     if (key !== markerKeyRef.current) {
       markerKeyRef.current = key;
@@ -163,11 +218,38 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     containerRef.current?.focus();
   };
 
-  // Overlay elements re-rendered by React need their positions immediately.
+  // Overlay elements re-rendered by React need their positions immediately; a new marker policy
+  // takes effect on the spot.
   useLayoutEffect(() => {
+    markerPolicyRef.current = markers;
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     draw();
-  }, [draw, markerIds, selectedId]);
+  }, [draw, markerIds, highlights, showLabel, markers]);
+
+  // Frame a requested country (e.g. a revealed answer) unless it is already well in view.
+  const focusNonce = focusRequest?.nonce;
+  const focusId = focusRequest?.id;
+  useEffect(() => {
+    const c = cameraRef.current;
+    const country = focusId ? byId.get(focusId) : undefined;
+    const vp = viewportRef.current;
+    if (!c || !country || vp.width === 0) return;
+    const policy = markerPolicyRef.current;
+    const [x0, y0] = mapToScreen(c, [country.bbox[0], country.bbox[1]]);
+    const [x1, y1] = mapToScreen(c, [country.bbox[2], country.bbox[3]]);
+    const small = needsMarker(country, c.k, DEFAULT_HIT_OPTIONS);
+    const inView = x0 >= 0 && y0 >= 0 && x1 <= vp.width && y1 <= vp.height;
+    const readable = small
+      ? markersVisible(policy, c.k, vp)
+      : Math.max(x1 - x0, y1 - y0) >= FOCUS_MIN_SIZE_PX;
+    if (inView && readable) return;
+    const lim = limits();
+    const fitK = fitBounds(country.bbox, vp, FOCUS_PADDING_PX).k;
+    const minK = needsMarker(country, Math.min(fitK, lim.maxK), DEFAULT_HIT_OPTIONS)
+      ? minKForMarkers(policy, vp)
+      : undefined;
+    animateTo(frameBounds(country.bbox, vp, lim, { paddingPx: FOCUS_PADDING_PX, minK }));
+  }, [focusNonce, focusId, byId, limits, animateTo]);
 
   // Viewport size: initial framing, then keep the centre on resize or rotation.
   useEffect(() => {
@@ -236,7 +318,8 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
   const handleTap = (p: Point) => {
     const c = cameraRef.current;
     if (!c) return;
-    const hit = hitTest(dataset.countries, c, p, DEFAULT_HIT_OPTIONS, coverage);
+    const showMarkers = markersVisible(markerPolicyRef.current, c.k, viewportRef.current);
+    const hit = hitTest(dataset.countries, c, p, { ...DEFAULT_HIT_OPTIONS, showMarkers }, coverage);
     if (hit.kind === 'country') {
       setCandidates(null);
       onSelect(hit.id);
@@ -332,7 +415,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
     }
   };
 
-  const selected = selectedId ? byId.get(selectedId) : undefined;
+  const selected = showLabel && selectedId ? byId.get(selectedId) : undefined;
   const r = DEFAULT_HIT_OPTIONS.markerVisibleRadiusPx;
 
   return (
@@ -341,7 +424,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
       className="map"
       tabIndex={0}
       role="region"
-      aria-label="Mapa de Europa. Teclas: + y − para ampliar o reducir, flechas para desplazar, 0 para encuadrar."
+      aria-label={t.map.regionLabel}
       onKeyDown={onKeyDown}
     >
       <svg
@@ -368,7 +451,9 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
               }
             />
           ))}
-          {selectedPath && <path d={selectedPath} className="map__selected" />}
+          {highlighted.map(([id, kind]) => (
+            <path key={id} d={pathById.get(id)} className={`map__hl map__hl--${kind}`} />
+          ))}
           <CoverageFade width={dataset.width} height={dataset.height} />
         </g>
         <g ref={overlayRef}>
@@ -379,7 +464,9 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
                 <circle
                   r={r}
                   className={
-                    id === selectedId ? 'map__marker map__marker--selected' : 'map__marker'
+                    highlights.has(id)
+                      ? `map__marker map__marker--${highlights.get(id)}`
+                      : 'map__marker'
                   }
                 />
               </g>
@@ -393,7 +480,7 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
                 textAnchor="middle"
                 dominantBaseline={markerIds.includes(selected.id) ? 'auto' : 'middle'}
               >
-                {selected.name}
+                {nameOf(selected.id)}
               </text>
             </g>
           )}
@@ -405,9 +492,9 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
           ref={candidatesRef}
           className="map__candidates"
           role="group"
-          aria-label="Hay varios países cerca. ¿Cuál querías elegir?"
+          aria-label={t.map.candidatesLabel}
         >
-          <span className="map__candidates-title">¿Cuál?</span>
+          <span className="map__candidates-title">{t.map.candidatesTitle}</span>
           {candidates.map((id) => (
             <button
               key={id}
@@ -417,20 +504,20 @@ export function MapView({ dataset, activeIds, selectedId, onSelect }: MapViewPro
                 onSelect(id);
               }}
             >
-              {byId.get(id)?.name ?? id}
+              {nameOf(id)}
             </button>
           ))}
         </div>
       )}
 
       <div className="map__controls">
-        <button type="button" onClick={() => zoomBy(BUTTON_ZOOM)} aria-label="Acercar">
+        <button type="button" onClick={() => zoomBy(BUTTON_ZOOM)} aria-label={t.map.zoomIn}>
           +
         </button>
-        <button type="button" onClick={() => zoomBy(1 / BUTTON_ZOOM)} aria-label="Alejar">
+        <button type="button" onClick={() => zoomBy(1 / BUTTON_ZOOM)} aria-label={t.map.zoomOut}>
           −
         </button>
-        <button type="button" onClick={fit} aria-label="Encuadrar Europa">
+        <button type="button" onClick={fit} aria-label={t.map.fit}>
           ⤢
         </button>
       </div>

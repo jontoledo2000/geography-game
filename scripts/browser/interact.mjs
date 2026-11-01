@@ -11,6 +11,10 @@ const [outDir = 'scripts/browser/out', url = 'http://localhost:4173/'] = process
 mkdirSync(outDir, { recursive: true });
 const d = JSON.parse(readFileSync(new URL('../../src/data/europe.json', import.meta.url), 'utf8'));
 const get = (id) => d.countries.find((c) => c.id === id);
+const names = JSON.parse(
+  readFileSync(new URL('../../src/data/names.es.json', import.meta.url), 'utf8'),
+).names;
+const nameOf = (id) => names[id];
 const b = await launch();
 const results = [];
 const check = (name, ok, info = '') => {
@@ -87,7 +91,7 @@ for (const id of ['DEU', 'FRA', 'ISL', 'CYP', 'XKX', 'GBR', 'NOR']) {
   await click(...toScreen(c, get(id).labelPoint));
   check(
     `desktop click ${id}`,
-    (await selectedLabel()) === get(id).name,
+    (await selectedLabel()) === nameOf(id),
     String(await selectedLabel()),
   );
 }
@@ -97,7 +101,7 @@ for (const id of ['ALA', 'XKX']) {
   check(
     `desktop panel ${id}`,
     id === 'ALA'
-      ? /Territorio dependiente · soberanía: Finland/.test(panel) && /no puntúan/.test(panel)
+      ? /Territorio dependiente · soberanía: Finlandia/.test(panel) && /no puntúan/.test(panel)
       : /Reconocimiento internacional limitado/.test(panel),
     JSON.stringify(panel),
   );
@@ -232,7 +236,7 @@ await shot('desktop-vatican-zoom');
 await click(...toScreen(cz, get('VAT').labelPoint));
 check(
   'desktop then click VAT marker',
-  (await selectedLabel()) === get('VAT').name,
+  (await selectedLabel()) === nameOf('VAT'),
   String(await selectedLabel()),
 );
 await shot('desktop-vatican-selected');
@@ -251,7 +255,7 @@ await shot('phone-initial');
 c = await camera();
 for (const id of ['VAT', 'MCO', 'SMR', 'LIE', 'AND', 'MLT', 'ESP', 'UKR']) {
   await tap(...toScreen(c, get(id).labelPoint));
-  check(`phone tap ${id}`, (await selectedLabel()) === get(id).name, String(await selectedLabel()));
+  check(`phone tap ${id}`, (await selectedLabel()) === nameOf(id), String(await selectedLabel()));
 }
 await shot('phone-selected');
 

@@ -15,6 +15,11 @@
   --map-selected: #f2a541;
   --map-selected-border: #8a4b00;
   --map-label-halo: #ffffff;
+  --map-correct: #7cc47f;
+  --map-correct-border: #1f6b2a;
+  --map-wrong: #e8796f;
+  --map-wrong-border: #8f1d14;
+  --map-discarded: #c9c4ba;
   font-family:
     system-ui,
     -apple-system,
@@ -40,6 +45,11 @@
     --map-selected: #e39a35;
     --map-selected-border: #ffd08a;
     --map-label-halo: #12151a;
+    --map-correct: #3f8f4a;
+    --map-correct-border: #a6e3ad;
+    --map-wrong: #b5483f;
+    --map-wrong-border: #ffb4ac;
+    --map-discarded: #24272c;
   }
 }
 

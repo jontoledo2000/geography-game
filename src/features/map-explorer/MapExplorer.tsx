@@ -1,23 +1,25 @@
 import { useMemo, useState } from 'react';
-import type { CountryShape, CountryStatus, MapDataset } from '../../core/geo/types.ts';
+import type { CountryShape, MapDataset } from '../../core/geo/types.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from '../../data/gameSets.ts';
-import { MapView } from '../../map/MapView.tsx';
+import { useI18n } from '../../i18n/I18nProvider.tsx';
+import { MapView, type HighlightKind } from '../../map/MapView.tsx';
 import './MapExplorer.css';
 
-const STATUS_LABEL: Record<CountryStatus, string> = {
-  sovereign: 'Estado soberano',
-  partially_recognized: 'Reconocimiento internacional limitado',
-  territory: 'Territorio dependiente',
-};
+const NO_HIGHLIGHTS: ReadonlyMap<string, HighlightKind> = new Map();
 
 /** Free exploration of the map: select any shape and read what it is. No scoring. */
-export function MapExplorer({ dataset }: { dataset: MapDataset }) {
+export function MapExplorer({ dataset, onBack }: { dataset: MapDataset; onBack?: () => void }) {
+  const { t, countryName, gameSetName } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [gameSetId, setGameSetId] = useState(DEFAULT_GAME_SET.id);
 
   const byId = useMemo(() => new Map(dataset.countries.map((c) => [c.id, c])), [dataset]);
   const gameSet = GAME_SETS.find((s) => s.id === gameSetId) ?? DEFAULT_GAME_SET;
   const activeIds = useMemo(() => new Set(gameSet.countryIds), [gameSet]);
+  const highlights = useMemo<ReadonlyMap<string, HighlightKind>>(
+    () => (selectedId ? new Map([[selectedId, 'selected']]) : NO_HIGHLIGHTS),
+    [selectedId],
+  );
   const selected = selectedId ? byId.get(selectedId) : undefined;
 
   return (
@@ -26,33 +28,43 @@ export function MapExplorer({ dataset }: { dataset: MapDataset }) {
         <MapView
           dataset={dataset}
           activeIds={activeIds}
-          selectedId={selectedId}
+          highlights={highlights}
+          showLabel
+          markers="always"
+          focusRequest={null}
+          nameOf={countryName}
           onSelect={setSelectedId}
         />
       </div>
-      <aside className="explorer__panel" aria-label="País seleccionado">
+      <aside className="explorer__panel" aria-label={t.explorer.panelLabel}>
         <div className="explorer__info" aria-live="polite">
           {selected ? (
             <CountryInfo
               country={selected}
-              sovereign={selected.sovereignId ? byId.get(selected.sovereignId) : undefined}
               inGameSet={activeIds.has(selected.id)}
-              gameSetName={gameSet.name}
+              gameSetName={gameSetName(gameSet.id)}
             />
           ) : (
-            <p className="explorer__hint">Toca o haz clic en un país para identificarlo.</p>
+            <p className="explorer__hint">{t.explorer.hint}</p>
           )}
         </div>
-        <label className="explorer__set">
-          <span>Conjunto de países</span>
-          <select value={gameSetId} onChange={(e) => setGameSetId(e.target.value)}>
-            {GAME_SETS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.countryIds.length})
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="explorer__actions">
+          <label className="explorer__set">
+            <span>{t.explorer.setLabel}</span>
+            <select value={gameSetId} onChange={(e) => setGameSetId(e.target.value)}>
+              {GAME_SETS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {gameSetName(s.id)} ({s.countryIds.length})
+                </option>
+              ))}
+            </select>
+          </label>
+          {onBack && (
+            <button type="button" className="explorer__back" onClick={onBack}>
+              {t.app.back}
+            </button>
+          )}
+        </div>
       </aside>
     </div>
   );
@@ -60,30 +72,29 @@ export function MapExplorer({ dataset }: { dataset: MapDataset }) {
 
 function CountryInfo({
   country,
-  sovereign,
   inGameSet,
   gameSetName,
 }: {
   country: CountryShape;
-  sovereign: CountryShape | undefined;
   inGameSet: boolean;
   gameSetName: string;
 }) {
+  const { t, countryName } = useI18n();
   return (
     <>
-      <h2 className="explorer__name">{country.name}</h2>
+      <h2 className="explorer__name">{countryName(country.id)}</h2>
       <p className="explorer__status">
-        {STATUS_LABEL[country.status]}
+        {t.status[country.status]}
         {country.status === 'territory' && country.sovereignId && (
-          <> · soberanía: {sovereign?.name ?? country.sovereignId}</>
+          <> · {t.explorer.sovereignty(countryName(country.sovereignId))}</>
         )}
       </p>
       <p className="explorer__meta">
         {country.status === 'territory'
-          ? 'Los territorios no puntúan como respuesta en los modos de juego.'
+          ? t.explorer.territoryNote
           : inGameSet
-            ? `Incluido en «${gameSetName}».`
-            : `Fuera de «${gameSetName}» (contexto).`}
+            ? t.explorer.inSet(gameSetName)
+            : t.explorer.outsideSet(gameSetName)}
       </p>
     </>
   );
