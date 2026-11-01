@@ -110,6 +110,10 @@ export const es = {
     copyLink: 'Copiar enlace',
     copied: 'Enlace copiado',
     linkLabel: 'Enlace para repetir esta partida',
+    placeMistake: (question: string, attempts: string) => `${question}: ${attempts}`,
+    placeAttempt: (km: number, where: string) => `a ${km} km (${where})`,
+    landedOn: (name: string) => `sobre ${name}`,
+    atSea: 'en el mar',
   },
 };
 

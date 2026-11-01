@@ -108,5 +108,9 @@ export const en: Messages = {
     copyLink: 'Copy link',
     copied: 'Link copied',
     linkLabel: 'Link to replay this game',
+    placeMistake: (question: string, attempts: string) => `${question}: ${attempts}`,
+    placeAttempt: (km: number, where: string) => `${km} km off (${where})`,
+    landedOn: (name: string) => `on ${name}`,
+    atSea: 'at sea',
   },
 };

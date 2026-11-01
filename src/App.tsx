@@ -11,6 +11,7 @@ import { LocateGame } from './features/locate/LocateGame.tsx';
 import { LocateResults } from './features/locate/LocateResults.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
 import { PlaceGame, type PlaceResult } from './features/place/PlaceGame.tsx';
+import { PlaceResults } from './features/place/PlaceResults.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
 
 export type Screen =
@@ -149,8 +150,16 @@ function Screens() {
     );
   }
   if (screen.name === 'place-results') {
-    // Results screen: Task 10. Until then a finished Place game returns home.
-    return <Home onExplore={home} onLocate={home} onPlace={home} />;
+    return (
+      <PlaceResults
+        dataset={dataset}
+        set={gameSetById(screen.setId)}
+        result={screen.result}
+        onPlayAgain={() => startGame('place', screen.setId, newSeed())}
+        onReplay={() => startGame('place', screen.setId, screen.result.session.seed)}
+        onHome={home}
+      />
+    );
   }
   return (
     <LocateResults
