@@ -40,3 +40,7 @@ Opciones, de menor a mayor coste (abrir ADR antes de cambiar de SVG a Canvas):
 1. Durante el gesto, aplicar una transformación CSS al `<svg>` completo (compuesta en GPU, sin repintar) y redibujar a la escala final al terminar.
 2. Ocultar las formas de contexto fuera de la vista durante el gesto.
 3. Canvas 2D (decisión de arquitectura: ADR).
+
+## Comprobación tras S3 (2026-11-01)
+
+Mismo método, una ejecución por pantalla. Sin regresión: explorador 59,9–60 fps (descartados 0 %, hilo principal p95 ≤ 9,7 ms con CPU ×4); durante una partida de Localizar países 59,9–60 fps (descartados ≤ 0,3 %, p95 ≤ 9,8 ms). `node scripts/browser/perf.mjs <url> locate` mide la partida.

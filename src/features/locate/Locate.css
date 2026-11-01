@@ -67,7 +67,7 @@
   position: relative;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
@@ -81,6 +81,7 @@
 
 .locate__question {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
@@ -90,18 +91,18 @@
   font-size: 0.8rem;
 }
 
+/* The name is the question: it may wrap to two lines, never get truncated. */
 .locate__country {
-  overflow: hidden;
-  font-size: 1.35rem;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .locate__stats {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -220,7 +221,6 @@
 
   .locate__country {
     font-size: 1.8rem;
-    white-space: normal;
   }
 
   .locate__map {

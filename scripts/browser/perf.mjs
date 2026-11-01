@@ -3,10 +3,12 @@
 // anchor, so it also pans); a Chromium trace tells how many map updates reached the screen.
 //
 //   npm run build && npm run preview   (other terminal)
-//   node scripts/browser/perf.mjs [url]
+//   node scripts/browser/perf.mjs [url] [explorer|locate]
 import { launch, sleep } from './cdp.mjs';
 
 const URL_ = process.argv[2] ?? 'http://localhost:4173/';
+/** Screen to measure: the explorer, or a Locate game (same map, game HUD and highlights). */
+const SCREEN = process.argv[3] ?? 'explorer';
 const DURATION_MS = 5000;
 const b = await launch({ port: 9341 });
 await b.send('Page.enable');
@@ -106,8 +108,17 @@ const driveInPage = (ms) =>
 
 async function run(label, viewport, cpuRate) {
   await b.send('Emulation.setDeviceMetricsOverride', viewport);
-  await b.send('Page.navigate', { url: URL_ });
-  await sleep(2000);
+  await b.send('Page.navigate', {
+    url: SCREEN === 'locate' ? `${URL_}?mode=locate&set=europe-extended&seed=1x9k2q` : URL_,
+  });
+  await sleep(1200);
+  // The app opens on home (or on the Locate setup for a game link): enter the screen to measure.
+  await b.evaluate(
+    SCREEN === 'locate'
+      ? `document.querySelector('.button--primary').click()`
+      : `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
+  );
+  await sleep(1500);
   await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
   await sleep(600);
   await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
