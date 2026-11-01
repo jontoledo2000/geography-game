@@ -235,3 +235,112 @@
     box-shadow: none;
   }
 }
+
+/* ---------- Results: map on top, scrollable panel below; side panel on desktop ---------- */
+.results {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  height: 100%;
+  height: 100dvh;
+}
+
+.results__map {
+  min-height: 0;
+}
+
+.results__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  touch-action: pan-y;
+}
+
+.results__title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.results__score {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.results__stats,
+.results__mistakes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results__subtitle {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+}
+
+.results__mistake {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.results__mistake--active {
+  border-color: var(--map-correct-border);
+}
+
+.results__review {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.results__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.results__link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 16px;
+}
+
+@media (min-width: 900px) {
+  .results {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 360px;
+  }
+
+  .results__panel {
+    padding: 24px max(24px, env(safe-area-inset-right)) 24px 24px;
+    border-top: none;
+    border-left: 1px solid var(--color-border);
+  }
+}

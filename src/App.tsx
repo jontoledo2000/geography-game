@@ -6,6 +6,7 @@ import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { Home } from './features/home/Home.tsx';
 import { readLaunchParams, type LaunchNotice } from './features/locate/launch.ts';
 import { LocateGame } from './features/locate/LocateGame.tsx';
+import { LocateResults } from './features/locate/LocateResults.tsx';
 import { LocateSetup } from './features/locate/LocateSetup.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
@@ -124,13 +125,14 @@ function Screens() {
       />
     );
   }
-  // Results screen arrives in the next task.
   return (
-    <main className="app-status">
-      <p>{screen.session.score}</p>
-      <button type="button" className="button" onClick={home}>
-        {t.app.back}
-      </button>
-    </main>
+    <LocateResults
+      dataset={dataset}
+      set={gameSetById(screen.setId)}
+      session={screen.session}
+      onPlayAgain={() => startGame(screen.setId, newSeed())}
+      onReplay={() => startGame(screen.setId, screen.session.seed)}
+      onHome={home}
+    />
   );
 }
