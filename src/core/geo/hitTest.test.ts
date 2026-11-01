@@ -4,7 +4,14 @@ import { europeWithTranscontinental } from '../../data/gameSets.ts';
 import { resolveGameSet } from '../game/gameSet.ts';
 import { fitBounds, limitsFor, mapToScreen, type Camera, type Viewport } from '../camera/camera.ts';
 import { bboxOf } from './geometry.ts';
-import { DEFAULT_HIT_OPTIONS, hitTest, needsMarker, zoomToFocus } from './hitTest.ts';
+import {
+  DEFAULT_HIT_OPTIONS,
+  hitTest,
+  markersVisible,
+  minKForMarkers,
+  needsMarker,
+  zoomToFocus,
+} from './hitTest.ts';
 import type { CountryShape, MapDataset, Point, Polygon } from './types.ts';
 
 const europe = europeJson as unknown as MapDataset;
@@ -263,5 +270,48 @@ describe('zoomToFocus', () => {
   it('returns null when the camera cannot zoom in any further', () => {
     const camera: Camera = { k: limits.maxK, x: -500 * limits.maxK + 640, y: -400 * limits.maxK };
     expect(zoomToFocus(camera, [500, 400, 501, 401], limits, desktop)).toBeNull();
+  });
+});
+
+describe('hidden markers (showMarkers: false)', () => {
+  const hidden = { ...DEFAULT_HIT_OPTIONS, showMarkers: false };
+
+  it('selects the container by geometry where a hidden microstate marker would be', () => {
+    const camera = initialCamera(phone);
+    // 1 px from the Vatican (0.01 px wide here): a real finger cannot hit its polygon.
+    const [vx, vy] = mapToScreen(camera, get('VAT').labelPoint);
+    expect(hitTest(europe.countries, camera, [vx + 1, vy], hidden)).toEqual({
+      kind: 'country',
+      id: 'ITA',
+      via: 'geometry',
+    });
+  });
+
+  it('creates no invisible ambiguous zone around a hidden marker', () => {
+    const camera = initialCamera(phone);
+    const [vx, vy] = mapToScreen(camera, get('VAT').labelPoint);
+    expect(hitTest(europe.countries, camera, [vx + 15, vy], hidden)).toEqual({
+      kind: 'country',
+      id: 'ITA',
+      via: 'geometry',
+    });
+    // Visible markers keep the S2 behaviour.
+    expect(hitTest(europe.countries, camera, [vx + 15, vy]).kind).toBe('ambiguous');
+  });
+});
+
+describe('markersVisible / minKForMarkers', () => {
+  const policy = { maxVisibleSpan: 219 };
+
+  it('shows markers only once the shorter viewport side spans at most maxVisibleSpan', () => {
+    expect(markersVisible(policy, 0.6, phone)).toBe(false);
+    expect(markersVisible(policy, 1.8, phone)).toBe(true);
+    expect(markersVisible('always', 0.01, phone)).toBe(true);
+  });
+
+  it('gives the zoom from which markers appear', () => {
+    expect(minKForMarkers(policy, phone)).toBeCloseTo(390 / 219);
+    expect(minKForMarkers('always', phone)).toBe(0);
+    expect(markersVisible(policy, minKForMarkers(policy, phone), phone)).toBe(true);
   });
 });

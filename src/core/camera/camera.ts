@@ -148,3 +148,24 @@ export function interpolateCamera(a: Camera, b: Camera, t: number, viewport: Vie
   const my = ay + (by - ay) * t;
   return { k, x: centre[0] - mx * k, y: centre[1] - my * k };
 }
+
+/**
+ * Camera that shows `bounds` centred and as large as fits with `paddingPx`, zoomed in at least
+ * to `minK` when given (e.g. so a small country's marker appears), within the limits.
+ */
+export function frameBounds(
+  bounds: BBox,
+  viewport: Viewport,
+  limits: CameraLimits,
+  opts: { readonly paddingPx: number; readonly minK?: number },
+): Camera {
+  const fit = fitBounds(bounds, viewport, opts.paddingPx);
+  const k = Math.min(limits.maxK, Math.max(limits.minK, fit.k, opts.minK ?? 0));
+  const cx = (bounds[0] + bounds[2]) / 2;
+  const cy = (bounds[1] + bounds[3]) / 2;
+  return clampCamera(
+    { k, x: viewport.width / 2 - cx * k, y: viewport.height / 2 - cy * k },
+    limits,
+    viewport,
+  );
+}

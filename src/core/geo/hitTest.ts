@@ -18,6 +18,11 @@ export interface HitOptions {
   readonly minScreenSizePx: number;
   /** A tap at sea this close to a coast still counts for that country. */
   readonly coastTolerancePx: number;
+  /**
+   * When false, small countries have no marker at all (no disc, no touch radius): they are only
+   * selectable by geometry or coast tolerance, so no invisible ambiguous zones exist.
+   */
+  readonly showMarkers: boolean;
 }
 
 export const DEFAULT_HIT_OPTIONS: HitOptions = {
@@ -25,7 +30,25 @@ export const DEFAULT_HIT_OPTIONS: HitOptions = {
   markerTouchRadiusPx: 22,
   minScreenSizePx: 12,
   coastTolerancePx: 8,
+  showMarkers: true,
 };
+
+/**
+ * When small-country markers exist: always, or only once the viewport's shorter side shows at
+ * most `maxVisibleSpan` map units (a regional view), so an overview never hints at them.
+ */
+export type MarkerPolicy = 'always' | { readonly maxVisibleSpan: number };
+
+export function markersVisible(policy: MarkerPolicy, k: number, viewport: Viewport): boolean {
+  if (policy === 'always') return true;
+  return Math.min(viewport.width, viewport.height) / k <= policy.maxVisibleSpan;
+}
+
+/** The smallest zoom at which `policy` shows markers in `viewport` (0 for 'always'). */
+export function minKForMarkers(policy: MarkerPolicy, viewport: Viewport): number {
+  if (policy === 'always') return 0;
+  return Math.min(viewport.width, viewport.height) / policy.maxVisibleSpan;
+}
 
 export type HitResult =
   | {
@@ -73,7 +96,7 @@ export function hitTest(
 
   // 2. Markers of small countries near the pointer, nearest first.
   const markers = countries
-    .filter((c) => needsMarker(c, camera.k, opts))
+    .filter((c) => opts.showMarkers && needsMarker(c, camera.k, opts))
     .map((c) => {
       const [sx, sy] = mapToScreen(camera, c.labelPoint);
       return { c, d: Math.hypot(sx - screenPoint[0], sy - screenPoint[1]) };

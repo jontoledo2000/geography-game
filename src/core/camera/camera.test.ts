@@ -3,6 +3,7 @@ import type { BBox, Point } from '../geo/types.ts';
 import {
   clampCamera,
   fitBounds,
+  frameBounds,
   limitsFor,
   mapToScreen,
   panBy,
@@ -252,5 +253,25 @@ describe('interpolateCamera', () => {
 
   it('interpolates zoom geometrically (constant perceived speed)', () => {
     expect(interpolateCamera(a, b, 0.5, vp).k).toBeCloseTo(Math.sqrt(8));
+  });
+});
+
+describe('frameBounds', () => {
+  const phoneLimits = limitsFor(bounds, phone, 32);
+
+  it('centres small bounds and zooms at least to minK', () => {
+    const tiny: BBox = [540.915, 673.018, 540.932, 673.037];
+    const c = frameBounds(tiny, phone, phoneLimits, { paddingPx: 48, minK: 1.78 });
+    expect(c.k).toBeGreaterThanOrEqual(1.78);
+    expect(c.k).toBeLessThanOrEqual(phoneLimits.maxK);
+    expectPointClose(mapToScreen(c, [540.9235, 673.0275]), [195, 422], 3);
+  });
+
+  it('fits large bounds at their own scale when no minK is given, and stays valid', () => {
+    const large: BBox = [600, 50, 1000, 600];
+    const c = frameBounds(large, phone, phoneLimits, { paddingPx: 48 });
+    expect(c.k).toBeCloseTo(fitBounds(large, phone, 48).k);
+    expect(clampCamera(c, phoneLimits, phone)).toEqual(c);
+    expect(respectsBounds(c, phone)).toBe(true);
   });
 });
