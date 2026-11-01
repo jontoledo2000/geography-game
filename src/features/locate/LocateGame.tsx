@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/I18nProvider.tsx';
 import { MapView } from '../../map/MapView.tsx';
 import {
   autoAdvanceDelay,
+  hasProgress,
   highlightsFor,
   initLocateGame,
   locateGameReducer,
@@ -51,7 +52,7 @@ export function LocateGame({
   const total = session.questions.length;
   const questionId = session.questions[Math.min(index, total - 1)]!;
   const attemptsLeft = LOCATE_RULES.maxAttempts - session.wrongAnswers.length;
-  const hasProgress = session.results.length > 0 || session.wrongAnswers.length > 0;
+  const progressMade = hasProgress(session);
 
   const markers = useMemo<MarkerPolicy>(
     () => ({ maxVisibleSpan: LOCATE_MARKER_SPAN_KM / dataset.projection.kmPerUnit }),
@@ -86,7 +87,7 @@ export function LocateGame({
 
   const request = (action: 'restart' | 'abandon') => {
     setMenuOpen(false);
-    if (!hasProgress) {
+    if (!progressMade) {
       if (action === 'restart') onRestart();
       else onAbandon();
       return;

@@ -27,5 +27,9 @@ describe('i18n', () => {
     }
     expect(en.locate.feedback.wrong('Austria', 2)).toBe('You tapped Austria. 2 attempts left.');
     expect(es.locate.feedback.wrong('Austria', 1)).toBe('Has tocado Austria. Queda 1 intento.');
+    // No gender/number agreement with the country name.
+    expect(es.locate.feedback.repeated('Islas Feroe')).toBe('Ya habías descartado Islas Feroe.');
+    expect(es.locate.feedback.notInGame('Islas Åland')).toBe('Fuera de esta partida: Islas Åland.');
+    expect(es.locate.feedback.revealed('Países Bajos')).toBe('La respuesta era Países Bajos.');
   });
 });

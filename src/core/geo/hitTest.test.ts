@@ -287,6 +287,31 @@ describe('hidden markers (showMarkers: false)', () => {
     });
   });
 
+  it('creates no invisible ambiguous zone at sea either (coast tolerance near a hidden microstate)', () => {
+    const camera = initialCamera(phone);
+    const [vx, vy] = mapToScreen(camera, get('VAT').labelPoint);
+    // Tyrrhenian Sea off Rome, within coast tolerance of both Italy and the Vatican.
+    expect(hitTest(europe.countries, camera, [vx - 7, vy], hidden)).toEqual({
+      kind: 'country',
+      id: 'ITA',
+      via: 'tolerance',
+    });
+  });
+
+  it('keeps coast tolerance for a small country alone at sea (Malta)', () => {
+    const camera = initialCamera(phone);
+    const mlt = get('MLT');
+    const east = mlt.polygons
+      .flat(2)
+      .reduce((best, p) => (p[0] > best[0] ? p : best), [-Infinity, 0] as Point);
+    const [ex, ey] = mapToScreen(camera, east);
+    expect(hitTest(europe.countries, camera, [ex + 3, ey], hidden)).toEqual({
+      kind: 'country',
+      id: 'MLT',
+      via: 'tolerance',
+    });
+  });
+
   it('creates no invisible ambiguous zone around a hidden marker', () => {
     const camera = initialCamera(phone);
     const [vx, vy] = mapToScreen(camera, get('VAT').labelPoint);

@@ -70,9 +70,9 @@ export const es = {
       correct: (points: number) => `¡Correcto! +${points}`,
       wrong: (name: string, left: number) =>
         `Has tocado ${name}. ${left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`}.`,
-      revealed: (name: string) => `Era ${name}.`,
-      notInGame: (name: string) => `${name} no forma parte de esta partida.`,
-      repeated: (name: string) => `${name} ya está descartado.`,
+      revealed: (name: string) => `La respuesta era ${name}.`,
+      notInGame: (name: string) => `Fuera de esta partida: ${name}.`,
+      repeated: (name: string) => `Ya habías descartado ${name}.`,
     },
   },
   results: {

@@ -10,6 +10,22 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-01-s3-locate-countries-design.md` (leer entero antes de empezar).
 
+## Estado
+
+**Implementado** (2026-11-01) en `feat/locate-countries`: 11 tareas, una por commit, más un commit de correcciones de la revisión independiente. `npm run check` (319 tests), `npm run build`, `browser:check` 36/36 y `browser:locate` 23/23 en verde; ~60 fps en explorador y partida (escritorio y móvil emulado, CPU ×1 y ×4). Pendiente: verificación manual en iPhone.
+
+Decisiones tomadas durante la ejecución:
+
+- `summarize(s, rules)`: `maxScore` depende de las reglas.
+- Los toques de los tests caen a 3 px del `labelPoint`: un toque exacto acierta polígonos de microestados de menos de un píxel.
+- `frameBounds` aplica `minK` solo a países que necesitan marcador.
+- La cámara no se reinicia entre preguntas.
+- En móvil, la barra superior mantiene una fila y deja que el nombre ocupe dos líneas (unos 80 px en lugar de ≈ 64).
+- Textos de feedback sin concordancia con el nombre del país.
+- Con los marcadores ocultos, un país pequeño no compite por tolerancia de costa con uno grande.
+
+Pendientes menores de la revisión: ver el resumen de cierre de S3 (resaltado rojo sin desvanecer, foco en la confirmación, Escape en el menú, enlace con ruta base, semilla visible en resultados).
+
 ## Global Constraints
 
 - `src/core` sin React, DOM ni dependencias externas (ESLint lo impone). Funciones puras, tipos explícitos, sin `any`, sin enums, imports relativos con `.ts`/`.tsx`.

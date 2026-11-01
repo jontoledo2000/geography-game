@@ -215,9 +215,9 @@ Inicio ──► Explorar
 - **Mensajes (`aria-live="polite"`):**
   - fallo: "Has tocado Austria. Quedan 2 intentos."
   - acierto: "¡Correcto! +100"
-  - revelado: "Era Eslovenia." + botón Continuar
-  - no jugable: "Åland no forma parte de esta partida."
-  - descartado: "Austria ya está descartado."
+  - revelado: "La respuesta era Eslovenia." + botón Continuar
+  - no jugable: "Fuera de esta partida: Islas Åland."
+  - descartado: "Ya habías descartado Austria."
 - Sin etiqueta de nombre al tocar. Animaciones limitadas al encuadre existente; con `prefers-reduced-motion`, sin animación.
 - **Abandonar:** confirmación en línea ("¿Abandonar? Sí / No") solo si hay al menos una respuesta; sin `window.confirm`. **Reiniciar:** igual, y crea una partida nueva con otra semilla.
 
@@ -247,7 +247,7 @@ Inicio ──► Explorar
     - `ALA`: "Islas Åland" (CLDR escribe "Aland" sin Å; nombre oficial y recomendación de Fundéu).
     - `BIH` (en): "Bosnia and Herzegovina" (forma ONU/ISO 3166; CLDR usa "&").
 - Los ids (`ISO alpha-3` y excepciones como `XKX`) siguen siendo independientes del idioma. `CountryShape.name` (inglés de Natural Earth) queda como dato de procedencia y no se muestra en la interfaz.
-- **Coherencia:** el explorador también pasa a usar los nombres en español. Los textos se redactan sin artículos ni concordancias dependientes del país ("Has tocado Austria", "Era Eslovenia").
+- **Coherencia:** el explorador también pasa a usar los nombres en español. Los textos se redactan sin artículos ni concordancias dependientes del país ("Has tocado Austria", "La respuesta era Eslovenia").
 - **Tests:** cada id del dataset tiene nombre en `es` y `en`; `messages.en` cubre todas las claves (compilador); `MapView` recibe los nombres por `nameOf` y las pantallas usan `countryName`; los nombres de GameSet visibles salen de los mensajes (`gameSet.<id>`), no de `GameSet.name`.
 
 ## 9. Testing

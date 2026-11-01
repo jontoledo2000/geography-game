@@ -128,9 +128,15 @@ export function hitTest(
 
   // 3c. At sea: nearby markers and coasts within tolerance.
   const tol = opts.coastTolerancePx / camera.k;
-  const coasts = countries.filter(
+  let coasts = countries.filter(
     (c) => inBBox(p, c.bbox, tol) && c.polygons.some((poly) => distanceToPolygon(p, poly) <= tol),
   );
+  // With markers hidden, a tiny country must not turn a neighbour's coast into an ambiguous zone
+  // (that would hint where it is). It keeps its tolerance only when it is alone (e.g. Malta).
+  if (!opts.showMarkers) {
+    const large = coasts.filter((c) => !needsMarker(c, camera.k, opts));
+    if (large.length > 0) coasts = large;
+  }
   const ids = unique([...markers.map((m) => m.c.id), ...coasts.map((c) => c.id)]);
   if (ids.length === 0) return { kind: 'none' };
   if (ids.length > 1) return ambiguous(ids);

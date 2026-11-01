@@ -70,7 +70,7 @@ export const en: Messages = {
         `You tapped ${name}. ${left === 1 ? '1 attempt left' : `${left} attempts left`}.`,
       revealed: (name: string) => `It was ${name}.`,
       notInGame: (name: string) => `${name} is not part of this game.`,
-      repeated: (name: string) => `${name} is already ruled out.`,
+      repeated: (name: string) => `You already ruled out ${name}.`,
     },
   },
   results: {

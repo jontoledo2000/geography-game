@@ -108,6 +108,13 @@ export function highlightsFor(state: LocateGameState): ReadonlyMap<string, Highl
   return map;
 }
 
+/** True once any answer has counted (attempt or score): restart/abandon then ask to confirm. */
+export function hasProgress(session: SessionState): boolean {
+  return (
+    session.results.length > 0 || session.wrongAnswers.length > 0 || session.phase.kind !== 'asking'
+  );
+}
+
 /** Milliseconds before moving on automatically (after a correct answer only), or null. */
 export function autoAdvanceDelay(state: LocateGameState, rules: LocateRules): number | null {
   const { phase } = state.session;

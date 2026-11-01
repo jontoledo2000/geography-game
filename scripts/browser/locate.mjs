@@ -155,7 +155,7 @@ await frame('ALA');
 await tap('ALA');
 check(
   'a territory costs nothing and shows a notice',
-  (await attempts()) === 2 && /no forma parte/.test(await feedback()),
+  (await attempts()) === 2 && /Fuera de esta partida/.test(await feedback()),
   await feedback(),
 );
 await frame(pool[1]);
@@ -164,7 +164,7 @@ await tap(pool[2]);
 await sleep(600);
 check(
   'third mistake reveals the answer',
-  /^Era /.test(await feedback()) &&
+  /^La respuesta era /.test(await feedback()) &&
     (await js(`document.querySelectorAll('.map__hl--revealed').length`)) === 1,
   await feedback(),
 );

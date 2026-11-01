@@ -5,6 +5,7 @@ import { europe } from '../../data/europe.ts';
 import { europeExtended } from '../../data/gameSets.ts';
 import {
   autoAdvanceDelay,
+  hasProgress,
   highlightsFor,
   initLocateGame,
   locateGameReducer,
@@ -123,5 +124,14 @@ describe('autoAdvanceDelay', () => {
     let revealed = game();
     for (const id of ['SWE', 'NOR', 'EST']) revealed = select(revealed, id);
     expect(autoAdvanceDelay(revealed, LOCATE_RULES)).toBeNull();
+  });
+});
+
+describe('hasProgress', () => {
+  it('is false before any answer and true after any counted answer, including a correct first one', () => {
+    expect(hasProgress(game().session)).toBe(false);
+    expect(hasProgress(select(game(), 'ALA').session)).toBe(false);
+    expect(hasProgress(select(game(), 'FIN').session)).toBe(true);
+    expect(hasProgress(select(game(), 'SWE').session)).toBe(true);
   });
 });
