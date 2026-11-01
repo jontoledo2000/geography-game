@@ -1,12 +1,15 @@
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
+  type Ref,
 } from 'react';
 import {
   clampCamera,
@@ -17,6 +20,7 @@ import {
   mapToScreen,
   panBy,
   resizeCamera,
+  screenToMap,
   zoomAt,
   type Camera,
   type Viewport,
@@ -34,6 +38,8 @@ import { polygonsToSvgPath } from '../core/geo/svgPath.ts';
 import type { BBox, MapDataset, Point } from '../core/geo/types.ts';
 import { useI18n } from '../i18n/I18nProvider.tsx';
 import { CoverageFade } from './CoverageFade.tsx';
+import { edgePanArmed, edgePanStep, edgePanVelocity, type Area } from './edgePan.ts';
+import { grabDown, grabHandoff, grabMove, grabOffset, grabRelease, IDLE_GRAB } from './grab.ts';
 import {
   IDLE_GESTURE,
   pointerCancel,
@@ -67,12 +73,60 @@ export interface MapViewProps {
   /** When small countries get a marker (see core/geo/hitTest.ts). Keep the value stable. */
   readonly markers: MarkerPolicy;
   /** Frame this country whenever `nonce` changes. */
-  readonly focusRequest: { readonly id: string; readonly nonce: number } | null;
+  readonly focusRequest: {
+    readonly id: string;
+    readonly nonce: number;
+    /** Frame this box instead of the country's (e.g. a piece without its remote islands). */
+    readonly bounds?: BBox;
+  } | null;
   /** Display name for a country id (labels, candidate picker). */
   readonly nameOf: (id: string) => string;
   readonly onSelect: (id: string | null) => void;
   /** `coastline`: every land the same colour, no inner borders (Place). Default `countries`. */
   readonly land?: 'countries' | 'coastline';
+  /** false: taps never select (no hit test, no candidate picker, no contextual zoom). */
+  readonly selectable?: boolean;
+  /** Extra content inside the camera-transformed scene, in map units, above the highlights. */
+  readonly layer?: ReactNode;
+  /** One draggable object (Place's piece); see MapGrab. */
+  readonly grab?: MapGrab;
+  readonly ref?: Ref<MapHandle>;
+}
+
+export interface Insets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/**
+ * A draggable object whose position is an offset in map units. The map decides which pointer
+ * drags it (a press on it with no other pointer down; a second pointer turns the drag into a map
+ * pinch), auto-pans near the edges and reports the offset every frame. It knows nothing else.
+ */
+export interface MapGrab {
+  /** Whether a press at this map point grabs the object. */
+  hits(mapPoint: Point, camera: Camera): boolean;
+  /** The object's offset when a grab starts. */
+  offset(): Point;
+  /** Upward lift in screen px for a drag with this pointer type (0 = none). */
+  liftPx(pointerType: string, camera: Camera): number;
+  clamp(offset: Point): Point;
+  /** The press became a drag (passed the tap slop). */
+  onDragStart(): void;
+  /** Every frame while dragging. Imperative: no React state per move. */
+  onDrag(offset: Point): void;
+  /** Release, cancel, resize or a second pointer: the object stays at `offset`. */
+  onDragEnd(offset: Point): void;
+  /** Screen areas covered by bars: auto-pan zones are measured from the usable area. */
+  readonly insets: Insets;
+}
+
+export interface MapHandle {
+  getView(): { readonly camera: Camera; readonly viewport: Viewport } | null;
+  /** A screen displacement (px) in map units at the current zoom. */
+  screenToMapDelta(dx: number, dy: number): Point;
 }
 
 const FIT_PADDING_PX = 16;
@@ -82,6 +136,9 @@ const FOCUS_MIN_SIZE_PX = 24;
 const BUTTON_ZOOM = 1.6;
 const KEY_PAN_PX = 80;
 const ANIMATION_MS = 320;
+const LIFT_MS = 120;
+const EDGE_MARGIN_PX = 40;
+const EDGE_MAX_SPEED = 600;
 const WHEEL_SENSITIVITY = 0.002;
 /** Trackpad pinch arrives as wheel + ctrlKey with small deltas. */
 const PINCH_WHEEL_SENSITIVITY = 0.01;
@@ -109,6 +166,10 @@ export function MapView({
   nameOf,
   onSelect,
   land = 'countries',
+  selectable = true,
+  layer,
+  grab,
+  ref,
 }: MapViewProps) {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -125,6 +186,19 @@ export function MapView({
   const animationRef = useRef<number | null>(null);
   const markerKeyRef = useRef('');
   const markerPolicyRef = useRef(markers);
+  const grabStateRef = useRef(IDLE_GRAB);
+  const focusBoundsRef = useRef<BBox | undefined>(undefined);
+  const grabPropRef = useRef(grab);
+  const selectableRef = useRef(selectable);
+  /** Current drag: lift target and start time, edge auto-pan arming, last reported offset. */
+  const dragRef = useRef<{
+    liftPx: number;
+    liftStart: number;
+    armed: boolean;
+    lastFrame: number;
+    offset: Point | null;
+    loop: number | null;
+  }>({ liftPx: 0, liftStart: 0, armed: false, lastFrame: 0, offset: null, loop: null });
 
   const [markerIds, setMarkerIds] = useState<readonly string[]>([]);
   const [candidates, setCandidates] = useState<readonly string[] | null>(null);
@@ -169,6 +243,18 @@ export function MapView({
       markerKeyRef.current = key;
       setMarkerIds(ids);
     }
+    // A dragged object follows the pointer with the camera of this very frame.
+    const g = grabStateRef.current;
+    const handler = grabPropRef.current;
+    if (g.kind === 'dragging' && handler) {
+      const drag = dragRef.current;
+      const t = prefersReducedMotion()
+        ? 1
+        : Math.min(1, (performance.now() - drag.liftStart) / LIFT_MS);
+      const offset = handler.clamp(grabOffset(g, c, drag.liftPx * t)!);
+      drag.offset = offset;
+      handler.onDrag(offset);
+    }
   }, [dataset]);
 
   /**
@@ -183,6 +269,17 @@ export function MapView({
     },
     [draw],
   );
+
+  /** Ends any grab: a drag reports its last offset (never a validation); a press just ends. */
+  const endDrag = useCallback(() => {
+    const g = grabStateRef.current;
+    const drag = dragRef.current;
+    grabStateRef.current = IDLE_GRAB;
+    if (drag.loop !== null) cancelAnimationFrame(drag.loop);
+    drag.loop = null;
+    if (g.kind === 'dragging' && drag.offset) grabPropRef.current?.onDragEnd(drag.offset);
+    drag.offset = null;
+  }, []);
 
   const stopAnimation = () => {
     if (animationRef.current !== null) cancelAnimationFrame(animationRef.current);
@@ -230,6 +327,27 @@ export function MapView({
     draw();
   }, [draw, markerIds, highlights, showLabel, markers]);
 
+  useLayoutEffect(() => {
+    grabPropRef.current = grab;
+    selectableRef.current = selectable;
+    focusBoundsRef.current = focusRequest?.bounds;
+  }, [grab, selectable, focusRequest]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      getView: () =>
+        cameraRef.current && viewportRef.current.width > 0
+          ? { camera: cameraRef.current, viewport: viewportRef.current }
+          : null,
+      screenToMapDelta: (dx, dy) => {
+        const k = cameraRef.current?.k ?? 1;
+        return [dx / k, dy / k];
+      },
+    }),
+    [],
+  );
+
   // Frame a requested country (e.g. a revealed answer) unless it is already well in view.
   const focusNonce = focusRequest?.nonce;
   const focusId = focusRequest?.id;
@@ -238,6 +356,16 @@ export function MapView({
     const country = focusId ? byId.get(focusId) : undefined;
     const vp = viewportRef.current;
     if (!c || !country || vp.width === 0) return;
+    const bounds = focusBoundsRef.current;
+    if (bounds) {
+      // An explicit box (e.g. a piece): framed by size only, never by marker policy.
+      const [bx0, by0] = mapToScreen(c, [bounds[0], bounds[1]]);
+      const [bx1, by1] = mapToScreen(c, [bounds[2], bounds[3]]);
+      const fits = bx0 >= 0 && by0 >= 0 && bx1 <= vp.width && by1 <= vp.height;
+      if (fits && Math.max(bx1 - bx0, by1 - by0) >= FOCUS_MIN_SIZE_PX) return;
+      animateTo(frameBounds(bounds, vp, limits(), { paddingPx: FOCUS_PADDING_PX }));
+      return;
+    }
     const policy = markerPolicyRef.current;
     const [x0, y0] = mapToScreen(c, [country.bbox[0], country.bbox[1]]);
     const [x1, y1] = mapToScreen(c, [country.bbox[2], country.bbox[3]]);
@@ -265,6 +393,7 @@ export function MapView({
       if (next.width === 0 || next.height === 0) return;
       const prev = viewportRef.current;
       viewportRef.current = next;
+      endDrag();
       // An animation target computed for the old viewport would no longer fit.
       stopAnimation();
       const lim = limitsFor(coverage, next);
@@ -277,7 +406,7 @@ export function MapView({
     });
     observer.observe(container);
     return () => observer.disconnect();
-  }, [coverage, dataset, setCamera]);
+  }, [coverage, dataset, setCamera, endDrag]);
 
   // Wheel needs a non-passive listener to prevent page scroll/zoom; Safari pinch emits gesture*.
   useEffect(() => {
@@ -338,6 +467,41 @@ export function MapView({
     }
   };
 
+  /** The press became a drag: lift starts, edge auto-pan runs every frame until the drag ends. */
+  const startDrag = () => {
+    const drag = dragRef.current;
+    drag.liftStart = performance.now();
+    drag.armed = false;
+    drag.lastFrame = drag.liftStart;
+    grabPropRef.current?.onDragStart();
+    const step = (now: number) => {
+      const g = grabStateRef.current;
+      const c = cameraRef.current;
+      if (g.kind !== 'dragging' || !c) {
+        drag.loop = null;
+        return;
+      }
+      const vp = viewportRef.current;
+      const inset = grabPropRef.current?.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
+      const area: Area = {
+        x0: inset.left,
+        y0: inset.top,
+        x1: vp.width - inset.right,
+        y1: vp.height - inset.bottom,
+      };
+      drag.armed = edgePanArmed(drag.armed, g.lastScreen, area, EDGE_MARGIN_PX);
+      const [vx, vy] = drag.armed
+        ? edgePanVelocity(g.lastScreen, area, EDGE_MARGIN_PX, EDGE_MAX_SPEED)
+        : [0, 0];
+      const [dx, dy] = edgePanStep([vx, vy], now - drag.lastFrame);
+      drag.lastFrame = now;
+      if (dx !== 0 || dy !== 0) setCamera(panBy(c, dx, dy, limits(), vp));
+      else if (now - drag.liftStart < LIFT_MS * 2) frameRef.current ??= requestAnimationFrame(draw);
+      drag.loop = requestAnimationFrame(step);
+    };
+    drag.loop = requestAnimationFrame(step);
+  };
+
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const c = cameraRef.current;
@@ -345,14 +509,36 @@ export function MapView({
     stopAnimation();
     setCandidates(null);
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (gestureRef.current.pointers.size === 0) {
+    const g = grabStateRef.current;
+    if (gestureRef.current.pointers.size === 0 && g.kind === 'idle') {
       const rect = e.currentTarget.getBoundingClientRect();
       originRef.current = [rect.left, rect.top];
+      const handler = grabPropRef.current;
+      const p = localPoint(e);
+      if (handler && handler.hits(screenToMap(c, p), c)) {
+        grabStateRef.current = grabDown(e.pointerId, p, c, handler.offset());
+        dragRef.current.liftPx = handler.liftPx(e.pointerType, c);
+        return;
+      }
+    }
+    if (g.kind !== 'idle') {
+      // A second pointer: the object stays where it is and both pointers pinch the map.
+      const { pointer } = grabHandoff(g);
+      endDrag();
+      if (pointer) gestureRef.current = pointerDown(IDLE_GESTURE, pointer.id, pointer.screen, c);
     }
     gestureRef.current = pointerDown(gestureRef.current, e.pointerId, localPoint(e), c);
   };
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const g = grabStateRef.current;
+    if (g.kind !== 'idle' && g.pointerId === e.pointerId) {
+      const next = grabMove(g, e.pointerId, localPoint(e));
+      grabStateRef.current = next;
+      if (g.kind === 'pending' && next.kind === 'dragging') startDrag();
+      if (next.kind === 'dragging') frameRef.current ??= requestAnimationFrame(draw);
+      return;
+    }
     const r = pointerMove(
       gestureRef.current,
       e.pointerId,
@@ -367,9 +553,18 @@ export function MapView({
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     const c = cameraRef.current;
     if (!c) return;
+    if (grabStateRef.current.kind !== 'idle') {
+      const g = grabStateRef.current;
+      if (g.pointerId === e.pointerId) {
+        const { moved } = grabRelease(g, e.pointerId);
+        if (moved) draw(); // final position with the latest camera
+        endDrag();
+        return;
+      }
+    }
     const r = pointerUp(gestureRef.current, e.pointerId, c);
     gestureRef.current = r.state;
-    if (r.tap) handleTap(r.tap);
+    if (r.tap && selectableRef.current) handleTap(r.tap);
   };
 
   /**
@@ -377,6 +572,11 @@ export function MapView({
    * stays "stuck"; other fingers carry on from the current camera.
    */
   const onPointerCancel = (e: PointerEvent<SVGSVGElement>) => {
+    const g = grabStateRef.current;
+    if (g.kind !== 'idle' && g.pointerId === e.pointerId) {
+      endDrag();
+      return;
+    }
     const c = cameraRef.current;
     if (c) gestureRef.current = pointerCancel(gestureRef.current, e.pointerId, c);
   };
@@ -458,6 +658,7 @@ export function MapView({
           {highlighted.map(([id, kind]) => (
             <path key={id} d={pathById.get(id)} className={`map__hl map__hl--${kind}`} />
           ))}
+          {layer}
           <CoverageFade width={dataset.width} height={dataset.height} />
         </g>
         <g ref={overlayRef}>
