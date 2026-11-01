@@ -80,3 +80,28 @@ body {
   height: 100%;
   color: var(--color-muted);
 }
+
+/* Shared buttons (≥ 44 px touch targets). */
+.button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button--primary {
+  border-color: var(--map-selected-border);
+  background: var(--map-selected);
+  color: #1c1f24;
+  font-weight: 600;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

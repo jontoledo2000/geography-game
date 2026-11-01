@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionState } from './core/game/session.ts';
 import type { MapDataset } from './core/geo/types.ts';
+import { randomSeed } from './core/seed.ts';
+import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { Home } from './features/home/Home.tsx';
 import { readLaunchParams, type LaunchNotice } from './features/locate/launch.ts';
+import { LocateGame } from './features/locate/LocateGame.tsx';
+import { LocateSetup } from './features/locate/LocateSetup.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
 
@@ -31,6 +35,9 @@ export function App() {
   );
 }
 
+const newSeed = () => randomSeed(() => crypto.getRandomValues(new Uint32Array(1))[0]!);
+const gameSetById = (id: string) => GAME_SETS.find((s) => s.id === id) ?? DEFAULT_GAME_SET;
+
 /** Screen chosen at start-up: a shared Locate link opens its setup; anything else, home. */
 function initialScreen(): Screen {
   const launch = readLaunchParams(location.search);
@@ -56,7 +63,17 @@ function Screens() {
     };
   }, []);
 
-  const home = () => setScreen({ name: 'home' });
+  const gameCounter = useRef(0);
+  const home = useCallback(() => setScreen({ name: 'home' }), []);
+  const startGame = useCallback((setId: string, seed: number) => {
+    gameCounter.current += 1;
+    setScreen({ name: 'locate-game', setId, seed, gameKey: gameCounter.current });
+  }, []);
+  const finishGame = useCallback(
+    (setId: string) => (session: SessionState) =>
+      setScreen({ name: 'locate-results', setId, session }),
+    [],
+  );
 
   if (screen.name === 'home') {
     return (
@@ -81,10 +98,37 @@ function Screens() {
     );
   }
   if (screen.name === 'explorer') return <MapExplorer dataset={dataset} onBack={home} />;
-  // Locate screens arrive in the next task.
+  if (screen.name === 'locate-setup') {
+    return (
+      <LocateSetup
+        setId={screen.setId}
+        seed={screen.seed}
+        notices={screen.notices}
+        onStart={(setId, seed) => startGame(setId, seed ?? newSeed())}
+        onBack={home}
+      />
+    );
+  }
+  if (screen.name === 'locate-game') {
+    const { setId, seed, gameKey } = screen;
+    return (
+      <LocateGame
+        key={gameKey}
+        dataset={dataset}
+        set={gameSetById(setId)}
+        seed={seed}
+        gameKey={gameKey}
+        onFinish={finishGame(setId)}
+        onRestart={() => startGame(setId, newSeed())}
+        onAbandon={home}
+      />
+    );
+  }
+  // Results screen arrives in the next task.
   return (
     <main className="app-status">
-      <button type="button" onClick={home}>
+      <p>{screen.session.score}</p>
+      <button type="button" className="button" onClick={home}>
         {t.app.back}
       </button>
     </main>

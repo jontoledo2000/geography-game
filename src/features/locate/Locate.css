@@ -1,0 +1,237 @@
+/* ---------- Setup ---------- */
+.locate-setup {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow-y: auto;
+}
+
+.locate-setup__title {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.locate-setup__notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--map-wrong) 20%, var(--color-surface));
+}
+
+.locate-setup__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-muted);
+}
+
+.locate-setup__field select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.locate-setup__text,
+.locate-setup__seed {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.locate-setup__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* ---------- Game: mobile first (bar on top, map below) ---------- */
+.locate {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  height: 100dvh;
+}
+
+.locate__hud {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+    max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  /* iOS Safari ignores user-scalable: no page pinch-zoom from the bar. */
+  touch-action: manipulation;
+}
+
+.locate__question {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.locate__ask {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.locate__country {
+  overflow: hidden;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locate__stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.locate__attempts {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.locate__dot {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--map-border-strong);
+  border-radius: 50%;
+}
+
+.locate__dot--on {
+  border-color: var(--map-selected-border);
+  background: var(--map-selected);
+}
+
+.locate__score {
+  font-weight: 600;
+}
+
+.locate__menu-button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.locate__menu,
+.locate__confirm {
+  position: absolute;
+  top: 100%;
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.locate__map {
+  position: relative;
+  min-height: 0;
+}
+
+/* Feedback strip: never captures taps meant for the map, except its own button. */
+.locate__feedback {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.locate__feedback .button {
+  pointer-events: auto;
+}
+
+.locate__feedback-text {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+  font-weight: 500;
+}
+
+.locate__feedback--correct .locate__feedback-text {
+  border-color: var(--map-correct-border);
+}
+
+.locate__feedback--wrong .locate__feedback-text,
+.locate__feedback--revealed .locate__feedback-text {
+  border-color: var(--map-wrong-border);
+}
+
+/* ---------- Game: desktop (side panel) ---------- */
+@media (min-width: 900px) {
+  .locate {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 320px;
+  }
+
+  .locate__hud {
+    grid-row: 1;
+    grid-column: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 24px max(24px, env(safe-area-inset-right)) 24px 24px;
+    border-bottom: none;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .locate__country {
+    font-size: 1.8rem;
+    white-space: normal;
+  }
+
+  .locate__map {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .locate__menu,
+  .locate__confirm {
+    position: static;
+    margin: 0;
+    box-shadow: none;
+  }
+}
