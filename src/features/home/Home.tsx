@@ -1,7 +1,15 @@
 import { useI18n } from '../../i18n/I18nProvider.tsx';
 import './Home.css';
 
-export function Home({ onExplore, onLocate }: { onExplore: () => void; onLocate: () => void }) {
+export function Home({
+  onExplore,
+  onLocate,
+  onPlace,
+}: {
+  onExplore: () => void;
+  onLocate: () => void;
+  onPlace: () => void;
+}) {
   const { t } = useI18n();
   return (
     <main className="home">
@@ -13,6 +21,10 @@ export function Home({ onExplore, onLocate }: { onExplore: () => void; onLocate:
         <button type="button" className="home__mode home__mode--primary" onClick={onLocate}>
           <span className="home__mode-name">{t.home.locate}</span>
           <span className="home__mode-hint">{t.home.locateHint}</span>
+        </button>
+        <button type="button" className="home__mode home__mode--primary" onClick={onPlace}>
+          <span className="home__mode-name">{t.home.place}</span>
+          <span className="home__mode-hint">{t.home.placeHint}</span>
         </button>
         <button type="button" className="home__mode" onClick={onExplore}>
           <span className="home__mode-name">{t.home.explore}</span>

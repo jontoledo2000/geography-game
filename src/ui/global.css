@@ -21,6 +21,9 @@
   --map-wrong-border: #8f1d14;
   --map-discarded: #c9c4ba;
   --map-placed: #e3dccb;
+  --piece-fill: #f2b35b;
+  --piece-border: #8a4b00;
+  --piece-halo: rgb(242 165 65 / 35%);
   font-family:
     system-ui,
     -apple-system,
@@ -52,6 +55,9 @@
     --map-wrong-border: #ffb4ac;
     --map-discarded: #24272c;
     --map-placed: #4a4f57;
+    --piece-fill: #e39a35;
+    --piece-border: #ffd08a;
+    --piece-halo: rgb(227 154 53 / 35%);
   }
 }
 

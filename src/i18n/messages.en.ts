@@ -14,6 +14,8 @@ export const en: Messages = {
     exploreHint: 'Tap a country to identify it.',
     locate: 'Locate countries',
     locateHint: 'Find the requested country on the map.',
+    place: 'Place countries',
+    placeHint: 'Drag each country’s outline to where it belongs.',
   },
   map: {
     regionLabel: 'Map of Europe. Keys: + and − to zoom, arrows to pan, 0 to fit.',
@@ -73,6 +75,21 @@ export const en: Messages = {
       revealed: (name: string) => `It was ${name}.`,
       notInGame: (name: string) => `${name} is not part of this game.`,
       repeated: (name: string) => `You already ruled out ${name}.`,
+    },
+  },
+  place: {
+    title: 'Place countries',
+    rules: '10 countries · 3 attempts each · 100, 60 or 30 points depending on the attempt.',
+    howTo: 'Drag the outline into place and press Check. Dropping it costs no attempt.',
+    question: 'Place',
+    check: 'Check',
+    bringPiece: 'Bring the piece to the centre',
+    pieceKeys: 'Arrows: move the piece (Shift: finer). Enter: check.',
+    feedback: {
+      correct: (points: number) => `Correct! +${points}`,
+      wrong: (left: number) =>
+        `Not there. ${left === 1 ? '1 attempt left' : `${left} attempts left`}.`,
+      revealed: (name: string) => `It was here: ${name}.`,
     },
   },
   results: {

@@ -15,6 +15,8 @@ export const es = {
     exploreHint: 'Toca un país para identificarlo.',
     locate: 'Localizar países',
     locateHint: 'Encuentra en el mapa el país que se te pide.',
+    place: 'Colocar países',
+    placeHint: 'Arrastra la silueta de cada país hasta su sitio.',
   },
   map: {
     regionLabel:
@@ -75,6 +77,21 @@ export const es = {
       revealed: (name: string) => `La respuesta era ${name}.`,
       notInGame: (name: string) => `Fuera de esta partida: ${name}.`,
       repeated: (name: string) => `Ya habías descartado ${name}.`,
+    },
+  },
+  place: {
+    title: 'Colocar países',
+    rules: '10 países · 3 intentos por país · 100, 60 o 30 puntos según el intento.',
+    howTo: 'Arrastra la silueta hasta su sitio y pulsa Comprobar. Soltarla no gasta intentos.',
+    question: 'Coloca',
+    check: 'Comprobar',
+    bringPiece: 'Traer la pieza al centro',
+    pieceKeys: 'Flechas: mover la pieza (Mayús: más fino). Intro: comprobar.',
+    feedback: {
+      correct: (points: number) => `¡Correcto! +${points}`,
+      wrong: (left: number) =>
+        `No es ahí. ${left === 1 ? 'Te queda 1 intento' : `Te quedan ${left} intentos`}.`,
+      revealed: (name: string) => `Era aquí: ${name}.`,
     },
   },
   results: {

@@ -91,6 +91,8 @@ export interface MapViewProps {
   /** One draggable object (Place's piece); see MapGrab. */
   readonly grab?: MapGrab;
   readonly ref?: Ref<MapHandle>;
+  /** Every drawn camera (imperative, once per frame at most): for layers that depend on scale. */
+  readonly onCameraChange?: (camera: Camera) => void;
 }
 
 export interface Insets {
@@ -170,6 +172,7 @@ export function MapView({
   layer,
   grab,
   ref,
+  onCameraChange,
 }: MapViewProps) {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -190,6 +193,7 @@ export function MapView({
   const focusBoundsRef = useRef<BBox | undefined>(undefined);
   const grabPropRef = useRef(grab);
   const selectableRef = useRef(selectable);
+  const onCameraRef = useRef(onCameraChange);
   /** Current drag: lift target and start time, edge auto-pan arming, last reported offset. */
   const dragRef = useRef<{
     liftPx: number;
@@ -243,6 +247,7 @@ export function MapView({
       markerKeyRef.current = key;
       setMarkerIds(ids);
     }
+    onCameraRef.current?.(c);
     // A dragged object follows the pointer with the camera of this very frame.
     const g = grabStateRef.current;
     const handler = grabPropRef.current;
@@ -331,7 +336,8 @@ export function MapView({
     grabPropRef.current = grab;
     selectableRef.current = selectable;
     focusBoundsRef.current = focusRequest?.bounds;
-  }, [grab, selectable, focusRequest]);
+    onCameraRef.current = onCameraChange;
+  }, [grab, selectable, focusRequest, onCameraChange]);
 
   useImperativeHandle(
     ref,
