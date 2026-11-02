@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { capitalsData, flagsData } from '../../data/choiceData.ts';
 import { GAME_SETS } from '../../data/gameSets.ts';
-import { capitalNote, capitalPromptLabel, flagRatio, flagSrc, optionLabel } from './display.ts';
+import {
+  capitalNote,
+  capitalPromptLabel,
+  feedbackText,
+  flagRatio,
+  flagSrc,
+  optionLabel,
+} from './display.ts';
 
 const ids = [...new Set(GAME_SETS.flatMap((s) => s.countryIds))];
 
@@ -65,5 +72,42 @@ describe('capital in a "which country?" prompt', () => {
     expect(capitalPromptLabel('VAT', 'en')).toBe('Vatican City');
     expect(capitalPromptLabel('ESP', 'es')).toBe('Madrid');
     expect(capitalPromptLabel('AND', 'es')).toBe('Andorra la Vieja');
+  });
+});
+
+describe('feedback text', () => {
+  const flagQuestion = {
+    countryId: 'LUX',
+    kind: 'country-to-flag' as const,
+    correctId: 'LUX',
+    options: ['NLD', 'DEU', 'LUX', 'BEL'],
+  };
+
+  it('a revealed flag answer names its option number, not a colour', () => {
+    const text = feedbackText({ kind: 'revealed', correctId: 'LUX' }, flagQuestion, 'es');
+    expect(text).toBe('Era la opción 3.');
+    expect(feedbackText({ kind: 'revealed', correctId: 'LUX' }, flagQuestion, 'en')).toBe(
+      'It was option 3.',
+    );
+    expect(text).not.toMatch(/verde|green/i);
+  });
+
+  it('a revealed text answer names it', () => {
+    const q = {
+      countryId: 'TUR',
+      kind: 'country-to-capital' as const,
+      correctId: 'cap:TUR',
+      options: ['cap:TUR'],
+    };
+    expect(feedbackText({ kind: 'revealed', correctId: 'cap:TUR' }, q, 'es')).toBe('Era Ankara.');
+  });
+
+  it('correct and wrong feedback', () => {
+    expect(feedbackText({ kind: 'correct', points: 40 }, flagQuestion, 'es')).toBe(
+      '¡Correcto! +40',
+    );
+    expect(feedbackText({ kind: 'wrong', attemptsLeft: 1 }, flagQuestion, 'es')).toBe(
+      'No. Te queda 1 intento.',
+    );
   });
 });

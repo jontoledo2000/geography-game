@@ -142,7 +142,7 @@ export const es = {
       wrong: (left: number) =>
         left === 1 ? 'No. Te queda 1 intento.' : `No. Te quedan ${left} intentos.`,
       revealed: (answer: string) => `Era ${answer}.`,
-      revealedFlag: 'Era la bandera marcada en verde.',
+      revealedFlag: (n: number) => `Era la opción ${n}.`,
     },
   },
   results: {

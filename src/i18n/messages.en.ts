@@ -138,7 +138,7 @@ export const en: Messages = {
       correct: (points: number) => `Correct! +${points}`,
       wrong: (left: number) => (left === 1 ? 'No. 1 attempt left.' : `No. ${left} attempts left.`),
       revealed: (answer: string) => `It was ${answer}.`,
-      revealedFlag: 'It was the flag marked in green.',
+      revealedFlag: (n: number) => `It was option ${n}.`,
     },
   },
   results: {

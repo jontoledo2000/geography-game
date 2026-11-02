@@ -1,5 +1,7 @@
 import { capitalsById, CHOICE_LOCALES, flagsById, optionLabels } from '../../data/choiceData.ts';
+import type { ChoiceQuestion } from '../../core/game/choice.ts';
 import { getMessages, type Locale } from '../../i18n/i18n.ts';
+import type { ChoiceFeedback } from './choiceGame.ts';
 
 /** How Flags and Capitals options and prompts look: texts, flag files and capital notes. */
 
@@ -40,4 +42,26 @@ export function capitalPromptLabel(countryId: string, locale: Locale): string {
 /** Clarification about a capital, shown only after answering (e.g. city-states). */
 export function capitalNote(countryId: string, locale: Locale): string | undefined {
   return capitalsById[countryId]?.note?.[locale];
+}
+
+/**
+ * What the feedback strip says. A revealed flag is named by its option number (drawn on every
+ * option), never by colour alone, so it reads the same without colour vision or by voice.
+ */
+export function feedbackText(
+  feedback: ChoiceFeedback,
+  question: ChoiceQuestion,
+  locale: Locale,
+): string {
+  const m = getMessages(locale).choice.feedback;
+  switch (feedback.kind) {
+    case 'correct':
+      return m.correct(feedback.points);
+    case 'wrong':
+      return m.wrong(feedback.attemptsLeft);
+    case 'revealed':
+      return question.kind === 'country-to-flag'
+        ? m.revealedFlag(question.options.indexOf(feedback.correctId) + 1)
+        : m.revealed(optionLabel(feedback.correctId, locale));
+  }
 }

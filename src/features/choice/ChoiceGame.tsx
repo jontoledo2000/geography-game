@@ -19,7 +19,7 @@ import {
   showsNote,
 } from './choiceGame.ts';
 import { ChoiceOption } from './ChoiceOption.tsx';
-import { capitalNote, capitalPromptLabel, flagSrc, optionLabel } from './display.ts';
+import { capitalNote, capitalPromptLabel, feedbackText, flagSrc, optionLabel } from './display.ts';
 import { FlagImage } from './FlagImage.tsx';
 import './Choice.css';
 
@@ -141,15 +141,7 @@ export function ChoiceGame({
     }
   })();
 
-  const feedbackText = !feedback
-    ? ''
-    : feedback.kind === 'correct'
-      ? t.choice.feedback.correct(feedback.points)
-      : feedback.kind === 'wrong'
-        ? t.choice.feedback.wrong(feedback.attemptsLeft)
-        : question.kind === 'country-to-flag'
-          ? t.choice.feedback.revealedFlag
-          : t.choice.feedback.revealed(name(feedback.correctId));
+  const stripText = feedback ? feedbackText(feedback, question, locale) : '';
   const note = showsNote(state) ? capitalNote(question.countryId, locale) : undefined;
 
   return (
@@ -209,7 +201,7 @@ export function ChoiceGame({
           <p className="choice__hint">{t.choice.keysHint}</p>
           {note && <p className="choice__note">{note}</p>}
         </main>
-        <GameFeedback kind={feedback?.kind ?? null} text={feedbackText}>
+        <GameFeedback kind={feedback?.kind ?? null} text={stripText}>
           {feedback?.kind === 'revealed' && answered && (
             <button
               type="button"
