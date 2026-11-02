@@ -173,7 +173,12 @@ export function ChoiceGame({
         <main className="choice__body">
           {question.kind === 'flag-to-country' && (
             <div className="choice__prompt-flag">
-              <FlagImage countryId={question.countryId} alt={t.choice.flagAlt} />
+              {/* A new <img> per question: the previous flag never lingers while this one loads. */}
+              <FlagImage
+                key={question.countryId}
+                countryId={question.countryId}
+                alt={t.choice.flagAlt}
+              />
             </div>
           )}
           <div

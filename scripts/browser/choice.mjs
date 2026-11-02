@@ -13,6 +13,10 @@ const [outDir = 'scripts/browser/out', base = 'http://localhost:4173/'] = proces
 mkdirSync(outDir, { recursive: true });
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const flagsJson = JSON.parse(read('../../src/data/flags.json')).flags;
+/** Flags are published under neutral (hash) names: file name → flag entry. */
+const flagByFile = Object.fromEntries(
+  Object.values(flagsJson).map((e) => [e.file.split('/').pop(), e]),
+);
 const namesEs = JSON.parse(read('../../src/data/names.es.json')).names;
 
 /** The reference games pinned in the core tests (seed 1x9k2q, europe-extended, mix). */
@@ -104,7 +108,9 @@ const COUNTRY_NAMES = Object.values(namesEs);
 
 async function checkFlagsOnScreen(label) {
   const flags = await flagsOk();
-  const bad = flags.filter((f) => !f.ok || Math.abs(f.ratio / flagsJson[f.id].ratio - 1) > 0.02);
+  const bad = flags.filter(
+    (f) => !f.ok || Math.abs(f.ratio / flagByFile[f.id + '.svg'].ratio - 1) > 0.02,
+  );
   check(
     `${label}: flags loaded at their official proportion`,
     flags.length > 0 && bad.length === 0,
@@ -260,6 +266,8 @@ for (const [device, metrics] of [
 
     // Q4 (VAT in both reference games): right answer; capital note only after answering.
     const q4 = ref[3];
+    // Keep a handle on this question's prompt flag (Q4 and Q5 are both flag → country in Flags).
+    await js(`void (window.__promptFlag = document.querySelector('.choice__prompt-flag img'))`);
     const noteBefore = await text('.choice__note');
     await clickOption(q4.options.indexOf(correctOf(q4)));
     await sleep(200);
@@ -274,6 +282,16 @@ for (const [device, metrics] of [
       check(`${device} 5. flags: no capital notes`, noteBefore === null && noteAfter === null);
     }
     await sleep(1400);
+    if (mode === 'flags') {
+      // A new question gets a new <img>: the previous flag never stays on screen while the next
+      // one loads.
+      check(
+        `${device} 3. flags: the previous prompt flag is replaced, not reused, on the next question`,
+        (await js(
+          `!!window.__promptFlag && !window.__promptFlag.isConnected && !!document.querySelector('.choice__prompt-flag img')`,
+        )) === true,
+      );
+    }
 
     // Q5–Q10: right answers.
     for (let i = 4; i < 10; i++) {
