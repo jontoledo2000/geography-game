@@ -17,6 +17,17 @@ export const naturalEarthCountries10m: PinnedSource = {
   license: 'Public domain (https://www.naturalearthdata.com/about/terms-of-use/)',
 };
 
+/** Flags: files fetched one by one from an immutable commit (no package, no dependency). */
+export const regionFlags = {
+  name: 'region-flags',
+  repository: 'https://github.com/fonttools/region-flags',
+  commit: 'c7f54514b5094f124e53c5e58c776c857f757a04',
+  baseUrl:
+    'https://raw.githubusercontent.com/fonttools/region-flags/c7f54514b5094f124e53c5e58c776c857f757a04',
+  license:
+    'Public domain or exempt from copyright (flags from Wikipedia/Wikimedia Commons, checked by the region-flags maintainers; see COPYING)',
+} as const;
+
 export const naturalEarthPopulatedPlaces10m: PinnedSource = {
   name: 'Natural Earth — Populated Places 1:10m',
   version: 'v5.1.2',

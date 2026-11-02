@@ -8,6 +8,7 @@ npm run data:build   # proyecta, recorta, simplifica y escribe src/data/europe.j
 npm run data:preview # solo regenera reports/europe.preview.svg
 npm run data:names   # regenera src/data/names.{es,en}.json (nombres de países, CLDR)
 npm run data:capitals # regenera src/data/capitals.json (capitales y señuelos, Natural Earth)
+npm run data:flags   # regenera public/flags/*.svg + COPYING y src/data/flags.json (region-flags, commit fijado)
 npm test             # valida integridad y fidelidad del dataset
 ```
 
@@ -40,6 +41,10 @@ Regenerar con otra versión de Node puede cambiar nombres: revisar el diff antes
 ## Capitales (`capitals.ts`)
 
 `src/data/capitals.json` (`id → { es, en, wikidata, note?, decoy? }`) desde Natural Earth `ne_10m_populated_places` v5.1.2 (fijada en `sources.ts`), con las correcciones documentadas en `capitals.overrides.ts`. Regla, señuelos y casos especiales: [`docs/geo/capitales.md`](../docs/geo/capitales.md).
+
+## Banderas (`flags.ts`)
+
+Copia sin modificar las 51 banderas de los GameSets desde `fonttools/region-flags` (commit fijado en `sources.ts`) a `public/flags/<id>.svg`, con su `COPYING`, y escribe `src/data/flags.json` (`hash`, proporción). Valida la seguridad de cada SVG (`svgProblems`). Detalle: [`docs/geo/banderas.md`](../docs/geo/banderas.md).
 
 ## Dependencias (solo desarrollo; nunca importadas desde `src/`)
 

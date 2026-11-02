@@ -24,6 +24,7 @@
     "browser:perf": "node scripts/browser/perf.mjs http://localhost:4173/",
     "data:names": "node data-pipeline/names.ts",
     "data:capitals": "node data-pipeline/capitals.ts",
+    "data:flags": "node data-pipeline/flags.ts",
     "browser:locate": "node scripts/browser/locate.mjs",
     "browser:seams": "node scripts/browser/seams.mjs",
     "browser:place": "node scripts/browser/place.mjs"
