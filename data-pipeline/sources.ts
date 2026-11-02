@@ -16,3 +16,12 @@ export const naturalEarthCountries10m: PinnedSource = {
   cacheFile: 'ne_10m_admin_0_countries.v5.1.2.geojson',
   license: 'Public domain (https://www.naturalearthdata.com/about/terms-of-use/)',
 };
+
+export const naturalEarthPopulatedPlaces10m: PinnedSource = {
+  name: 'Natural Earth — Populated Places 1:10m',
+  version: 'v5.1.2',
+  url: 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places.geojson',
+  sha256: '9b8e3de09048ef00dfc70357dbb9fa324493f214b5e0ae4daf1aa79a8d10116b',
+  cacheFile: 'ne_10m_populated_places.v5.1.2.geojson',
+  license: 'Public domain (https://www.naturalearthdata.com/about/terms-of-use/)',
+};

@@ -7,6 +7,7 @@ npm run data:fetch   # descarga a data-pipeline/.cache/ (ignorado) y verifica SH
 npm run data:build   # proyecta, recorta, simplifica y escribe src/data/europe.json + reports/ (incl. la vista previa)
 npm run data:preview # solo regenera reports/europe.preview.svg
 npm run data:names   # regenera src/data/names.{es,en}.json (nombres de países, CLDR)
+npm run data:capitals # regenera src/data/capitals.json (capitales y señuelos, Natural Earth)
 npm test             # valida integridad y fidelidad del dataset
 ```
 
@@ -35,6 +36,10 @@ Criterios geopolíticos: [`docs/geo/europa-territorios.md`](../docs/geo/europa-t
 3. Correcciones documentadas en `names.overrides.ts`, con su motivo: `PSE` "Palestina"/"Palestine" (CLDR: "Territorios Palestinos"), `ALA` "Islas Åland" (CLDR quita la Å en español), `BIH` en "Bosnia and Herzegovina" (CLDR usa "&").
 
 Regenerar con otra versión de Node puede cambiar nombres: revisar el diff antes de hacer commit.
+
+## Capitales (`capitals.ts`)
+
+`src/data/capitals.json` (`id → { es, en, wikidata, note?, decoy? }`) desde Natural Earth `ne_10m_populated_places` v5.1.2 (fijada en `sources.ts`), con las correcciones documentadas en `capitals.overrides.ts`. Regla, señuelos y casos especiales: [`docs/geo/capitales.md`](../docs/geo/capitales.md).
 
 ## Dependencias (solo desarrollo; nunca importadas desde `src/`)
 

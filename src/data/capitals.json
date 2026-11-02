@@ -1,0 +1,500 @@
+{
+  "source": {
+    "name": "Natural Earth — Populated Places 1:10m",
+    "version": "v5.1.2",
+    "sha256": "9b8e3de09048ef00dfc70357dbb9fa324493f214b5e0ae4daf1aa79a8d10116b",
+    "license": "Public domain (https://www.naturalearthdata.com/about/terms-of-use/)",
+    "corrections": "data-pipeline/capitals.overrides.ts, docs/geo/capitales.md"
+  },
+  "capitals": {
+    "ALB": {
+      "es": "Tirana",
+      "en": "Tirana",
+      "wikidata": "Q19689",
+      "decoy": {
+        "es": "Durrës",
+        "en": "Durrës",
+        "wikidata": "Q83285"
+      }
+    },
+    "AND": {
+      "es": "Andorra la Vieja",
+      "en": "Andorra la Vella",
+      "wikidata": "Q1863"
+    },
+    "ARM": {
+      "es": "Ereván",
+      "en": "Yerevan",
+      "wikidata": "Q1953",
+      "decoy": {
+        "es": "Gyumri",
+        "en": "Gyumri",
+        "wikidata": "Q199500"
+      }
+    },
+    "AUT": {
+      "es": "Viena",
+      "en": "Vienna",
+      "wikidata": "Q1741",
+      "decoy": {
+        "es": "Graz",
+        "en": "Graz",
+        "wikidata": "Q13298"
+      }
+    },
+    "AZE": {
+      "es": "Bakú",
+      "en": "Baku",
+      "wikidata": "Q9248",
+      "decoy": {
+        "es": "Ganja",
+        "en": "Ganja",
+        "wikidata": "Q131290"
+      }
+    },
+    "BEL": {
+      "es": "Bruselas",
+      "en": "Brussels",
+      "wikidata": "Q239",
+      "decoy": {
+        "es": "Amberes",
+        "en": "Antwerp",
+        "wikidata": "Q12892"
+      }
+    },
+    "BGR": {
+      "es": "Sofía",
+      "en": "Sofia",
+      "wikidata": "Q472",
+      "decoy": {
+        "es": "Plovdiv",
+        "en": "Plovdiv",
+        "wikidata": "Q459"
+      }
+    },
+    "BIH": {
+      "es": "Sarajevo",
+      "en": "Sarajevo",
+      "wikidata": "Q11194",
+      "decoy": {
+        "es": "Bania Luka",
+        "en": "Banja Luka",
+        "wikidata": "Q131127"
+      }
+    },
+    "BLR": {
+      "es": "Minsk",
+      "en": "Minsk",
+      "wikidata": "Q2280",
+      "decoy": {
+        "es": "Gómel",
+        "en": "Gomel",
+        "wikidata": "Q2678"
+      }
+    },
+    "CHE": {
+      "es": "Berna",
+      "en": "Bern",
+      "wikidata": "Q70",
+      "note": {
+        "es": "Suiza no fija una capital en su Constitución: Berna es la ciudad federal y sede del Gobierno.",
+        "en": "The Swiss Constitution names no capital: Bern is the federal city and seat of government."
+      },
+      "decoy": {
+        "es": "Zúrich",
+        "en": "Zürich",
+        "wikidata": "Q72"
+      }
+    },
+    "CYP": {
+      "es": "Nicosia",
+      "en": "Nicosia",
+      "wikidata": "Q3856",
+      "decoy": {
+        "es": "Limasol",
+        "en": "Limassol",
+        "wikidata": "Q185632"
+      }
+    },
+    "CZE": {
+      "es": "Praga",
+      "en": "Prague",
+      "wikidata": "Q1085",
+      "decoy": {
+        "es": "Brno",
+        "en": "Brno",
+        "wikidata": "Q14960"
+      }
+    },
+    "DEU": {
+      "es": "Berlín",
+      "en": "Berlin",
+      "wikidata": "Q64",
+      "decoy": {
+        "es": "Hamburgo",
+        "en": "Hamburg",
+        "wikidata": "Q1055"
+      }
+    },
+    "DNK": {
+      "es": "Copenhague",
+      "en": "Copenhagen",
+      "wikidata": "Q1748",
+      "decoy": {
+        "es": "Aarhus",
+        "en": "Aarhus",
+        "wikidata": "Q25319"
+      }
+    },
+    "ESP": {
+      "es": "Madrid",
+      "en": "Madrid",
+      "wikidata": "Q2807",
+      "decoy": {
+        "es": "Barcelona",
+        "en": "Barcelona",
+        "wikidata": "Q1492"
+      }
+    },
+    "EST": {
+      "es": "Tallin",
+      "en": "Tallinn",
+      "wikidata": "Q1770",
+      "decoy": {
+        "es": "Tartu",
+        "en": "Tartu",
+        "wikidata": "Q13972"
+      }
+    },
+    "FIN": {
+      "es": "Helsinki",
+      "en": "Helsinki",
+      "wikidata": "Q1757",
+      "decoy": {
+        "es": "Tampere",
+        "en": "Tampere",
+        "wikidata": "Q40840"
+      }
+    },
+    "FRA": {
+      "es": "París",
+      "en": "Paris",
+      "wikidata": "Q90",
+      "decoy": {
+        "es": "Marsella",
+        "en": "Marseille",
+        "wikidata": "Q23482"
+      }
+    },
+    "GBR": {
+      "es": "Londres",
+      "en": "London",
+      "wikidata": "Q84",
+      "decoy": {
+        "es": "Birmingham",
+        "en": "Birmingham",
+        "wikidata": "Q2256"
+      }
+    },
+    "GEO": {
+      "es": "Tiflis",
+      "en": "Tbilisi",
+      "wikidata": "Q994",
+      "decoy": {
+        "es": "Kutaisi",
+        "en": "Kutaisi",
+        "wikidata": "Q172415"
+      }
+    },
+    "GRC": {
+      "es": "Atenas",
+      "en": "Athens",
+      "wikidata": "Q1524",
+      "decoy": {
+        "es": "Salónica",
+        "en": "Thessaloniki",
+        "wikidata": "Q17151"
+      }
+    },
+    "HRV": {
+      "es": "Zagreb",
+      "en": "Zagreb",
+      "wikidata": "Q1435",
+      "decoy": {
+        "es": "Split",
+        "en": "Split",
+        "wikidata": "Q1663"
+      }
+    },
+    "HUN": {
+      "es": "Budapest",
+      "en": "Budapest",
+      "wikidata": "Q1781",
+      "decoy": {
+        "es": "Debrecen",
+        "en": "Debrecen",
+        "wikidata": "Q79880"
+      }
+    },
+    "IRL": {
+      "es": "Dublín",
+      "en": "Dublin",
+      "wikidata": "Q1761",
+      "decoy": {
+        "es": "Cork",
+        "en": "Cork",
+        "wikidata": "Q36647"
+      }
+    },
+    "ISL": {
+      "es": "Reikiavik",
+      "en": "Reykjavík",
+      "wikidata": "Q1764"
+    },
+    "ITA": {
+      "es": "Roma",
+      "en": "Rome",
+      "wikidata": "Q220",
+      "decoy": {
+        "es": "Milán",
+        "en": "Milan",
+        "wikidata": "Q490"
+      }
+    },
+    "KAZ": {
+      "es": "Astaná",
+      "en": "Astana",
+      "wikidata": "Q1520",
+      "decoy": {
+        "es": "Alma Ata",
+        "en": "Almaty",
+        "wikidata": "Q35493"
+      }
+    },
+    "LIE": {
+      "es": "Vaduz",
+      "en": "Vaduz",
+      "wikidata": "Q1844"
+    },
+    "LTU": {
+      "es": "Vilna",
+      "en": "Vilnius",
+      "wikidata": "Q216",
+      "decoy": {
+        "es": "Kaunas",
+        "en": "Kaunas",
+        "wikidata": "Q4115712"
+      }
+    },
+    "LUX": {
+      "es": "Luxemburgo",
+      "en": "Luxembourg",
+      "wikidata": "Q1842",
+      "note": {
+        "es": "La capital de Luxemburgo es la ciudad de Luxemburgo.",
+        "en": "The capital of Luxembourg is Luxembourg City."
+      }
+    },
+    "LVA": {
+      "es": "Riga",
+      "en": "Riga",
+      "wikidata": "Q1773",
+      "decoy": {
+        "es": "Daugavpils",
+        "en": "Daugavpils",
+        "wikidata": "Q80021"
+      }
+    },
+    "MCO": {
+      "es": "Mónaco",
+      "en": "Monaco",
+      "wikidata": "Q235",
+      "note": {
+        "es": "Mónaco es una ciudad-estado: país y capital coinciden.",
+        "en": "Monaco is a city-state: country and capital coincide."
+      }
+    },
+    "MDA": {
+      "es": "Chisináu",
+      "en": "Chișinău",
+      "wikidata": "Q21197",
+      "decoy": {
+        "es": "Bălți",
+        "en": "Bălți",
+        "wikidata": "Q37801"
+      }
+    },
+    "MKD": {
+      "es": "Skopie",
+      "en": "Skopje",
+      "wikidata": "Q384",
+      "decoy": {
+        "es": "Tetovo",
+        "en": "Tetovo",
+        "wikidata": "Q157024"
+      }
+    },
+    "MLT": {
+      "es": "La Valeta",
+      "en": "Valletta",
+      "wikidata": "Q23800"
+    },
+    "MNE": {
+      "es": "Podgorica",
+      "en": "Podgorica",
+      "wikidata": "Q23564"
+    },
+    "NLD": {
+      "es": "Ámsterdam",
+      "en": "Amsterdam",
+      "wikidata": "Q727",
+      "note": {
+        "es": "Ámsterdam es la capital según la Constitución; el Gobierno y el Parlamento tienen su sede en La Haya.",
+        "en": "Amsterdam is the capital under the Constitution; the Government and Parliament sit in The Hague."
+      },
+      "decoy": {
+        "es": "Róterdam",
+        "en": "Rotterdam",
+        "wikidata": "Q34370"
+      }
+    },
+    "NOR": {
+      "es": "Oslo",
+      "en": "Oslo",
+      "wikidata": "Q585",
+      "decoy": {
+        "es": "Bergen",
+        "en": "Bergen",
+        "wikidata": "Q26793"
+      }
+    },
+    "POL": {
+      "es": "Varsovia",
+      "en": "Warsaw",
+      "wikidata": "Q270",
+      "decoy": {
+        "es": "Łódź",
+        "en": "Łódź",
+        "wikidata": "Q580"
+      }
+    },
+    "PRT": {
+      "es": "Lisboa",
+      "en": "Lisbon",
+      "wikidata": "Q597",
+      "decoy": {
+        "es": "Oporto",
+        "en": "Porto",
+        "wikidata": "Q36433"
+      }
+    },
+    "ROU": {
+      "es": "Bucarest",
+      "en": "Bucharest",
+      "wikidata": "Q19660",
+      "decoy": {
+        "es": "Iași",
+        "en": "Iași",
+        "wikidata": "Q46852"
+      }
+    },
+    "RUS": {
+      "es": "Moscú",
+      "en": "Moscow",
+      "wikidata": "Q649",
+      "decoy": {
+        "es": "San Petersburgo",
+        "en": "Saint Petersburg",
+        "wikidata": "Q656"
+      }
+    },
+    "SMR": {
+      "es": "San Marino",
+      "en": "San Marino",
+      "wikidata": "Q1848",
+      "note": {
+        "es": "La capital de San Marino es la ciudad de San Marino.",
+        "en": "The capital of San Marino is the City of San Marino."
+      }
+    },
+    "SRB": {
+      "es": "Belgrado",
+      "en": "Belgrade",
+      "wikidata": "Q3711",
+      "decoy": {
+        "es": "Novi Sad",
+        "en": "Novi Sad",
+        "wikidata": "Q55630"
+      }
+    },
+    "SVK": {
+      "es": "Bratislava",
+      "en": "Bratislava",
+      "wikidata": "Q1780",
+      "decoy": {
+        "es": "Košice",
+        "en": "Košice",
+        "wikidata": "Q25409"
+      }
+    },
+    "SVN": {
+      "es": "Liubliana",
+      "en": "Ljubljana",
+      "wikidata": "Q437",
+      "decoy": {
+        "es": "Maribor",
+        "en": "Maribor",
+        "wikidata": "Q1010"
+      }
+    },
+    "SWE": {
+      "es": "Estocolmo",
+      "en": "Stockholm",
+      "wikidata": "Q1754",
+      "decoy": {
+        "es": "Gotemburgo",
+        "en": "Gothenburg",
+        "wikidata": "Q25287"
+      }
+    },
+    "TUR": {
+      "es": "Ankara",
+      "en": "Ankara",
+      "wikidata": "Q3640",
+      "decoy": {
+        "es": "Estambul",
+        "en": "Istanbul",
+        "wikidata": "Q406"
+      }
+    },
+    "UKR": {
+      "es": "Kiev",
+      "en": "Kyiv",
+      "wikidata": "Q1899",
+      "decoy": {
+        "es": "Járkov",
+        "en": "Kharkiv",
+        "wikidata": "Q42308"
+      }
+    },
+    "VAT": {
+      "es": "Ciudad del Vaticano",
+      "en": "Vatican City",
+      "wikidata": "Q237",
+      "note": {
+        "es": "El Vaticano es una ciudad-estado: Ciudad del Vaticano es el propio Estado.",
+        "en": "The Vatican is a city-state: Vatican City is the state itself."
+      }
+    },
+    "XKX": {
+      "es": "Pristina",
+      "en": "Pristina",
+      "wikidata": "Q25270",
+      "decoy": {
+        "es": "Prizren",
+        "en": "Prizren",
+        "wikidata": "Q200061"
+      }
+    }
+  }
+}
