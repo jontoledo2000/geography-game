@@ -12,7 +12,7 @@
 
 ## Estado
 
-**Pendiente de revisión** (2026-11-02). No se ha implementado nada. Antes de la Task 1 debe estar confirmada Q1 (fuente de banderas). Si se mantiene `flag-icons`, solo cambian la Task 2 (fuente y ratio fijo 4/3) y los valores de proporción de sus tests.
+**Implementado** (2026-11-02) en `feat/flags-capitals`: 10 tareas (un commit por tarea, más dos arreglos: binarios de banderas en Git y una comprobación de Place no atómica) y cuatro correcciones de la revisión independiente (nombres de archivo de banderas neutros, Almaty y Banja Luka, bandera anterior visible al cambiar de pregunta, revelado sin depender del color). `npm run check` (708 tests), `npm run build`, `browser:check` 36/36, `browser:locate` 24/24, `browser:place` 31/31, `browser:seams` 9/9 y `browser:choice` 99/99. Pendiente: pruebas manuales en Safari/iPhone (lista más abajo).
 
 ## Global Constraints
 
