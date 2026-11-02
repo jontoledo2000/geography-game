@@ -8,3 +8,7 @@
 
 # Generated visual check of the dataset (see data-pipeline/preview.ts)
 data-pipeline/reports/europe.preview.svg -diff linguist-generated
+
+# Flags are copied byte for byte from their source and checked by hash (src/data/flags.json):
+# never convert their line endings.
+public/flags/* binary
