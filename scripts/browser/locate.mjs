@@ -207,10 +207,29 @@ check(
   `progress ${await progress()} score ${await score()}`,
 );
 
-// Abandon with confirmation → home.
+/**
+ * Makes progress with one wrong answer that must count. Europe is framed first: after zooming
+ * in on a small country (San Marino, Vatican…) France and Germany can be off-screen, and a click
+ * there would miss the map, count as nothing and leave the game without progress.
+ */
+async function wrongAttempt(id, label) {
+  await clickButton('Encuadrar Europa');
+  await sleep(450);
+  const before = await attempts();
+  const other = otherThan(id, ['FRA', 'DEU']);
+  await tap(other);
+  const fb = (await feedback()) ?? '';
+  check(
+    `${label}: the click before quitting counts as an attempt`,
+    (await attempts()) === before - 1 && fb.includes(names[other]),
+    `${before} → ${await attempts()} · ${fb}`,
+  );
+}
+
+// Abandon with confirmation → home (after a restart: the question is random).
 const r1 = await question();
-await frame(r1);
-await tap(otherThan(r1, ['FRA', 'DEU']));
+await frame(r1); // a player may have zoomed in on it
+await wrongAttempt(r1, 'abandon after restart');
 await clickButton('Opciones de la partida');
 await clickButton('Abandonar');
 await sleep(100);
@@ -221,6 +240,40 @@ check(
 await clickButton('Sí');
 await sleep(500);
 check('abandon returns home', (await js(`!!document.querySelector('.home')`)) === true);
+
+// The same with fixed seeds, including microstates as first question (zoomed-in camera).
+for (const [seed, expected] of [
+  ['5', 'SMR'],
+  ['x', 'VAT'],
+  ['n', 'POL'],
+]) {
+  await startGame(`${base}?mode=locate&set=europe-extended&seed=${seed}`);
+  const id = await question();
+  await frame(id);
+  // No progress yet: quitting needs no confirmation and goes straight home.
+  await clickButton('Opciones de la partida');
+  await clickButton('Abandonar');
+  await sleep(300);
+  check(
+    `seed ${seed} (${expected}): without progress, abandon goes home without asking`,
+    id === expected &&
+      (await text('.game__confirm')) === null &&
+      (await js(`!!document.querySelector('.home')`)) === true,
+  );
+  // With progress: the confirmation appears.
+  await startGame(`${base}?mode=locate&set=europe-extended&seed=${seed}`);
+  await frame(id);
+  await wrongAttempt(id, `seed ${seed} (${expected})`);
+  await clickButton('Opciones de la partida');
+  await clickButton('Abandonar');
+  await sleep(100);
+  check(
+    `seed ${seed} (${expected}): with progress, abandon asks for confirmation`,
+    (await text('.game__confirm')) !== null,
+  );
+  await clickButton('No');
+  await sleep(100);
+}
 
 // Full game (one mistake) → results → review → play again.
 await startGame();
