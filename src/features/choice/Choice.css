@@ -1,0 +1,135 @@
+/* Flags and Capitals: provisional, simple layout (final visual design comes later). */
+.choice__prompt {
+  font-size: 1.1rem;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.choice__area {
+  overflow-y: auto;
+  background: var(--color-bg);
+}
+
+.choice__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  /* Room for the feedback strip at the bottom. */
+  padding: 16px max(16px, env(safe-area-inset-right)) 120px max(16px, env(safe-area-inset-left));
+}
+
+/* A flag keeps its official proportion: width = min(available, --flag-h × ratio). */
+.flag {
+  display: block;
+  height: auto;
+  max-height: var(--flag-h);
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.choice__prompt-flag {
+  --flag-h: min(32vh, 220px);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.choice__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.choice__grid--flags {
+  --flag-h: min(16vh, 110px);
+}
+
+.choice__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 10px 12px 10px 28px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice__option--flag {
+  min-height: calc(var(--flag-h) + 20px);
+}
+
+.choice__option:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.choice__option:disabled {
+  cursor: default;
+}
+
+.choice__option--discarded,
+.choice__option--wrong {
+  border-color: var(--map-wrong-border);
+  opacity: 0.6;
+}
+
+.choice__option--discarded .choice__text,
+.choice__option--wrong .choice__text {
+  text-decoration: line-through;
+}
+
+.choice__option--correct,
+.choice__option--revealed {
+  border-color: var(--map-correct-border);
+  background: color-mix(in srgb, var(--map-correct) 30%, var(--color-surface));
+  opacity: 1;
+}
+
+.choice__key {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.choice__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.choice__note {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--color-focus);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+/* Keys only make sense with a keyboard. */
+@media (hover: none) {
+  .choice__hint {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .choice__prompt {
+    font-size: 1.5rem;
+  }
+}

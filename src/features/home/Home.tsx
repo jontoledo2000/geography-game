@@ -5,10 +5,14 @@ export function Home({
   onExplore,
   onLocate,
   onPlace,
+  onFlags,
+  onCapitals,
 }: {
   onExplore: () => void;
   onLocate: () => void;
   onPlace: () => void;
+  onFlags: () => void;
+  onCapitals: () => void;
 }) {
   const { t } = useI18n();
   return (
@@ -25,6 +29,14 @@ export function Home({
         <button type="button" className="home__mode home__mode--primary" onClick={onPlace}>
           <span className="home__mode-name">{t.home.place}</span>
           <span className="home__mode-hint">{t.home.placeHint}</span>
+        </button>
+        <button type="button" className="home__mode home__mode--primary" onClick={onFlags}>
+          <span className="home__mode-name">{t.home.flags}</span>
+          <span className="home__mode-hint">{t.home.flagsHint}</span>
+        </button>
+        <button type="button" className="home__mode home__mode--primary" onClick={onCapitals}>
+          <span className="home__mode-name">{t.home.capitals}</span>
+          <span className="home__mode-hint">{t.home.capitalsHint}</span>
         </button>
         <button type="button" className="home__mode" onClick={onExplore}>
           <span className="home__mode-name">{t.home.explore}</span>

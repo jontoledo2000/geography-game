@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatSeed } from '../../core/seed.ts';
 import { GAME_SETS } from '../../data/gameSets.ts';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
@@ -15,6 +15,8 @@ export interface GameSetupProps {
   readonly notices: readonly LaunchNotice[];
   readonly onStart: (setId: string, seed: number | null) => void;
   readonly onBack: () => void;
+  /** Mode-specific settings, shown under the set selector (e.g. the question direction). */
+  readonly children?: ReactNode;
   /** Questions available in a set for this mode (default: all of its countries). */
   readonly countOf?: (setId: string) => number;
 }
@@ -28,6 +30,7 @@ export function GameSetup({
   onStart,
   onBack,
   countOf,
+  children,
 }: GameSetupProps) {
   const { t, gameSetName } = useI18n();
   const [chosen, setChosen] = useState(setId);
@@ -55,6 +58,7 @@ export function GameSetup({
           ))}
         </select>
       </label>
+      {children}
       {ruleTexts.map((text) => (
         <p key={text} className="game-setup__text">
           {text}
