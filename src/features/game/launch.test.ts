@@ -8,6 +8,7 @@ describe('readLaunchParams', () => {
       mode: null,
       setId: DEFAULT_GAME_SET.id,
       seed: null,
+      direction: 'mix',
       notices: [],
     });
   });
@@ -17,6 +18,7 @@ describe('readLaunchParams', () => {
       mode: 'locate',
       setId: 'europe-m49',
       seed: parseInt('1x9k2q', 36),
+      direction: 'mix',
       notices: [],
     });
   });
@@ -42,7 +44,7 @@ describe('readLaunchParams', () => {
   });
 
   it('ignores unknown modes', () => {
-    expect(readLaunchParams('?mode=flags').mode).toBeNull();
+    expect(readLaunchParams('?mode=shapes').mode).toBeNull();
   });
 });
 
@@ -52,7 +54,32 @@ describe('readLaunchParams: Place', () => {
       mode: 'place',
       setId: 'europe-m49',
       seed: parseInt('1x9k2q', 36),
+      direction: 'mix',
       notices: [],
+    });
+  });
+});
+
+describe('readLaunchParams: Flags and Capitals', () => {
+  it('reads the mode and the direction', () => {
+    expect(readLaunchParams('?mode=flags&set=europe-m49&seed=1x9k2q&q=from-country')).toEqual({
+      mode: 'flags',
+      setId: 'europe-m49',
+      seed: parseInt('1x9k2q', 36),
+      direction: 'from-country',
+      notices: [],
+    });
+    expect(readLaunchParams('?mode=capitals&q=to-country')).toMatchObject({
+      mode: 'capitals',
+      direction: 'to-country',
+    });
+  });
+
+  it('defaults to the mixed direction, with a notice for an unknown one', () => {
+    expect(readLaunchParams('?mode=capitals')).toMatchObject({ direction: 'mix', notices: [] });
+    expect(readLaunchParams('?mode=flags&q=zzz')).toMatchObject({
+      direction: 'mix',
+      notices: ['unknown-direction'],
     });
   });
 });

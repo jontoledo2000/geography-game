@@ -34,6 +34,7 @@ export function GameSetup({
   const noticeText: Record<LaunchNotice, string> = {
     'invalid-seed': t.game.invalidSeed,
     'unknown-set': t.game.unknownSet,
+    'unknown-direction': t.game.unknownDirection,
   };
 
   return (

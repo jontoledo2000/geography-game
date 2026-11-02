@@ -12,8 +12,21 @@ describe('shareUrl', () => {
         mode,
         setId: 'europe-extended',
         seed: 123,
+        direction: 'mix',
         notices: [],
       });
     },
   );
+});
+
+describe('shareUrl with a direction', () => {
+  it('adds q for Flags and Capitals so the same questions come back', () => {
+    const url = shareUrl('https://x.dev', 'flags', 'europe-m49', 123, 'from-country');
+    expect(url).toBe('https://x.dev/?mode=flags&set=europe-m49&seed=3f&q=from-country');
+    expect(readLaunchParams(new URL(url).search)).toMatchObject({
+      mode: 'flags',
+      seed: 123,
+      direction: 'from-country',
+    });
+  });
 });

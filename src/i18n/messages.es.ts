@@ -17,6 +17,10 @@ export const es = {
     locateHint: 'Encuentra en el mapa el país que se te pide.',
     place: 'Colocar países',
     placeHint: 'Arrastra la silueta de cada país hasta su sitio.',
+    flags: 'Banderas',
+    flagsHint: 'Reconoce las banderas de Europa.',
+    capitals: 'Capitales',
+    capitalsHint: 'Relaciona cada país con su capital.',
   },
   map: {
     regionLabel:
@@ -51,6 +55,7 @@ export const es = {
     start: 'Empezar',
     invalidSeed: 'Semilla no válida: se jugará una partida aleatoria.',
     unknownSet: 'Conjunto desconocido: se usará el conjunto por defecto.',
+    unknownDirection: 'Tipo de pregunta desconocido: se usará la mezcla.',
     seedLabel: (seed: string) => `Partida ${seed}`,
     progress: (n: number, total: number) => `${n}/${total}`,
     progressLabel: (n: number, total: number) => `Pregunta ${n} de ${total}`,
@@ -92,6 +97,42 @@ export const es = {
       wrong: (left: number) =>
         `No es ahí. ${left === 1 ? 'Te queda 1 intento' : `Te quedan ${left} intentos`}.`,
       revealed: (name: string) => `Era aquí: ${name}.`,
+    },
+  },
+  flags: {
+    title: 'Banderas',
+    rules: '10 preguntas · 4 opciones · 2 intentos · 100 o 40 puntos según el intento.',
+    directions: {
+      mix: 'Mezcla',
+      'to-country': 'Bandera → país',
+      'from-country': 'País → bandera',
+    } as Record<'mix' | 'to-country' | 'from-country', string>,
+  },
+  capitals: {
+    title: 'Capitales',
+    rules: '10 preguntas · 4 opciones · 2 intentos · 100 o 40 puntos según el intento.',
+    directions: {
+      mix: 'Mezcla',
+      'to-country': 'Capital → país',
+      'from-country': 'País → capital',
+    } as Record<'mix' | 'to-country' | 'from-country', string>,
+  },
+  choice: {
+    directionLabel: 'Preguntas',
+    flagToCountry: '¿De qué país es esta bandera?',
+    countryToFlag: (country: string) => `¿Cuál es la bandera de ${country}?`,
+    capitalToCountry: (city: string) => `¿De qué país es capital ${city}?`,
+    countryToCapital: (country: string) => `¿Cuál es la capital de ${country}?`,
+    cityOf: (name: string) => `la ciudad de ${name}`,
+    flagAlt: 'Bandera',
+    option: (n: number) => `Opción ${n}`,
+    keysHint: 'Teclas 1–4 para elegir.',
+    feedback: {
+      correct: (points: number) => `¡Correcto! +${points}`,
+      wrong: (left: number) =>
+        left === 1 ? 'No. Te queda 1 intento.' : `No. Te quedan ${left} intentos.`,
+      revealed: (answer: string) => `Era ${answer}.`,
+      revealedFlag: 'Era la bandera marcada en verde.',
     },
   },
   results: {

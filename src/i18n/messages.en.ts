@@ -16,6 +16,10 @@ export const en: Messages = {
     locateHint: 'Find the requested country on the map.',
     place: 'Place countries',
     placeHint: 'Drag each country’s outline to where it belongs.',
+    flags: 'Flags',
+    flagsHint: 'Recognise the flags of Europe.',
+    capitals: 'Capitals',
+    capitalsHint: 'Match each country with its capital.',
   },
   map: {
     regionLabel: 'Map of Europe. Keys: + and − to zoom, arrows to pan, 0 to fit.',
@@ -49,6 +53,7 @@ export const en: Messages = {
     start: 'Start',
     invalidSeed: 'Invalid seed: playing a random game.',
     unknownSet: 'Unknown set: using the default set.',
+    unknownDirection: 'Unknown question type: using the mix.',
     seedLabel: (seed: string) => `Game ${seed}`,
     progress: (n: number, total: number) => `${n}/${total}`,
     progressLabel: (n: number, total: number) => `Question ${n} of ${total}`,
@@ -90,6 +95,41 @@ export const en: Messages = {
       wrong: (left: number) =>
         `Not there. ${left === 1 ? '1 attempt left' : `${left} attempts left`}.`,
       revealed: (name: string) => `It was here: ${name}.`,
+    },
+  },
+  flags: {
+    title: 'Flags',
+    rules: '10 questions · 4 options · 2 attempts · 100 or 40 points depending on the attempt.',
+    directions: {
+      mix: 'Mix',
+      'to-country': 'Flag → country',
+      'from-country': 'Country → flag',
+    },
+  },
+  capitals: {
+    title: 'Capitals',
+    rules: '10 questions · 4 options · 2 attempts · 100 or 40 points depending on the attempt.',
+    directions: {
+      mix: 'Mix',
+      'to-country': 'Capital → country',
+      'from-country': 'Country → capital',
+    },
+  },
+  choice: {
+    directionLabel: 'Questions',
+    flagToCountry: 'Which country does this flag belong to?',
+    countryToFlag: (country: string) => `Which is the flag of ${country}?`,
+    capitalToCountry: (city: string) => `${city} is the capital of which country?`,
+    countryToCapital: (country: string) => `What is the capital of ${country}?`,
+    cityOf: (name: string) => `the city of ${name}`,
+    flagAlt: 'Flag',
+    option: (n: number) => `Option ${n}`,
+    keysHint: 'Keys 1–4 to choose.',
+    feedback: {
+      correct: (points: number) => `Correct! +${points}`,
+      wrong: (left: number) => (left === 1 ? 'No. 1 attempt left.' : `No. ${left} attempts left.`),
+      revealed: (answer: string) => `It was ${answer}.`,
+      revealedFlag: 'It was the flag marked in green.',
     },
   },
   results: {
