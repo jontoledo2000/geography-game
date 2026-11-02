@@ -70,7 +70,9 @@ describe('generated capitals', () => {
     expect(decoy('POL')).toBe('Łódź');
     expect(decoy('RUS')).toBe('San Petersburgo');
     expect(decoy('MDA')).toBe('Bălți');
-    expect(decoy('KAZ')).toBe('Alma Ata');
+    expect(decoy('KAZ')).toBe('Almaty');
+    expect(capitals.KAZ!.decoy!.en).toBe('Almaty');
+    expect(decoy('BIH')).toBe('Banja Luka');
     for (const id of ['AND', 'VAT', 'MLT', 'MNE', 'SMR', 'LIE', 'LUX', 'MCO', 'ISL']) {
       expect(capitals[id]!.decoy, id).toBeUndefined();
     }

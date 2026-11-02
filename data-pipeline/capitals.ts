@@ -17,6 +17,7 @@ import {
   CAPITAL_NOTES,
   CAPITAL_OVERRIDES,
   DECOY_MIN_POPULATION,
+  DECOY_NAME_OVERRIDES,
 } from './capitals.overrides.ts';
 import { fetchSource } from './fetch.ts';
 import { naturalEarthPopulatedPlaces10m as SOURCE } from './sources.ts';
@@ -62,6 +63,7 @@ export function buildCapitals(
     byId.set(id, [...(byId.get(id) ?? []), p]);
   }
   const applied = new Set<string>();
+  const appliedDecoys = new Set<string>();
   const out: Record<string, CapitalEntry> = {};
   for (const id of [...ids].sort()) {
     const own = byId.get(id) ?? [];
@@ -84,15 +86,29 @@ export function buildCapitals(
     const decoy = own
       .filter((p) => !isCapital(p) && p.POP_MIN >= DECOY_MIN_POPULATION)
       .sort((a, b) => b.POP_MIN - a.POP_MIN)[0];
+    let decoyNamed = decoy ? named(decoy, `${id} decoy`) : undefined;
+    const decoyName = DECOY_NAME_OVERRIDES[id];
+    if (decoyName) {
+      if (decoyNamed?.es !== decoyName.sourceEs) {
+        throw new Error(
+          `[capitals] stale decoy name override for ${id}: source says ${decoyNamed?.es}, expected ${decoyName.sourceEs}`,
+        );
+      }
+      decoyNamed = { ...decoyNamed, es: decoyName.es };
+      appliedDecoys.add(id);
+    }
     const note = CAPITAL_NOTES[id];
     out[id] = {
       ...entry,
       ...(note ? { note } : {}),
-      ...(decoy ? { decoy: named(decoy, `${id} decoy`) } : {}),
+      ...(decoyNamed ? { decoy: decoyNamed } : {}),
     };
   }
   for (const id of Object.keys(CAPITAL_OVERRIDES)) {
     if (!applied.has(id)) throw new Error(`[capitals] override for ${id} was not applied`);
+  }
+  for (const id of Object.keys(DECOY_NAME_OVERRIDES)) {
+    if (!appliedDecoys.has(id)) throw new Error(`[capitals] decoy name for ${id} was not applied`);
   }
   for (const id of Object.keys(CAPITAL_NOTES)) {
     if (!out[id]) throw new Error(`[capitals] note for unknown country ${id}`);

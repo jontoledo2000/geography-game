@@ -20,6 +20,13 @@ Decisiones aprobadas el 2026-11-02 (spec S5, D4–D6). Datos: `src/data/capitals
 | KAZ  | Nur-Sultan / Nur-Sultán | **Astana / Astaná** | La ciudad recuperó el nombre de Astaná en septiembre de 2022; Natural Earth 5.1.2 no lo recoge. Mismo lugar (Wikidata [Q1520](https://www.wikidata.org/wiki/Q1520)). |
 | XKX  | `ADM0_A3 = KOS`         | Pristina para `XKX` | Natural Earth usa otro código para Kosovo (ver `europa-territorios.md`).                                                                                             |
 
+Nombres de señuelos corregidos (solo en español; `DECOY_NAME_OVERRIDES`, tras la revisión independiente de S5):
+
+| País | Fuente     | Nombre usado   | Motivo                                                                                      |
+| ---- | ---------- | -------------- | ------------------------------------------------------------------------------------------- |
+| KAZ  | Alma Ata   | **Almaty**     | «Alma Ata» es el nombre soviético; la ciudad se llama Almaty desde 1993 (Fundéu: «Almaty»). |
+| BIH  | Bania Luka | **Banja Luka** | Grafía habitual en español (es.wikipedia, prensa).                                          |
+
 Cada corrección guarda lo que dice la fuente: si la fuente cambia (o se corrige), la generación falla en lugar de sobrescribir datos buenos.
 
 ## Casos especiales de capitalidad

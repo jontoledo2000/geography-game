@@ -59,5 +59,23 @@ export const CAPITAL_NOTES: Readonly<Record<string, { readonly es: string; reado
     },
   };
 
+/** Spanish names of decoy cities that differ from current usage (Fundéu / es.wikipedia). */
+export const DECOY_NAME_OVERRIDES: Readonly<
+  Record<string, { readonly sourceEs: string; readonly es: string; readonly reason: string }>
+> = {
+  KAZ: {
+    sourceEs: 'Alma Ata',
+    es: 'Almaty',
+    reason:
+      'Alma Ata is the Soviet-era name; the city has been Almaty since 1993 (Fundéu: «Almaty»).',
+  },
+  BIH: {
+    sourceEs: 'Bania Luka',
+    es: 'Banja Luka',
+    reason:
+      'Usual Spanish spelling is «Banja Luka» (es.wikipedia, press); «Bania Luka» is a transliteration.',
+  },
+};
+
 /** A decoy must be a recognisable city: city-proper population (POP_MIN) of at least this. */
 export const DECOY_MIN_POPULATION = 50_000;
