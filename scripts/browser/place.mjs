@@ -98,10 +98,22 @@ const clickButton = (label) =>
 const toScreen = (c, [x, y]) => [x * c.k + c.x, y * c.k + c.y];
 /** Screen position of a point inside the piece's shape (its label point + offset): where to grab. */
 const pieceGrab = async (id) => {
-  const c = await camera();
-  const o = await offset();
+  // Camera and piece read in one evaluation: during auto-pan the camera moves every frame, and
+  // two separate reads could belong to different frames (one frame ≈ 7.5 px at full speed).
+  const [t, left, top, pt] = await js(`(() => {
+    const svg = document.querySelector('.map__svg'); const r = svg.getBoundingClientRect();
+    return [svg.querySelector('g').getAttribute('transform'), r.left, r.top,
+      document.querySelector('.piece').getAttribute('transform')]; })()`);
+  const [k, , , , x, y] = t
+    .match(/matrix\(([^)]+)\)/)[1]
+    .split(/[ ,]+/)
+    .map(Number);
+  const o = pt
+    .match(/translate\(([^ ]+) ([^)]+)\)/)
+    .slice(1)
+    .map(Number);
   const [lx, ly] = get(id).labelPoint;
-  return toScreen(c, [lx + o[0], ly + o[1]]);
+  return toScreen({ k, x: x + left, y: y + top }, [lx + o[0], ly + o[1]]);
 };
 /** Screen position of the piece's centre (bbox centre + offset). */
 const pieceCentre = async (id) => {
