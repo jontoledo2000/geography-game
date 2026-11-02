@@ -96,6 +96,13 @@ const clickButton = (label) =>
     `[...document.querySelectorAll('button')].find((el) => el.innerText.trim() === ${JSON.stringify(label)} || el.getAttribute('aria-label') === ${JSON.stringify(label)})?.click()`,
   );
 const toScreen = (c, [x, y]) => [x * c.k + c.x, y * c.k + c.y];
+/** Screen position of a point inside the piece's shape (its label point + offset): where to grab. */
+const pieceGrab = async (id) => {
+  const c = await camera();
+  const o = await offset();
+  const [lx, ly] = get(id).labelPoint;
+  return toScreen(c, [lx + o[0], ly + o[1]]);
+};
 /** Screen position of the piece's centre (bbox centre + offset). */
 const pieceCentre = async (id) => {
   const c = await camera();
@@ -140,7 +147,7 @@ const touch = (type, points) =>
 async function dropAt(id, target) {
   const c = await camera();
   const o = await offset();
-  const from = await pieceCentre(id);
+  const from = await pieceGrab(id);
   const to = [from[0] + (target[0] - o[0]) * c.k, from[1] + (target[1] - o[1]) * c.k];
   await mouseDrag(from, to);
 }
@@ -199,16 +206,16 @@ check(
 // Q1 (MNE): 7. wheel during a drag keeps the piece under the cursor.
 {
   const id = await question();
-  const from = await pieceCentre(id);
+  const from = await pieceGrab(id);
   const mid = [from[0] + 40, from[1] + 20];
   await mouseDrag(from, mid, 8, false);
   const c0 = await camera();
-  const p0 = await pieceCentre(id);
+  const p0 = await pieceGrab(id);
   const v = [p0[0] - mid[0], p0[1] - mid[1]];
   await mouse('mouseWheel', mid[0], mid[1], 1, { deltaX: 0, deltaY: -240 });
   await sleep(300);
   const c1 = await camera();
-  const p1 = await pieceCentre(id);
+  const p1 = await pieceGrab(id);
   const ratio = c1.k / c0.k;
   const expected = [mid[0] + v[0] * ratio, mid[1] + v[1] * ratio];
   const err = Math.hypot(p1[0] - expected[0], p1[1] - expected[1]);
@@ -272,7 +279,7 @@ check(
   await clickButton('Acercar');
   await sleep(450);
   const vp = await viewport();
-  const from = await pieceCentre(id);
+  const from = await pieceGrab(id);
   const edge = [vp.left + vp.width - 10, from[1]];
   await mouseDrag(from, [vp.left + vp.width / 2, from[1]], 6, false); // leaves the zones: arms
   for (let i = 1; i <= 8; i++) {
@@ -285,11 +292,11 @@ check(
     await sleep(16);
   }
   const c0 = await camera();
-  const p0 = await pieceCentre(id);
+  const p0 = await pieceGrab(id);
   const v = [p0[0] - edge[0], p0[1] - edge[1]];
   await sleep(1000);
   const c1 = await camera();
-  const p1 = await pieceCentre(id);
+  const p1 = await pieceGrab(id);
   const err = Math.hypot(p1[0] - edge[0] - v[0], p1[1] - edge[1] - v[1]);
   check(
     '8a. auto-pan near the right edge, piece under the pointer',
@@ -299,11 +306,11 @@ check(
   await mouse('mouseReleased', edge[0], edge[1]);
   await sleep(150);
   // Pan the map (drag on empty sea) so the piece sits 15 px from the right edge.
-  const pc = await pieceCentre(id);
+  const pc = await pieceGrab(id);
   const seaStart = [vp.left + 60, vp.top + vp.height - 120];
   const dx = vp.left + vp.width - 15 - pc[0];
   await mouseDrag(seaStart, [seaStart[0] + dx, seaStart[1]], 10);
-  const near = await pieceCentre(id);
+  const near = await pieceGrab(id);
   const cA = await camera();
   await mouseDrag(near, [near[0] - 8, near[1]], 4, false);
   await sleep(600);
@@ -361,7 +368,7 @@ check(
 // 11. A resize during a drag cancels it without validating.
 {
   const id = await question();
-  const from = await pieceCentre(id);
+  const from = await pieceGrab(id);
   await mouseDrag(from, [from[0] + 30, from[1]], 6, false);
   await b.send('Emulation.setDeviceMetricsOverride', {
     width: 1180,
@@ -432,8 +439,8 @@ await startGame();
   const id = await question();
   const c = await camera();
   const size = Math.max(get(id).bbox[2] - get(id).bbox[0], get(id).bbox[3] - get(id).bbox[1]) * c.k;
-  const from = await pieceCentre(id);
-  const trueCentre = toScreen(c, centreOf(id));
+  const from = await pieceGrab(id);
+  const trueCentre = toScreen(c, get(id).labelPoint);
   const fingerTo = [trueCentre[0], trueCentre[1] + 48];
   await touch('touchStart', [from]);
   for (let i = 1; i <= 12; i++) {
@@ -443,7 +450,7 @@ await startGame();
     await sleep(20);
   }
   await sleep(300);
-  const drawn = await pieceCentre(id);
+  const drawn = await pieceGrab(id);
   const lift = fingerTo[1] - drawn[1];
   await touch('touchEnd', [fingerTo]);
   await sleep(200);
@@ -466,7 +473,7 @@ await startGame();
 {
   const id = await question();
   await shot('phone-q2');
-  const from = await pieceCentre(id);
+  const from = await pieceGrab(id);
   const o0 = await offset();
   const c0 = await camera();
   await touch('touchStart', [from]);
@@ -496,7 +503,7 @@ await startGame();
   );
 
   // While dragging: the piece stays where the drag left it.
-  const p = await pieceCentre(id);
+  const p = await pieceGrab(id);
   await touch('touchStart', [p]);
   for (let i = 1; i <= 6; i++) {
     await touch('touchMove', [[p[0] + i * 5, p[1]]]);
@@ -527,6 +534,58 @@ await startGame();
     `${oDrag.map((v) => v.toFixed(3))} → ${o2.map((v) => v.toFixed(3))}`,
   );
 }
+// 6c. A drag that ends before its first frame (cancel or second pointer in the same frame as the
+// slop crossing) must still end cleanly: the game is not left "dragging", so Check works.
+// Dispatched in one task so no frame can run in between.
+{
+  const id = await question();
+  const p = await pieceGrab(id);
+  await js(`(() => {
+    const svg = document.querySelector('.map__svg');
+    const ev = (type, x, y, buttons) => svg.dispatchEvent(new PointerEvent(type, {
+      pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons,
+      clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    ev('pointerdown', ${p[0]}, ${p[1]}, 1);
+    ev('pointermove', ${p[0] + 12}, ${p[1]}, 1);
+    ev('pointercancel', ${p[0] + 12}, ${p[1]}, 0);
+  })()`);
+  await sleep(250);
+  check(
+    '6c. drag ended before its first frame: Check still available',
+    (await checkDisabled()) === false,
+    `disabled=${await checkDisabled()}`,
+  );
+}
+
+// 13. Leaving the game in the middle of a drag leaves no animation loop running.
+{
+  const id = await question();
+  const p = await pieceGrab(id);
+  await touch('touchStart', [p]);
+  for (let i = 1; i <= 4; i++) {
+    await touch('touchMove', [[p[0] + i * 6, p[1]]]);
+    await sleep(20);
+  }
+  await clickButton('Opciones de la partida');
+  await sleep(100);
+  await clickButton('Abandonar');
+  await sleep(100);
+  await clickButton('Sí');
+  await sleep(300);
+  const rafPerHalfSecond = await js(`new Promise((resolve) => {
+    let n = 0; const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => { n++; return raf.call(window, cb); };
+    setTimeout(() => { window.requestAnimationFrame = raf; resolve(n); }, 500);
+  })`);
+  await touch('touchEnd', [[p[0] + 24, p[1]]]);
+  check(
+    '13. leaving mid-drag stops the drag loop',
+    (await js(`!!document.querySelector('.home')`)) && rafPerHalfSecond === 0,
+    `rAF calls in 0.5 s on Home: ${rafPerHalfSecond}`,
+  );
+  await startGame();
+}
+
 const hud = await js(`document.querySelector('.game__hud').getBoundingClientRect().height`);
 check('phone: top bar stays compact', hud <= 110, `${hud.toFixed(0)} px`);
 

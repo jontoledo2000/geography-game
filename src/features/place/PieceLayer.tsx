@@ -1,8 +1,7 @@
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import type { Point } from '../../core/geo/types.ts';
 
-/** Diameter (screen px) of the grab halo drawn around small pieces. */
-export const PIECE_HALO_PX = 44;
+import { PIECE_HALO_PX } from './placeGame.ts';
 const SHADOW_PX: Point = [2, 4];
 const SHAKE_PX = 6;
 

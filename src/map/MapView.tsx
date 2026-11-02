@@ -282,7 +282,14 @@ export function MapView({
     grabStateRef.current = IDLE_GRAB;
     if (drag.loop !== null) cancelAnimationFrame(drag.loop);
     drag.loop = null;
-    if (g.kind === 'dragging' && drag.offset) grabPropRef.current?.onDragEnd(drag.offset);
+    if (g.kind === 'dragging') {
+      // A drag can end before its first frame (cancel, resize, a second pointer in the same
+      // frame): report the position it has then, so the object never stays "being dragged".
+      const handler = grabPropRef.current;
+      const c = cameraRef.current;
+      const offset = drag.offset ?? (handler && c ? handler.clamp(grabOffset(g, c, 0)!) : null);
+      if (offset) handler?.onDragEnd(offset);
+    }
     drag.offset = null;
   }, []);
 
@@ -445,6 +452,11 @@ export function MapView({
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
       stopAnimation();
+      // A drag in progress when the map goes away (e.g. quitting the game) must not keep its
+      // auto-pan loop alive.
+      if (dragRef.current.loop !== null) cancelAnimationFrame(dragRef.current.loop);
+      dragRef.current.loop = null;
+      grabStateRef.current = IDLE_GRAB;
     },
     [],
   );

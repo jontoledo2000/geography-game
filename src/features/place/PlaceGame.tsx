@@ -3,7 +3,6 @@ import { screenToMap, type Camera } from '../../core/camera/camera.ts';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { PLACE_RULES } from '../../core/game/place.ts';
 import type { SessionState } from '../../core/game/session.ts';
-import { pointInPolygon } from '../../core/geo/geometry.ts';
 import type { MarkerPolicy } from '../../core/geo/hitTest.ts';
 import { bboxCentre, clampPieceOffset, piecePolygons } from '../../core/geo/piece.ts';
 import { polygonsToSvgPath } from '../../core/geo/svgPath.ts';
@@ -13,14 +12,17 @@ import { MapView, type MapGrab, type MapHandle } from '../../map/MapView.tsx';
 import { GameFeedback } from '../game/GameFeedback.tsx';
 import { GameHud } from '../game/GameHud.tsx';
 import { hasProgress } from '../game/progress.ts';
-import { PIECE_HALO_PX, PieceLayer, type PieceLayerHandle } from './PieceLayer.tsx';
+import { PieceLayer, type PieceLayerHandle } from './PieceLayer.tsx';
 import { PieceThumbnail } from './PieceThumbnail.tsx';
 import {
   canCheck,
   initPlaceGame,
   placeAutoAdvanceDelay,
   placeGameReducer,
+  PIECE_HALO_PX,
+  pieceHits,
   placeHighlights,
+  spawnFrame,
   type PlaceQuestionLog,
 } from './placeGame.ts';
 import './Place.css';
@@ -125,14 +127,12 @@ export function PlaceGame({
     dispatch({ type: 'spawn', viewCentre });
     const [cx, cy] = bboxCentre(piece.bbox);
     const offset = clampPieceOffset([viewCentre[0] - cx, viewCentre[1] - cy], piece, coverage);
-    if (size * camera.k > MAX_SPAWN_SHARE * Math.min(viewport.width, viewport.height)) {
+    const [x0, y0, x1, y1] = piece.bbox;
+    const placed: BBox = [x0 + offset[0], y0 + offset[1], x1 + offset[0], y1 + offset[1]];
+    const bounds = spawnFrame(placed, viewport, camera.k, MAX_SPAWN_SHARE);
+    if (bounds) {
       frameCounter.current += 1;
-      const [x0, y0, x1, y1] = piece.bbox;
-      setFrame({
-        id: piece.countryId,
-        nonce: frameCounter.current,
-        bounds: [x0 + offset[0], y0 + offset[1], x1 + offset[0], y1 + offset[1]],
-      });
+      setFrame({ id: piece.countryId, nonce: frameCounter.current, bounds });
     }
     return true;
   };
@@ -155,9 +155,7 @@ export function PlaceGame({
         const s = stateRef.current;
         if (s.session.phase.kind !== 'asking' || !s.offset) return false;
         const local: Point = [mapPoint[0] - s.offset[0], mapPoint[1] - s.offset[1]];
-        if (polygons.some((poly) => pointInPolygon(local, poly))) return true;
-        const dist = Math.hypot(local[0] - centre[0], local[1] - centre[1]) * camera.k;
-        return dist <= PIECE_HALO_PX / 2;
+        return pieceHits(local, polygons, centre, size, camera.k);
       },
       offset: () => stateRef.current.offset ?? [0, 0],
       liftPx: (pointerType: string, camera: Camera) =>

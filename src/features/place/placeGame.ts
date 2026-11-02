@@ -9,7 +9,7 @@ import { evaluatePlacement, toleranceKm } from '../../core/game/placement.ts';
 import { nextQuestion, submitAnswer, type SessionState } from '../../core/game/session.ts';
 import { pointInPolygon } from '../../core/geo/geometry.ts';
 import { bboxCentre, clampPieceOffset, pieceOf, type Piece } from '../../core/geo/piece.ts';
-import type { BBox, MapDataset, Point } from '../../core/geo/types.ts';
+import type { BBox, MapDataset, Point, Polygon } from '../../core/geo/types.ts';
 import type { HighlightKind } from '../../map/MapView.tsx';
 
 /**
@@ -229,4 +229,44 @@ export function placeAutoAdvanceDelay(state: PlaceGameState, rules: PlaceRules):
   return phase.kind === 'answered' && phase.result.outcome === 'correct'
     ? rules.autoAdvanceMs
     : null;
+}
+
+/** Diameter (screen px) of the grab halo around small pieces (and the touch target size). */
+export const PIECE_HALO_PX = 44;
+
+/**
+ * Whether a press at `local` (map point relative to the piece's true position) grabs the piece:
+ * its geometry, or — only while the piece is smaller than the halo on screen, i.e. while the
+ * halo is drawn — within the halo's radius of its bbox centre. Large pieces have no invisible
+ * handle: a press beside them pans the map.
+ */
+export function pieceHits(
+  local: Point,
+  polygons: readonly Polygon[],
+  centre: Point,
+  size: number,
+  k: number,
+): boolean {
+  if (polygons.some((poly) => pointInPolygon(local, poly))) return true;
+  if (size * k >= PIECE_HALO_PX) return false;
+  return Math.hypot(local[0] - centre[0], local[1] - centre[1]) * k <= PIECE_HALO_PX / 2;
+}
+
+/**
+ * A new piece larger than `maxShare` of the view's shorter side: the box (around the piece) to
+ * frame so it ends at most at that share. The box is the piece's box enlarged by 1 / maxShare,
+ * which no longer fits in the view, so the map frames it. null: no framing needed.
+ */
+export function spawnFrame(
+  box: BBox,
+  viewport: { readonly width: number; readonly height: number },
+  k: number,
+  maxShare: number,
+): BBox | null {
+  const [x0, y0, x1, y1] = box;
+  const size = Math.max(x1 - x0, y1 - y0);
+  if (size * k <= maxShare * Math.min(viewport.width, viewport.height)) return null;
+  const half = size / maxShare / 2;
+  const [cx, cy] = bboxCentre(box);
+  return [cx - half, cy - half, cx + half, cy + half];
 }

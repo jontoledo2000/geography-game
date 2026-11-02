@@ -3,11 +3,13 @@ import { PLACE_RULES } from '../../core/game/place.ts';
 import { toleranceKm } from '../../core/game/placement.ts';
 import { createSession } from '../../core/game/session.ts';
 import { bboxCentre, pieceOf } from '../../core/geo/piece.ts';
-import type { Point } from '../../core/geo/types.ts';
+import type { Point, Polygon } from '../../core/geo/types.ts';
 import { europe } from '../../data/europe.ts';
 import { europeExtended } from '../../data/gameSets.ts';
 import {
   canCheck,
+  pieceHits,
+  spawnFrame,
   initPlaceGame,
   landedOn,
   placeAutoAdvanceDelay,
@@ -159,4 +161,64 @@ describe('requested cases', () => {
       expect(run(g, ...dropAt(tolOf(id) * 1.001, 4), check).feedback?.kind).toBe('wrong');
     },
   );
+});
+
+describe('pieceHits (press on the piece)', () => {
+  const square: Polygon = [
+    [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ],
+  ];
+  const ring: Polygon = [
+    [
+      [0, 0],
+      [100, 0],
+      [100, 100],
+      [0, 100],
+    ],
+    [
+      [10, 10],
+      [10, 90],
+      [90, 90],
+      [90, 10],
+    ],
+  ];
+
+  it('hits the geometry at any size', () => {
+    expect(pieceHits([5, 5], [square], [5, 5], 10, 10)).toBe(true);
+  });
+
+  it('a small piece (< 44 px on screen) is also grabbed within the 22 px halo', () => {
+    // 10 units × 2 px = 20 px: halo shown; a press 20 px from the centre grabs it.
+    expect(pieceHits([5 + 10, 5], [square], [5, 5], 10, 2)).toBe(true);
+    expect(pieceHits([5 + 12, 5], [square], [5, 5], 10, 2)).toBe(false);
+  });
+
+  it('a large piece has no invisible halo: a press near its bbox centre outside the shape pans', () => {
+    // A frame-shaped piece whose bbox centre is empty, 100 units × 2 px = 200 px on screen.
+    expect(pieceHits([50, 50], [ring], [50, 50], 100, 2)).toBe(false);
+  });
+});
+
+describe('spawnFrame (new piece too large for the view)', () => {
+  const viewport = { width: 390, height: 700 };
+
+  it('asks for no framing when the piece is at most 60 % of the shorter side', () => {
+    expect(spawnFrame([0, 0, 100, 100], viewport, 2, 0.6)).toBeNull(); // 200 px ≤ 234 px
+  });
+
+  it('frames a piece above 60 % even if it still fits, so it ends at most at 60 %', () => {
+    // 140 units × 2 px = 280 px: fits in 390 px, but above 234 px.
+    const box = spawnFrame([0, 0, 140, 100], viewport, 2, 0.6)!;
+    expect(box).not.toBeNull();
+    const [x0, y0, x1, y1] = box;
+    expect((x0 + x1) / 2).toBeCloseTo(70, 9);
+    expect((y0 + y1) / 2).toBeCloseTo(50, 9);
+    // Framing this box in the view leaves the piece at 60 % of the box's size.
+    expect(140 / Math.max(x1 - x0, y1 - y0)).toBeCloseTo(0.6, 9);
+    expect(Math.max(x1 - x0, y1 - y0) * 2).toBeGreaterThan(390); // does not fit: will be framed
+  });
 });
