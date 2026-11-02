@@ -37,6 +37,24 @@ Las notas se muestran **después** de responder, nunca antes.
 
 Nicosia (Chipre) es una ciudad dividida, pero la respuesta es inequívoca y no lleva nota. Ningún país se excluye por tener una pregunta fácil (D6).
 
+## Capitales que se confunden
+
+Grupos curados a mano en `src/data/capitalConfusions.ts`: países cuyas capitales se suelen confundir (por nombre parecido o por proximidad). Son el cubo «similar» de la estrategia Balanced en el modo Capitales, junto al señuelo del país.
+
+| Grupo                         | Países                  |
+| ----------------------------- | ----------------------- |
+| Bratislava y Liubliana        | SVK, SVN                |
+| Bálticos                      | EST, LVA, LTU           |
+| Bucarest, Budapest y Belgrado | ROU, HUN, SRB           |
+| Praga y Bratislava            | CZE, SVK                |
+| Balcanes occidentales         | HRV, BIH, SRB, MNE      |
+| Skopie y Sofía                | MKD, BGR                |
+| Cáucaso                       | GEO, ARM, AZE           |
+| Viena y Budapest              | AUT, HUN                |
+| Chisináu y Bucarest           | MDA, ROU                |
+| Benelux                       | BEL, LUX, NLD           |
+| Nórdicos                      | NOR, SWE, DNK, FIN, ISL |
+
 ## Regenerar
 
 `npm run data:capitals` descarga (o reutiliza) la fuente fijada, verifica su hash y reescribe el JSON. Revisar el diff antes de hacer commit y contrastar con Wikidata cualquier cambio de nombre.

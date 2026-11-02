@@ -39,4 +39,14 @@ Cada SVG se valida al generar y en los tests: raíz `<svg>`; sin `<script>`, `<f
 
 ## Banderas similares
 
-Ver la sección «Grupos de similitud» (se añade con los datos curados de S5, Task 3).
+Grupos de similitud curados a mano (sin detección automática), en `src/data/flagSimilarity.ts`. Se usan como cubo «similar» de la estrategia de distractores Balanced: una bandera del mismo grupo suele aparecer entre las opciones. Las banderas parecidas pueden coincidir (D8); solo se evita mostrar dos imágenes idénticas.
+
+| Grupo                  | Países                                           | Rasgo común                                        |
+| ---------------------- | ------------------------------------------------ | -------------------------------------------------- |
+| Cruz nórdica           | DNK, NOR, ISL, SWE, FIN                          | Cruz escandinava                                   |
+| Tricolor vertical      | FRA, ITA, IRL, BEL, ROU, MDA, AND                | Tres franjas verticales                            |
+| Tricolor paneslava     | RUS, SVK, SVN, SRB, HRV                          | Blanco, azul y rojo horizontales; escudos pequeños |
+| Franjas horizontales   | NLD, LUX, DEU, AUT, LVA, HUN, BGR, LTU, EST, ARM | Dos o tres franjas horizontales                    |
+| Bicolor horizontal     | POL, MCO, UKR                                    | Dos franjas (o colores invertidos)                 |
+| Fondo rojo con emblema | ALB, MNE, MKD, TUR, GEO                          | Rojo dominante con emblema                         |
+| Emblema central        | CYP, XKX, KAZ, AZE, BIH                          | Silueta, mapa o emblema central                    |
