@@ -17,7 +17,7 @@ React 19 + Vite + TypeScript (`~6.0`, ver ADR 0001) · SVG para el mapa · Natur
 - `npm run data:build` / `npm run data:preview`: regenerar el dataset y su vista previa visual
 - Despliegue de prueba (manual, Cloudflare Worker `geo-app`): `docs/deploy.md`
 - `npm run data:names`: regenerar los nombres de países (CLDR)
-- `npm run browser:check` / `npm run browser:locate` / `npm run browser:perf`: interacciones y fps en Chromium headless (con `npm run preview` activo; ver `scripts/browser/README.md`)
+- `npm run browser:check` / `browser:locate` / `browser:place` / `browser:seams` / `browser:perf`: interacciones, costuras del mapa sin fronteras y fps en Chromium headless (con `npm run preview` activo; ver `scripts/browser/README.md`)
 
 ## Arquitectura
 

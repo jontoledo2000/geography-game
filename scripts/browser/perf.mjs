@@ -3,11 +3,14 @@
 // anchor, so it also pans); a Chromium trace tells how many map updates reached the screen.
 //
 //   npm run build && npm run preview   (other terminal)
-//   node scripts/browser/perf.mjs [url] [explorer|locate]
+//   node scripts/browser/perf.mjs [url] [explorer|locate|place]
+//
+// place: instead of wheel zoom, a mouse drags the piece for 5 s (continuous circles), then holds
+// it near the right edge for 3 s (edge auto-pan moves the camera every frame).
 import { launch, sleep } from './cdp.mjs';
 
 const URL_ = process.argv[2] ?? 'http://localhost:4173/';
-/** Screen to measure: the explorer, or a Locate game (same map, game HUD and highlights). */
+/** Screen to measure: the explorer, a Locate game, or a Place game (piece drag and auto-pan). */
 const SCREEN = process.argv[3] ?? 'explorer';
 const DURATION_MS = 5000;
 const b = await launch({ port: 9341 });
@@ -106,25 +109,69 @@ const driveInPage = (ms) =>
     requestAnimationFrame(step);
   })`);
 
-async function run(label, viewport, cpuRate) {
+/**
+ * Pointer events dispatched in the page, one per animation frame (like the wheel driver), as the
+ * mouse pointer (id 1, so pointer capture works). `path(t)` gives the pointer position.
+ */
+const dragInPage = (ms, path) =>
+  b.evaluate(`new Promise((resolve) => {
+    const svg = document.querySelector('.map__svg');
+    const r = svg.getBoundingClientRect();
+    const p = document.querySelector('.piece__shape').getBoundingClientRect();
+    const x0 = p.left + p.width / 2, y0 = p.top + p.height / 2;
+    const ev = (type, x, y, buttons) => svg.dispatchEvent(new PointerEvent(type, {
+      pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons,
+      clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    const path = ${path};
+    ev('pointerdown', x0, y0, 1);
+    const t0 = performance.now();
+    let n = 0, last = [x0, y0];
+    const step = (now) => {
+      const t = (now - t0) / 1000;
+      last = path(t, x0, y0, r);
+      ev('pointermove', last[0], last[1], 1);
+      n++;
+      if (now - t0 < ${ms}) requestAnimationFrame(step);
+      else { ev('pointerup', last[0], last[1], 0); resolve(n); }
+    };
+    requestAnimationFrame(step);
+  })`);
+
+/** Drags the piece in continuous circles. */
+const dragPiece = (ms) =>
+  dragInPage(ms, `(t, x0, y0) => [x0 + 120 * Math.cos(t * 2) - 120, y0 + 80 * Math.sin(t * 2)]`);
+
+/** Holds the piece 10 px from the right edge (after crossing the centre to arm auto-pan). */
+const edgePan = (ms) =>
+  dragInPage(ms, `(t, x0, y0, r) => t < 0.1 ? [x0 + 20, y0] : [r.left + r.width - 10, y0]`);
+
+const GAME_URL = {
+  locate: `${URL_}?mode=locate&set=europe-extended&seed=1x9k2q`,
+  place: `${URL_}?mode=place&set=europe-extended&seed=1x9k2q`,
+};
+
+async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_MS) {
   await b.send('Emulation.setDeviceMetricsOverride', viewport);
-  await b.send('Page.navigate', {
-    url: SCREEN === 'locate' ? `${URL_}?mode=locate&set=europe-extended&seed=1x9k2q` : URL_,
-  });
+  await b.send('Page.navigate', { url: GAME_URL[SCREEN] ?? URL_ });
   await sleep(1200);
-  // The app opens on home (or on the Locate setup for a game link): enter the screen to measure.
+  // The app opens on home (or on a game's setup for a game link): enter the screen to measure.
   await b.evaluate(
-    SCREEN === 'locate'
+    SCREEN in GAME_URL
       ? `document.querySelector('.button--primary').click()`
       : `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
   );
   await sleep(1500);
   await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
   await sleep(600);
+  // Place: more zoom, so edge auto-pan has room before the camera reaches the map bounds.
+  for (let i = 0; SCREEN === 'place' && i < 2; i++) {
+    await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
+    await sleep(500);
+  }
   await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   let inputs = 0;
   const events = await trace(async () => {
-    inputs = await driveInPage(DURATION_MS);
+    inputs = await drive(ms);
   });
   await b.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   return { label, cameraInputs: inputs, ...analyse(events) };
@@ -136,12 +183,21 @@ const gpu = await b.evaluate(
   `(() => { const gl = document.createElement('canvas').getContext('webgl'); const e = gl?.getExtension('WEBGL_debug_renderer_info'); return gl ? gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'no webgl'; })()`,
 );
 console.log(`GPU: ${gpu}`);
-const results = [
-  await run('desktop 1280×800, CPU ×1', desktop, 1),
-  await run('desktop 1280×800, CPU ×4', desktop, 4),
-  await run('phone emulation 390×844 @3x, CPU ×1', phone, 1),
-  await run('phone emulation 390×844 @3x, CPU ×4', phone, 4),
+const configs = [
+  ['desktop 1280×800, CPU ×1', desktop, 1],
+  ['desktop 1280×800, CPU ×4', desktop, 4],
+  ['phone emulation 390×844 @3x, CPU ×1', phone, 1],
+  ['phone emulation 390×844 @3x, CPU ×4', phone, 4],
 ];
+const results = [];
+for (const [label, viewport, cpu] of configs) {
+  if (SCREEN === 'place') {
+    results.push(await run(`drag: ${label}`, viewport, cpu, dragPiece, 5000));
+    results.push(await run(`auto-pan: ${label}`, viewport, cpu, edgePan, 3000));
+  } else {
+    results.push(await run(label, viewport, cpu));
+  }
+}
 console.table(results);
 b.close();
 process.exit(0);
