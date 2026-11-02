@@ -7,257 +7,257 @@
   },
   "flags": {
     "ALB": {
-      "file": "flags/ALB.svg",
+      "file": "flags/656ef768c6d2ef86.svg",
       "sha256": "656ef768c6d2ef8642b1b7556cb95838f5b5f6334e27c52baa291dac19420d90",
       "ratio": 1.4
     },
     "AND": {
-      "file": "flags/AND.svg",
+      "file": "flags/f0ec31536d6f5e8d.svg",
       "sha256": "f0ec31536d6f5e8d7e5488d6d5f1d6ab8c96d24e6758292cc19871b28135775d",
       "ratio": 1.4285714285714286
     },
     "ARM": {
-      "file": "flags/ARM.svg",
+      "file": "flags/348094851998d29e.svg",
       "sha256": "348094851998d29eb5ae03d4d2d1d62c9f9cd30ef4033e3434f9a78138e47f64",
       "ratio": 2
     },
     "AUT": {
-      "file": "flags/AUT.svg",
+      "file": "flags/636937a503637e7e.svg",
       "sha256": "636937a503637e7ed454fcdb150cf1ab021f287f7cad5a2e53ed0baea774afa3",
       "ratio": 1.5
     },
     "AZE": {
-      "file": "flags/AZE.svg",
+      "file": "flags/6ad72ae7c989e2b2.svg",
       "sha256": "6ad72ae7c989e2b21655659d566dc109cd4efc63ef97fd9976a7e3e1a85b6737",
       "ratio": 2
     },
     "BEL": {
-      "file": "flags/BEL.svg",
+      "file": "flags/4f5fd94c3820f399.svg",
       "sha256": "4f5fd94c3820f3996b9f42dbccf52cf99b39ca6cf2d7d79fde83e76f1528a223",
       "ratio": 1.1538461538461537
     },
     "BGR": {
-      "file": "flags/BGR.svg",
+      "file": "flags/9c023198075538da.svg",
       "sha256": "9c023198075538da242eeb7c16192d6aed8757e4e954ed974822c24637e4cc7f",
       "ratio": 1.6666666666666667
     },
     "BIH": {
-      "file": "flags/BIH.svg",
+      "file": "flags/2b379399e315c3df.svg",
       "sha256": "2b379399e315c3df92a104a08b9e14d1f66169dfee0fc2213794baa1c233b75c",
       "ratio": 2
     },
     "BLR": {
-      "file": "flags/BLR.svg",
+      "file": "flags/e2f430ba8a069dd5.svg",
       "sha256": "e2f430ba8a069dd5aef8d905aa7e7eb8d15fe4d8b681be2d6593aac077bad3ae",
       "ratio": 2
     },
     "CHE": {
-      "file": "flags/CHE.svg",
+      "file": "flags/900a0befb655721c.svg",
       "sha256": "900a0befb655721c1b52b5ec2754f2f553f52b230443aaf016cc224e6a0707ce",
       "ratio": 1
     },
     "CYP": {
-      "file": "flags/CYP.svg",
+      "file": "flags/f65c061d5f80c11c.svg",
       "sha256": "f65c061d5f80c11cb24605f7fc9a4f695f9cb7381243e0c71f6297c67c87003a",
       "ratio": 1.5
     },
     "CZE": {
-      "file": "flags/CZE.svg",
+      "file": "flags/1c2756e8ae81e11c.svg",
       "sha256": "1c2756e8ae81e11ca40e8cc859300062206e1939e559672457471ee6eec9ec87",
       "ratio": 1.5
     },
     "DEU": {
-      "file": "flags/DEU.svg",
+      "file": "flags/eba233c164f038c5.svg",
       "sha256": "eba233c164f038c5c6065889f84c84fd193325dd13b6fc734fe30ef4f34a8081",
       "ratio": 1.6666666666666667
     },
     "DNK": {
-      "file": "flags/DNK.svg",
+      "file": "flags/8449fd09544fb2ba.svg",
       "sha256": "8449fd09544fb2ba0d4383dfddd54c56f7ccb35c9a95e85bfba0a40950fc29c3",
       "ratio": 1.3214285714285714
     },
     "ESP": {
-      "file": "flags/ESP.svg",
+      "file": "flags/a40614a588f46681.svg",
       "sha256": "a40614a588f466817a199ed6c072e81aff368c35aa21c1e86130db915391281f",
       "ratio": 1.5
     },
     "EST": {
-      "file": "flags/EST.svg",
+      "file": "flags/2b9aa02de632b22a.svg",
       "sha256": "2b9aa02de632b22a0b00b59753e87c8fa2869338978292d797680855de4d3188",
       "ratio": 1.5714285714285714
     },
     "FIN": {
-      "file": "flags/FIN.svg",
+      "file": "flags/648eeb3d9b95548a.svg",
       "sha256": "648eeb3d9b95548aeb731df2de7f2cd089ef4772d9e39888124f7e1075df3eff",
       "ratio": 1.6363636363636365
     },
     "FRA": {
-      "file": "flags/FRA.svg",
+      "file": "flags/241dac7da9d2782f.svg",
       "sha256": "241dac7da9d2782f58c2ffdc05090ac486b49cde149c879675d189dee66aedf6",
       "ratio": 1.5
     },
     "GBR": {
-      "file": "flags/GBR.svg",
+      "file": "flags/e00a356422bfd478.svg",
       "sha256": "e00a356422bfd478c75491f4403f3c096799f4ebba56944eb520022975d06e13",
       "ratio": 2
     },
     "GEO": {
-      "file": "flags/GEO.svg",
+      "file": "flags/d2d6fcb326df58bc.svg",
       "sha256": "d2d6fcb326df58bc5cedb9442a997e69c99f4052b4da89288cd24bd225c2d557",
       "ratio": 1.5
     },
     "GRC": {
-      "file": "flags/GRC.svg",
+      "file": "flags/f7eba1e47e8e0bf6.svg",
       "sha256": "f7eba1e47e8e0bf63f8b90ea6d7571d5882f8f9333a6a330b198224e38b13054",
       "ratio": 1.5
     },
     "HRV": {
-      "file": "flags/HRV.svg",
+      "file": "flags/1b01904476d7c123.svg",
       "sha256": "1b01904476d7c123c1347176dedf3b8b9d589e90e70cd105469a75276c3fe547",
       "ratio": 2
     },
     "HUN": {
-      "file": "flags/HUN.svg",
+      "file": "flags/595c299e5fbb286b.svg",
       "sha256": "595c299e5fbb286b6bb6e2bfe831138044b4a05ce774b0be857da156413fb551",
       "ratio": 2
     },
     "IRL": {
-      "file": "flags/IRL.svg",
+      "file": "flags/c0a212784288383f.svg",
       "sha256": "c0a212784288383fb63e9ab1c791d89fe6ee2140f3c5b309908de8d577bbd045",
       "ratio": 2
     },
     "ISL": {
-      "file": "flags/ISL.svg",
+      "file": "flags/500b38356db1eaea.svg",
       "sha256": "500b38356db1eaeab1829f6f0f5296cf1eaca67259213819408985d8dabfd9b1",
       "ratio": 1.3888888888888888
     },
     "ITA": {
-      "file": "flags/ITA.svg",
+      "file": "flags/c939e50605c5a08d.svg",
       "sha256": "c939e50605c5a08df1aaf19818f74d2919a9d3c3b7aa7cd90520b8bfc9c5dddc",
       "ratio": 1.5
     },
     "KAZ": {
-      "file": "flags/KAZ.svg",
+      "file": "flags/52178951c255cce7.svg",
       "sha256": "52178951c255cce7cffda5ae9ba0d392c028d1b5c2fbd9ed20c5c50707d8180c",
       "ratio": 2
     },
     "LIE": {
-      "file": "flags/LIE.svg",
+      "file": "flags/49c7e135fe156656.svg",
       "sha256": "49c7e135fe15665654df244685174ca164d5fe884a150118825e9bcda73298a3",
       "ratio": 1.6666666666666667
     },
     "LTU": {
-      "file": "flags/LTU.svg",
+      "file": "flags/7ae994bb6418ee09.svg",
       "sha256": "7ae994bb6418ee09546abfbebaad423b45b4e477c4eae8c164ccafe122d76082",
       "ratio": 1.6666666666666667
     },
     "LUX": {
-      "file": "flags/LUX.svg",
+      "file": "flags/35971d68c3d644dc.svg",
       "sha256": "35971d68c3d644dc45070a78b3cec111374c2279229da4f88dd3dfccd98a4a29",
       "ratio": 1.6666666666666667
     },
     "LVA": {
-      "file": "flags/LVA.svg",
+      "file": "flags/da9471e10b028d87.svg",
       "sha256": "da9471e10b028d872f4e7043c23139a796b8e5427b23732ea96932e42d9025be",
       "ratio": 2
     },
     "MCO": {
-      "file": "flags/MCO.svg",
+      "file": "flags/c069b33039022c6a.svg",
       "sha256": "c069b33039022c6a36493dce89686ab4785850e108db706769978b89cf748952",
       "ratio": 1.25
     },
     "MDA": {
-      "file": "flags/MDA.svg",
+      "file": "flags/c3e71427ff9f65cc.svg",
       "sha256": "c3e71427ff9f65ccd104597804b523eb60d7bb5f37c7fff8212ffed9d017763e",
       "ratio": 2
     },
     "MKD": {
-      "file": "flags/MKD.svg",
+      "file": "flags/5a9c8a96b2d409c2.svg",
       "sha256": "5a9c8a96b2d409c2295838d5e7c6182170f35aba3ec747dc2a818b96d8e8b23d",
       "ratio": 2
     },
     "MLT": {
-      "file": "flags/MLT.svg",
+      "file": "flags/5c90177b317a522f.svg",
       "sha256": "5c90177b317a522f1b864fe0ef5a62aeab9fe724d2b4d8b06583b818bc892a66",
       "ratio": 1.5
     },
     "MNE": {
-      "file": "flags/MNE.svg",
+      "file": "flags/4a4ea05e9b8d89e9.svg",
       "sha256": "4a4ea05e9b8d89e91a7d0b51515781713eecc2623687018aaa09581a1c0d3c89",
       "ratio": 2
     },
     "NLD": {
-      "file": "flags/NLD.svg",
+      "file": "flags/ca54d8929286e0d7.svg",
       "sha256": "ca54d8929286e0d78b23a8c92adb24caed3bea32571c7be14f621bae186492c1",
       "ratio": 1.5
     },
     "NOR": {
-      "file": "flags/NOR.svg",
+      "file": "flags/f0a036777ba92afa.svg",
       "sha256": "f0a036777ba92afa1be73fffd1f95a750f2e78e30514046ca34631477ea51ee4",
       "ratio": 1.375
     },
     "POL": {
-      "file": "flags/POL.svg",
+      "file": "flags/e25f1c63af7cd39a.svg",
       "sha256": "e25f1c63af7cd39a94f29facea9798492f9c36190a755a87f808fb03db413cdf",
       "ratio": 1.6
     },
     "PRT": {
-      "file": "flags/PRT.svg",
+      "file": "flags/2cc0ea91c76f4557.svg",
       "sha256": "2cc0ea91c76f455720fe86ed2d91664ed7d6ab272ce9aa75fc2d2b29c0599bbf",
       "ratio": 1.5
     },
     "ROU": {
-      "file": "flags/ROU.svg",
+      "file": "flags/5bde7df1f22df3c2.svg",
       "sha256": "5bde7df1f22df3c2d42f0c438fa9388f400c604666c0048ae3a4d98095ce37a1",
       "ratio": 1.5
     },
     "RUS": {
-      "file": "flags/RUS.svg",
+      "file": "flags/181c587a2b37c3ee.svg",
       "sha256": "181c587a2b37c3ee6cbff54a2b4d4f72035fb2ab5cdd3f8661f5d78fd21c34a7",
       "ratio": 1.5
     },
     "SMR": {
-      "file": "flags/SMR.svg",
+      "file": "flags/1e78ad57b70bad6d.svg",
       "sha256": "1e78ad57b70bad6d46d543b59c465742a77364de465c3dd216a6c4cc5fa46f95",
       "ratio": 1.3333333333333333
     },
     "SRB": {
-      "file": "flags/SRB.svg",
+      "file": "flags/81bd91cb5c61cf96.svg",
       "sha256": "81bd91cb5c61cf9652dab99a3f78a74260274440087c6dc8e20829da306b2f85",
       "ratio": 1.4999900811363052
     },
     "SVK": {
-      "file": "flags/SVK.svg",
+      "file": "flags/d2b38f98ca219d5e.svg",
       "sha256": "d2b38f98ca219d5eee11d9aa29db7b9dcfd83788158eabc112685c107511ead4",
       "ratio": 1.5
     },
     "SVN": {
-      "file": "flags/SVN.svg",
+      "file": "flags/c9b059de75a9fe9c.svg",
       "sha256": "c9b059de75a9fe9c2ebf8b70a2093adfc89877d6156b2cf552a12b1c4cd20a4d",
       "ratio": 2
     },
     "SWE": {
-      "file": "flags/SWE.svg",
+      "file": "flags/01da531464f567c9.svg",
       "sha256": "01da531464f567c984aaf876227f1056e0ace2dc78d39745e683aa04c68de734",
       "ratio": 1.6
     },
     "TUR": {
-      "file": "flags/TUR.svg",
+      "file": "flags/5a47e932cdb371d9.svg",
       "sha256": "5a47e932cdb371d9708d8c9a209d3acfd006cdd3ee7dd38ae44df6180e170e90",
       "ratio": 1.5
     },
     "UKR": {
-      "file": "flags/UKR.svg",
+      "file": "flags/f74b6ee6bd332473.svg",
       "sha256": "f74b6ee6bd3324730dc444a3d330196691de6a3f5cc2f67551328be983cc5dc1",
       "ratio": 1.5
     },
     "VAT": {
-      "file": "flags/VAT.svg",
+      "file": "flags/ec6befa8ed01a8ee.svg",
       "sha256": "ec6befa8ed01a8ee3bda17d7c6681da3a2ce1d0e1f0715c3d43db939124b455a",
       "ratio": 1
     },
     "XKX": {
-      "file": "flags/XKX.svg",
+      "file": "flags/7f102ab4a4b389db.svg",
       "sha256": "7f102ab4a4b389db96de38c6d00bb95b58f1fdd626d6227c8c3ae1e74c769e05",
       "ratio": 1.4
     }

@@ -1,6 +1,6 @@
 # Banderas (modo Banderas)
 
-Decisiones aprobadas el 2026-11-02 (spec S5, D7, D8 y Q1). Archivos: `public/flags/<id>.svg` (id alfa-3 nuestro) y `public/flags/COPYING`; metadatos en `src/data/flags.json`. Se generan con `npm run data:flags` (`data-pipeline/flags.ts`). Los tests de `src/data/flags.test.ts` fijan lo que se describe aquí.
+Decisiones aprobadas el 2026-11-02 (spec S5, D7, D8 y Q1). Archivos: `public/flags/<hash>.svg` y `public/flags/COPYING`; metadatos en `src/data/flags.json` (`id → archivo, hash, proporción`). El nombre de cada archivo son los 16 primeros dígitos hexadecimales de su SHA-256: **nunca el país**, para que la URL de la imagen no revele la respuesta. Se generan con `npm run data:flags` (`data-pipeline/flags.ts`). Los tests de `src/data/flags.test.ts` fijan lo que se describe aquí.
 
 ## Procedencia y licencia
 
@@ -20,6 +20,11 @@ Decisiones aprobadas el 2026-11-02 (spec S5, D7, D8 y Q1). Archivos: `public/fla
 - **Proporciones oficiales** (no normalizadas): Suiza 1:1, Alemania 3:5, Reino Unido 1:2, Bélgica 13:15, Dinamarca 28:37… `flags.json` guarda `ratio = ancho / alto` de cada una. En pantalla se muestran con esa proporción, sin deformar ni recortar (`object-fit: contain`).
 - Ninguna bandera es idéntica a otra (hash distinto). Las parecidas (Luxemburgo/Países Bajos, Rumanía/Moldavia/Andorra…) se mantienen: distinguirlas es parte del aprendizaje (D8).
 - Limitación: region-flags no se actualiza desde 2024-05. Ninguna bandera de los 51 países ha cambiado desde entonces (revisado a 2026-11); si alguna cambiara, habría que regenerar desde un commit más reciente o documentar la diferencia.
+
+## Limitaciones conocidas
+
+- Diez SVG de la fuente (BLR, DEU, GEO, MKD, NOR, SRB, SVK, TUR, VAT, XKX) incluyen metadatos con el nombre de la bandera (`<title>Flag of …</title>`, `dc:title`, `docname`). No se ven en la partida (las banderas se muestran como `<img>`, sin título ni texto accesible), pero aparecen si alguien abre la imagen directamente. Se mantienen porque los archivos se copian sin modificar (D7).
+- Las comprobaciones de seguridad son defensa en profundidad, no un saneador: la garantía principal es mostrar los SVG como `<img>`, donde el navegador no ejecuta scripts ni carga recursos externos.
 
 ## Seguridad
 

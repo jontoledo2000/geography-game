@@ -1,6 +1,6 @@
 /**
  * Flags of the game-set countries, copied unmodified from fonttools/region-flags at a pinned
- * commit into public/flags/<id>.svg (with the source's COPYING), plus src/data/flags.json with
+ * commit into public/flags/<hash>.svg — a neutral name: the first 16 hex digits of its SHA-256 — (with the source's COPYING), plus src/data/flags.json with
  * the hash and the official proportion (width / height) of each file.
  *
  *   npm run data:flags
@@ -71,8 +71,12 @@ if (import.meta.main) {
     const svg = await download(`${SOURCE.baseUrl}/svg/${a2}.svg`);
     const problems = svgProblems(svg);
     if (problems.length > 0) throw new Error(`[flags] ${id} (${a2}): ${problems.join(', ')}`);
-    await writeFile(new URL(`${id}.svg`, dir), svg, 'utf8');
-    flags[id] = { file: `flags/${id}.svg`, sha256: sha256(svg), ratio: svgRatio(svg) };
+    // Neutral, content-addressed name: a file name must never give the answer away
+    // ("which country is this flag?"), and the content is identified by its hash anyway.
+    const hash = sha256(svg);
+    const name = `${hash.slice(0, 16)}.svg`;
+    await writeFile(new URL(name, dir), svg, 'utf8');
+    flags[id] = { file: `flags/${name}`, sha256: hash, ratio: svgRatio(svg) };
   }
   const copying = await download(`${SOURCE.baseUrl}/COPYING`);
   await writeFile(

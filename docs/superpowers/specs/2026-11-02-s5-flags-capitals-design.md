@@ -41,7 +41,7 @@ Alternativa: mantener `flag-icons` 7.6.0 (MIT, 0,44 MB) aceptando el formato 4:3
 
 ### 2.2 Archivos y seguridad (D7)
 
-- Solo se copian los SVG de los países de los GameSets a `public/flags/<id>.svg` (id alfa-3 nuestro) más `public/flags/COPYING` con la atribución de la fuente. Ningún otro archivo del repositorio de origen entra en la app.
+- Solo se copian los SVG de los países de los GameSets a `public/flags/<hash>.svg` (nombre neutro derivado del hash: el nombre de archivo no debe revelar la respuesta, anti-objetivo de §1; cambio tras la revisión independiente) más `public/flags/COPYING` con la atribución de la fuente. Ningún otro archivo del repositorio de origen entra en la app.
 - **Sin modificar el dibujo**: los archivos se copian byte a byte (sin optimizador, que sería una dependencia).
 - Validación de cada SVG (test): XML con raíz `<svg>`; sin `<script>`, `<foreignObject>`, `<image>`, `on*=` ni `href`/`xlink:href` que no empiecen por `#`; proporción calculable (`viewBox`, o `width`/`height`); hash SHA-256 igual al registrado en `src/data/flags.json`.
 - `src/data/flags.json`: `{ source: { name, commit, license }, flags: { id: { file, sha256, ratio } } }`, con `ratio = ancho / alto`.

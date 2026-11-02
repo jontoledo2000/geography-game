@@ -21,7 +21,9 @@ const flags = flagsFile.flags as Readonly<
   Record<string, { readonly file: string; readonly sha256: string; readonly ratio: number }>
 >;
 const gameSetIds = [...new Set(GAME_SETS.flatMap((s) => s.countryIds))].sort();
-const svgOf = (id: string) => svgs[`/public/flags/${id}.svg`]!;
+/** Published file name: the first 16 hex digits of its hash, never the country (no hint). */
+const neutralName = (id: string) => `${flags[id]!.sha256.slice(0, 16)}.svg`;
+const svgOf = (id: string) => svgs[`/public/flags/${neutralName(id)}`]!;
 
 async function sha256(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -41,11 +43,11 @@ function ratioOf(svg: string): number {
 
 describe('shipped flags', () => {
   it('ships exactly one SVG per game-set country, plus COPYING and nothing else', () => {
-    const ids = Object.keys(svgs)
-      .map((p) => p.match(/\/([A-Z]{3})\.svg$/)?.[1])
-      .sort();
-    expect(ids).toEqual(gameSetIds);
     expect(Object.keys(flags).sort()).toEqual(gameSetIds);
+    const shipped = Object.keys(svgs)
+      .map((p) => p.split('/').pop())
+      .sort();
+    expect(shipped).toEqual(gameSetIds.map(neutralName).sort());
     expect(others).toEqual(['/public/flags/COPYING']);
   });
 
@@ -73,7 +75,7 @@ describe('shipped flags', () => {
   it.each(gameSetIds)('%s matches its recorded hash and ratio', async (id) => {
     expect(await sha256(svgOf(id))).toBe(flags[id]!.sha256);
     expect(flags[id]!.ratio).toBeCloseTo(ratioOf(svgOf(id)), 6);
-    expect(flags[id]!.file).toBe(`flags/${id}.svg`);
+    expect(flags[id]!.file).toBe(`flags/${neutralName(id)}`);
   });
 
   it('keeps the official proportions', () => {

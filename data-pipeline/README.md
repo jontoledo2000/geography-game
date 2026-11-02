@@ -44,7 +44,7 @@ Regenerar con otra versión de Node puede cambiar nombres: revisar el diff antes
 
 ## Banderas (`flags.ts`)
 
-Copia sin modificar las 51 banderas de los GameSets desde `fonttools/region-flags` (commit fijado en `sources.ts`) a `public/flags/<id>.svg`, con su `COPYING`, y escribe `src/data/flags.json` (`hash`, proporción). Valida la seguridad de cada SVG (`svgProblems`). Detalle: [`docs/geo/banderas.md`](../docs/geo/banderas.md).
+Copia sin modificar las 51 banderas de los GameSets desde `fonttools/region-flags` (commit fijado en `sources.ts`) a `public/flags/<hash>.svg` (nombre neutro: 16 primeros dígitos de su SHA-256, para que el archivo no revele la respuesta), con su `COPYING`, y escribe `src/data/flags.json` (`hash`, proporción). Valida la seguridad de cada SVG (`svgProblems`). Detalle: [`docs/geo/banderas.md`](../docs/geo/banderas.md).
 
 ## Dependencias (solo desarrollo; nunca importadas desde `src/`)
 

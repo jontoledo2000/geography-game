@@ -30,14 +30,18 @@ describe('option labels', () => {
 
 describe('flags', () => {
   it('points to the shipped file and keeps its proportion', () => {
-    expect(flagSrc('CHE')).toMatch(/flags\/CHE\.svg$/);
+    expect(flagSrc('CHE')).toMatch(/flags\/[0-9a-f]{16}\.svg$/);
     expect(flagRatio('CHE')).toBeCloseTo(1, 2);
     expect(flagRatio('GBR')).toBeCloseTo(2, 2);
     for (const id of ids) expect(flagsData.flagHash(id), id).toBeDefined();
   });
 
   it('file names never contain a country name (only our ids)', () => {
-    for (const id of ids) expect(flagSrc(id).endsWith(`/${id}.svg`)).toBe(true);
+    for (const id of ids) {
+      const file = flagSrc(id).split('/').pop()!;
+      expect(file).toMatch(/^[0-9a-f]{16}\.svg$/);
+      expect(file).not.toContain(id);
+    }
   });
 });
 
