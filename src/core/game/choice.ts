@@ -120,3 +120,6 @@ export function createChoiceGame(
 export function isCorrectChoice(question: ChoiceQuestion, optionId: string): boolean {
   return optionId === question.correctId;
 }
+
+/** Which way the questions go: towards the country, from the country, or both mixed. */
+export type Direction = 'mix' | 'to-country' | 'from-country';
