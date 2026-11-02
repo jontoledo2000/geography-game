@@ -6,6 +6,7 @@ import type { MapDataset } from './core/geo/types.ts';
 import { randomSeed } from './core/seed.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { ChoiceGame, type ChoiceMode, type ChoiceResult } from './features/choice/ChoiceGame.tsx';
+import { ChoiceResults } from './features/choice/ChoiceResults.tsx';
 import { GameSetup } from './features/game/GameSetup.tsx';
 import { readLaunchParams, type GameMode, type LaunchNotice } from './features/game/launch.ts';
 import { Home } from './features/home/Home.tsx';
@@ -215,9 +216,18 @@ function Screens() {
     );
   }
   if (screen.name === 'choice-results') {
-    // Results screen: Task 10 of the plan's Task 9. Until then a finished game returns home.
+    const { mode, setId, direction, result } = screen;
     return (
-      <Home onExplore={home} onLocate={home} onPlace={home} onFlags={home} onCapitals={home} />
+      <ChoiceResults
+        mode={mode}
+        dataset={dataset}
+        set={gameSetById(setId)}
+        direction={direction}
+        result={result}
+        onPlayAgain={() => startGame(mode, setId, newSeed(), direction)}
+        onReplay={() => startGame(mode, setId, result.session.seed, direction)}
+        onHome={home}
+      />
     );
   }
   if (screen.name === 'place-results') {

@@ -123,6 +123,15 @@ export const en: Messages = {
     countryToCapital: (country: string) => `What is the capital of ${country}?`,
     cityOf: (name: string) => `the city of ${name}`,
     flagAlt: 'Flag',
+    mistakes: {
+      flagToCountry: (country: string, chosen: string) => `Flag of ${country}: you chose ${chosen}`,
+      countryToFlag: (country: string, count: number) =>
+        `Flag of ${country}: you chose ${count === 1 ? 'another flag' : 'other flags'}`,
+      countryToCapital: (country: string, chosen: string) =>
+        `Capital of ${country}: you chose ${chosen}`,
+      capitalToCountry: (capital: string, country: string, chosen: string) =>
+        `${capital}, capital of ${country}: you chose ${chosen}`,
+    },
     option: (n: number) => `Option ${n}`,
     keysHint: 'Keys 1–4 to choose.',
     feedback: {

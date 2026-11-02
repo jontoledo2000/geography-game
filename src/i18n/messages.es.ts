@@ -125,6 +125,16 @@ export const es = {
     countryToCapital: (country: string) => `¿Cuál es la capital de ${country}?`,
     cityOf: (name: string) => `la ciudad de ${name}`,
     flagAlt: 'Bandera',
+    mistakes: {
+      flagToCountry: (country: string, chosen: string) =>
+        `Bandera de ${country}: elegiste ${chosen}`,
+      countryToFlag: (country: string, count: number) =>
+        `Bandera de ${country}: elegiste ${count === 1 ? 'otra bandera' : 'otras banderas'}`,
+      countryToCapital: (country: string, chosen: string) =>
+        `Capital de ${country}: elegiste ${chosen}`,
+      capitalToCountry: (capital: string, country: string, chosen: string) =>
+        `${capital}, capital de ${country}: elegiste ${chosen}`,
+    },
     option: (n: number) => `Opción ${n}`,
     keysHint: 'Teclas 1–4 para elegir.',
     feedback: {
