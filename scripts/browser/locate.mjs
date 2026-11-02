@@ -169,6 +169,21 @@ check(
   await feedback(),
 );
 await shot('revealed');
+// With the restart confirmation open, Enter must not continue (the dialog has priority).
+await clickButton('Opciones de la partida');
+await clickButton('Reiniciar');
+await sleep(100);
+await js(
+  `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`,
+);
+await sleep(200);
+check(
+  'Enter with a confirmation open does not continue',
+  (await progress()) === 2 && (await text('.game__confirm')) !== null,
+  `progress ${await progress()}`,
+);
+await clickButton('No');
+await sleep(100);
 await sleep(2000);
 check('a revealed answer waits for Continue', (await progress()) === 2);
 await js(

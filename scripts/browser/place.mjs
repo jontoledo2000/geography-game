@@ -152,6 +152,15 @@ async function dropAt(id, target) {
   await mouseDrag(from, to);
 }
 const kmEast = (km) => [km / K, 0];
+/** In-page pointer event as the mouse (id 1): one task, no frame in between. */
+const ptr = (type, [x, y], buttons) =>
+  js(`document.querySelector('.map__svg').dispatchEvent(new PointerEvent('${type}', {
+    pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: ${buttons},
+    clientX: ${x}, clientY: ${y}, bubbles: true, cancelable: true }))`);
+/** Enter with the focus nowhere in particular (the game's shortcut). */
+const enterOnBody = () =>
+  js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+const near = (a, b) => a && b && Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
 
 const startGame = async () => {
   await b.send('Page.navigate', { url: GAME_URL });
@@ -234,15 +243,35 @@ check(
 {
   const id = await question();
   await dropAt(id, kmEast(tolKm(id) * 0.9));
-  await clickButton('Comprobar');
+  // A press held on the piece (not moved) while Enter checks the placement.
+  const held = await pieceGrab(id);
+  await ptr('pointerdown', held, 1);
+  await enterOnBody();
   await sleep(150);
   check(
     '3a. drop at 0.9 × tolerance + Check → +100',
     (await feedback())?.includes('+100') && (await score()) === 100,
     await feedback(),
   );
-  await sleep(1600);
+  await ptr('pointermove', [held[0] + 100, held[1] + 40], 1);
+  await sleep(150);
+  check(
+    '14. a press held through Check cannot drag the accepted piece',
+    near(await offset(), [0, 0]),
+    `offset ${await offset()}`,
+  );
+  await sleep(1450);
   check('3b. auto-advance', (await progress()) === 2);
+  const spawned = await offset();
+  await ptr('pointermove', [held[0] + 160, held[1] + 80], 1);
+  await sleep(150);
+  check(
+    '15. …nor the next question piece',
+    near(await offset(), spawned),
+    `${spawned} → ${await offset()}`,
+  );
+  await ptr('pointerup', [held[0] + 160, held[1] + 80], 0);
+  await sleep(100);
   await sleep(1600);
   check('3c. auto-advance happens once', (await progress()) === 2);
 }
@@ -268,6 +297,24 @@ check(
     leaks.length === 0 && !/km/.test(fb) && /No es ahí/.test(fb),
     fb,
   );
+
+  // 18. With the quit confirmation open, Enter does not check the piece.
+  await dropAt(id, kmEast(650));
+  await clickButton('Opciones de la partida');
+  await sleep(100);
+  await clickButton('Abandonar');
+  await sleep(150);
+  await enterOnBody();
+  await sleep(200);
+  check(
+    '18. Enter with a confirmation open does not check',
+    (await attempts()) === 2 &&
+      (await checkDisabled()) === false &&
+      (await text('.game__confirm')) !== null,
+    `attempts ${await attempts()}`,
+  );
+  await clickButton('No');
+  await sleep(150);
 }
 
 // 8. Edge auto-pan follows the pointer; grabbing next to an edge without leaving it does not pan.
@@ -347,12 +394,27 @@ check(
   await sleep(600);
   await clickButton('Traer la pieza al centro');
   await sleep(200);
+  let heldAt = null;
   for (const km of [700, 800]) {
     await dropAt(id, kmEast(km));
+    if (km === 800) {
+      // A press held on the piece while another finger taps Check: the answer is revealed.
+      heldAt = await pieceGrab(id);
+      await ptr('pointerdown', heldAt, 1);
+    }
     await clickButton('Comprobar');
     await sleep(200);
   }
   await sleep(500);
+  await ptr('pointermove', [heldAt[0] - 120, heldAt[1] + 60], 1);
+  await sleep(150);
+  check(
+    '16. a press held through a reveal cannot drag the revealed piece',
+    near(await offset(), [0, 0]),
+    `offset ${await offset()}`,
+  );
+  await ptr('pointerup', [heldAt[0] - 120, heldAt[1] + 60], 0);
+  await sleep(100);
   check(
     '10a. third failure reveals with Continue',
     /^Era aquí: Polonia/.test((await feedback()) ?? '') &&
@@ -584,6 +646,29 @@ await startGame();
     `rAF calls in 0.5 s on Home: ${rafPerHalfSecond}`,
   );
   await startGame();
+}
+
+// 17. A press held on the piece while restarting cannot move the new game's piece.
+{
+  const id = await question();
+  const held = await pieceGrab(id);
+  await ptr('pointerdown', held, 1);
+  await clickButton('Opciones de la partida');
+  await sleep(100);
+  await clickButton('Reiniciar');
+  await sleep(100);
+  await clickButton('Sí');
+  await sleep(1300);
+  const spawned = await offset();
+  await ptr('pointermove', [held[0] + 90, held[1] + 50], 1);
+  await sleep(150);
+  check(
+    '17. a press held through a restart cannot move the new piece',
+    (await progress()) === 1 && near(await offset(), spawned),
+    `${spawned} → ${await offset()}`,
+  );
+  await ptr('pointerup', [held[0] + 90, held[1] + 50], 0);
+  await sleep(100);
 }
 
 const hud = await js(`document.querySelector('.game__hud').getBoundingClientRect().height`);

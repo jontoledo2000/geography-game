@@ -129,6 +129,11 @@ export interface MapHandle {
   getView(): { readonly camera: Camera; readonly viewport: Viewport } | null;
   /** A screen displacement (px) in map units at the current zoom. */
   screenToMapDelta(dx: number, dy: number): Point;
+  /**
+   * Ends any press or drag on the object now (e.g. its answer was accepted): later moves of that
+   * pointer do nothing. A drag in progress reports its position first.
+   */
+  cancelGrab(): void;
 }
 
 const FIT_PADDING_PX = 16;
@@ -357,8 +362,9 @@ export function MapView({
         const k = cameraRef.current?.k ?? 1;
         return [dx / k, dy / k];
       },
+      cancelGrab: endDrag,
     }),
-    [],
+    [endDrag],
   );
 
   // Frame a requested country (e.g. a revealed answer) unless it is already well in view.

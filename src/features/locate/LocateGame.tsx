@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { LOCATE_RULES } from '../../core/game/locate.ts';
 import type { SessionState } from '../../core/game/session.ts';
@@ -57,6 +57,13 @@ export function LocateGame({
   );
   const activeIds = useMemo(() => new Set(set.countryIds), [set]);
   const highlights = useMemo(() => highlightsFor(state), [state]);
+  const dialogOpen = useRef(false);
+  const setDialogOpen = useMemo(
+    () => (open: boolean) => {
+      dialogOpen.current = open;
+    },
+    [],
+  );
 
   // Auto-advance after a correct answer. One timer per answered question; cleared when the
   // question, the game (remount) or the screen changes. `next` carries the index, so a late or
@@ -68,11 +75,13 @@ export function LocateGame({
     return () => clearTimeout(timer);
   }, [delay, index]);
 
-  // Enter continues while an answer is shown.
+  // Enter continues while an answer is shown, unless a confirmation dialog is open.
   useEffect(() => {
     if (phase.kind !== 'answered') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') dispatch({ type: 'next', expectedIndex: index });
+      if (e.key === 'Enter' && !dialogOpen.current) {
+        dispatch({ type: 'next', expectedIndex: index });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -93,6 +102,7 @@ export function LocateGame({
         progressMade={hasProgress(session)}
         onRestart={onRestart}
         onAbandon={onAbandon}
+        onDialogChange={setDialogOpen}
       >
         <span className="game__ask">{t.locate.question}</span>
         <strong className="game__country">{countryName(questionId)}</strong>

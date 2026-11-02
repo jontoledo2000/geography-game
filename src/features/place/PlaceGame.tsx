@@ -186,10 +186,26 @@ export function PlaceGame({
     return () => clearTimeout(timer);
   }, [delay, index]);
 
-  // Enter: check while asking, continue after a reveal. Buttons and fields handle their own.
+  // Any press or drag on the piece ends when an answer counts (check, reveal), the question
+  // changes or the game ends: a finger left on the piece can never move an accepted piece or
+  // the next one. (Restart and abandon remount the map, which drops it too.)
+  const attemptsMade = session.wrongAnswers.length;
+  useLayoutEffect(() => {
+    mapRef.current?.cancelGrab();
+  }, [phase.kind, index, attemptsMade]);
+
+  // Enter: check while asking, continue after a reveal. Buttons and fields handle their own;
+  // an open confirmation dialog has priority.
+  const dialogOpen = useRef(false);
+  const setDialogOpen = useMemo(
+    () => (open: boolean) => {
+      dialogOpen.current = open;
+    },
+    [],
+  );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter') return;
+      if (e.key !== 'Enter' || dialogOpen.current) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('button, input, select, textarea, a')) return;
       if (stateRef.current.session.phase.kind === 'asking') dispatch({ type: 'check' });
@@ -233,6 +249,7 @@ export function PlaceGame({
         progressMade={hasProgress(session)}
         onRestart={onRestart}
         onAbandon={onAbandon}
+        onDialogChange={setDialogOpen}
       >
         <div className="place__question">
           <PieceThumbnail

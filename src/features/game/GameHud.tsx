@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
 import './Game.css';
 
@@ -15,6 +15,8 @@ export interface GameHudProps {
   readonly onAbandon: () => void;
   /** The question itself (what each mode asks). */
   readonly children: ReactNode;
+  /** A restart/abandon confirmation opened or closed: game shortcuts must yield to it. */
+  readonly onDialogChange?: (open: boolean) => void;
 }
 
 /** Top bar of a game: question, progress, attempts, score and the restart/abandon menu. */
@@ -28,10 +30,19 @@ export function GameHud({
   onRestart,
   onAbandon,
   children,
+  onDialogChange,
 }: GameHudProps) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState<'restart' | 'abandon' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const noRef = useRef<HTMLButtonElement>(null);
+
+  // The confirmation has priority over game shortcuts (Enter) and takes the focus on its safe
+  // answer, so Enter there means "No" rather than checking or moving on.
+  useEffect(() => {
+    onDialogChange?.(confirm !== null);
+    if (confirm) noRef.current?.focus();
+  }, [confirm, onDialogChange]);
 
   const request = (action: 'restart' | 'abandon') => {
     setMenuOpen(false);
@@ -88,7 +99,7 @@ export function GameHud({
           >
             {t.game.yes}
           </button>
-          <button type="button" className="button" onClick={() => setConfirm(null)}>
+          <button ref={noRef} type="button" className="button" onClick={() => setConfirm(null)}>
             {t.game.no}
           </button>
         </div>
