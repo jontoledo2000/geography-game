@@ -12,7 +12,16 @@
 
 ## Estado
 
-**Pendiente de revisión** (2026-11-01). No se ha implementado nada. Antes de la Task 1 deben estar resueltas las cuestiones P1–P5 de la spec (§15).
+**Implementado** (2026-11-01/02) en `feat/place-countries`: 11 tareas (un commit por tarea, más un arreglo de test en la Task 8) y un commit de correcciones de la revisión independiente. `npm run check` (525 tests), `npm run build`, `browser:check` 36/36, `browser:locate` 23/23, `browser:place` 26/26 y `browser:seams` 9/9 en verde. Rendimiento en `docs/perf/2026-11-01-s4-place.md`. Pendiente: verificación manual en iPhone (lista más abajo).
+
+Decisiones tomadas durante la ejecución (detalle en el resumen de cierre):
+
+- La prueba de costuras solo cuenta puntos de frontera rodeados de tierra en 8 direcciones (los cruces frontera-costa son mar real).
+- `focusRequest.bounds` encuadra por tamaño, sin política de marcadores; `onDragEnd` solo para arrastres reales.
+- `MapView` gana además `onCameraChange` (halo y sombra dependen de la escala); el halo es un círculo con radio por zoom.
+- `GameFeedback` también se comparte; las clases `locate__*` pasan a `game__*`.
+- El escenario `place` de rendimiento genera la entrada dentro de la página (un evento por frame).
+- Correcciones de la revisión: fin de arrastre antes del primer frame, bucle de auto-pan al desmontar, halo solo en piezas pequeñas, encuadre al 60 % aunque la pieza quepa.
 
 ## Global Constraints
 
