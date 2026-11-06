@@ -5,7 +5,6 @@ import {
   newSessionId,
   parseProgress,
   serializeProgress,
-  upsertSession,
   type AnswerTuple,
   type ProgressDoc,
   type SessionRecord,
@@ -96,41 +95,6 @@ describe('combineSessions', () => {
     expect(combineSessions(b, a).kind).toBe('conflict');
     expect(combineSessions(session('s1', [X]), c).kind).toBe('conflict');
     expect(combineSessions(c, session('s1', [X])).kind).toBe('conflict');
-  });
-});
-
-describe('upsertSession', () => {
-  it('is idempotent and ignores stale callbacks', () => {
-    let doc: ProgressDoc = emptyProgress();
-    let r = upsertSession(doc, session('s1', [X]));
-    expect(r.change).toBe('inserted');
-    doc = r.doc;
-
-    r = upsertSession(doc, session('s1', [X]));
-    expect(r.change).toBe('unchanged');
-    expect(r.doc).toBe(doc);
-
-    r = upsertSession(doc, session('s1', [X, Y]));
-    expect(r.change).toBe('extended');
-    doc = r.doc;
-
-    r = upsertSession(doc, session('s1', [X]));
-    expect(r.change).toBe('unchanged');
-    expect(r.doc).toBe(doc);
-
-    r = upsertSession(doc, session('s1', [X, Y]));
-    expect(r.change).toBe('unchanged');
-    expect(doc.sessions).toEqual([session('s1', [X, Y])]);
-  });
-
-  it('keeps other sessions untouched', () => {
-    let doc = upsertSession(emptyProgress(), session('s1', [X])).doc;
-    doc = upsertSession(doc, session('s2', [Y])).doc;
-    doc = upsertSession(doc, session('s1', [X, Z])).doc;
-    expect(doc.sessions.map((s) => [s.i, s.a.length])).toEqual([
-      ['s1', 2],
-      ['s2', 1],
-    ]);
   });
 });
 

@@ -116,27 +116,6 @@ export function combineSessions(a: SessionRecord, b: SessionRecord): Combined {
   return isPrefix(short.a, long.a) ? { kind: 'extended', record: long } : { kind: 'conflict' };
 }
 
-export type UpsertChange = 'inserted' | 'extended' | 'unchanged' | 'conflict';
-
-/**
- * Records a session: inserts it, or replaces it by the longer compatible version. Repeating a call,
- * or a late call with fewer answers, changes nothing (same `doc` object returned).
- */
-export function upsertSession(
-  doc: ProgressDoc,
-  record: SessionRecord,
-): { readonly doc: ProgressDoc; readonly change: UpsertChange } {
-  const index = doc.sessions.findIndex((s) => s.i === record.i);
-  if (index < 0)
-    return { doc: { ...doc, sessions: [...doc.sessions, record] }, change: 'inserted' };
-  const current = doc.sessions[index]!;
-  const combined = combineSessions(current, record);
-  if (combined.kind === 'conflict') return { doc, change: 'conflict' };
-  if (combined.record === current || combined.kind === 'same') return { doc, change: 'unchanged' };
-  const sessions = doc.sessions.map((s, n) => (n === index ? combined.record : s));
-  return { doc: { ...doc, sessions }, change: 'extended' };
-}
-
 export type ParseResult =
   | { readonly kind: 'ok'; readonly doc: ProgressDoc }
   | { readonly kind: 'invalid'; readonly reason: string }
