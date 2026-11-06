@@ -5,7 +5,7 @@
 //   npm run build && npm run preview   (other terminal)
 //   node scripts/browser/interact.mjs <outDir> [url]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { launch, sleep } from './cdp.mjs';
+import { launch, openPlay, sleep } from './cdp.mjs';
 
 const [outDir = 'scripts/browser/out', url = 'http://localhost:4173/'] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
@@ -62,8 +62,9 @@ const tap = async (x, y) => {
   await touch('touchEnd', []);
   await sleep(80);
 };
-/** The app opens on the home screen: enter the explorer like a user would. */
+/** Hoy → Jugar libre → Explorar, like a user would (S6: Hoy replaces the old home). */
 const openExplorer = async () => {
+  await openPlay(b, url);
   await b.evaluate(
     `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
   );

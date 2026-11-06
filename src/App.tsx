@@ -1,28 +1,47 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CAPITALS_RULES } from './core/game/capitals.ts';
 import type { Direction } from './core/game/choice.ts';
 import { FLAGS_RULES } from './core/game/flags.ts';
 import { LOCATE_RULES } from './core/game/locate.ts';
 import { PLACE_RULES, placeableIds } from './core/game/place.ts';
-import { answersFromChoice, answersFromLocate, answersFromPlace } from './core/learning/answers.ts';
-import { localDay } from './core/learning/day.ts';
-import { deriveItems } from './core/learning/mastery.ts';
-import type { SessionContext, SessionMeta, SessionOrigin } from './core/learning/progress.ts';
-import { skillPool } from './core/learning/skills.ts';
 import type { SessionState } from './core/game/session.ts';
 import type { MapDataset } from './core/geo/types.ts';
+import {
+  answersFromChoice,
+  answersFromLocate,
+  answersFromPlace,
+  levelChanges,
+} from './core/learning/answers.ts';
+import { localDay } from './core/learning/day.ts';
+import { groupGameSet } from './core/learning/groups.ts';
+import { deriveItems, itemKey, levelOf, type Level } from './core/learning/mastery.ts';
+import type {
+  ProgressDoc,
+  SessionContext,
+  SessionMeta,
+  SessionOrigin,
+} from './core/learning/progress.ts';
+import { modeOfSkill, SKILLS, skillOfMode, skillPool, type Skill } from './core/learning/skills.ts';
+import { groupQuestions, recommend, type Recommendation } from './core/learning/today.ts';
 import { formatSeed, randomSeed } from './core/seed.ts';
 import { capitalsData, flagsData } from './data/choiceData.ts';
+import { EUROPE_GROUPS } from './data/didacticGroups.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { ChoiceGame, type ChoiceMode, type ChoiceResult } from './features/choice/ChoiceGame.tsx';
 import { ChoiceResults } from './features/choice/ChoiceResults.tsx';
 import { GameSetup } from './features/game/GameSetup.tsx';
 import { readLaunchParams, type GameMode, type LaunchNotice } from './features/game/launch.ts';
 import { Home } from './features/home/Home.tsx';
+import { initialScreenKind } from './features/learning/copy.ts';
+import { GroupIntro } from './features/learning/GroupIntro.tsx';
+import { LearningLine } from './features/learning/LearningLine.tsx';
+import { LearningSummary } from './features/learning/LearningSummary.tsx';
 import { atlasSummary } from './features/learning/levels.ts';
 import { sessionMeta } from './features/learning/recording.ts';
 import { SaveNotice } from './features/learning/SaveNotice.tsx';
+import { Today } from './features/learning/Today.tsx';
 import { useProgress } from './features/learning/useProgress.ts';
+import { Welcome } from './features/learning/Welcome.tsx';
 import { LocateGame } from './features/locate/LocateGame.tsx';
 import { LocateResults } from './features/locate/LocateResults.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
@@ -31,8 +50,11 @@ import { PlaceResults } from './features/place/PlaceResults.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
 
 export type Screen =
+  | { readonly name: 'welcome' }
+  | { readonly name: 'today' }
   | { readonly name: 'home' }
   | { readonly name: 'explorer' }
+  | { readonly name: 'intro'; readonly groupId: string; readonly origin: SessionOrigin }
   | {
       readonly name: 'setup';
       readonly mode: GameMode;
@@ -55,14 +77,30 @@ export type Screen =
       /** Explicit, ordered questions (guided sessions, reviews). */
       readonly questions?: readonly string[];
     }
-  | { readonly name: 'locate-results'; readonly setId: string; readonly session: SessionState }
-  | { readonly name: 'place-results'; readonly setId: string; readonly result: PlaceResult }
+  | {
+      readonly name: 'learning-summary';
+      readonly meta: SessionMeta;
+      readonly entities: readonly string[];
+    }
+  | {
+      readonly name: 'locate-results';
+      readonly setId: string;
+      readonly session: SessionState;
+      readonly meta: SessionMeta;
+    }
+  | {
+      readonly name: 'place-results';
+      readonly setId: string;
+      readonly result: PlaceResult;
+      readonly meta: SessionMeta;
+    }
   | {
       readonly name: 'choice-results';
       readonly mode: ChoiceMode;
       readonly setId: string;
       readonly direction: Direction;
       readonly result: ChoiceResult;
+      readonly meta: SessionMeta;
     };
 
 export function App() {
@@ -81,29 +119,54 @@ const RULES_VERSION: Record<GameMode, number> = {
   flags: FLAGS_RULES.version,
   capitals: CAPITALS_RULES.version,
 };
+const SKILL_DATA = { flags: flagsData, capitals: capitalsData };
 
 interface StartOptions {
   readonly origin: SessionOrigin;
   readonly context?: SessionContext;
   readonly questions?: readonly string[];
 }
-const gameSetById = (id: string) => GAME_SETS.find((s) => s.id === id) ?? DEFAULT_GAME_SET;
+
+const groupById = (id: string) => EUROPE_GROUPS.groups.find((g) => g.id === id);
+
+/** GameSets by id, didactic groups (`group:<id>`) included. */
+function gameSetById(id: string) {
+  if (id.startsWith('group:')) {
+    const group = groupById(id.slice('group:'.length));
+    if (group) return groupGameSet(group, DEFAULT_GAME_SET);
+  }
+  return GAME_SETS.find((s) => s.id === id) ?? DEFAULT_GAME_SET;
+}
+
 const DIRECTIONS: readonly Direction[] = ['mix', 'to-country', 'from-country'];
 
-/** Screen chosen at start-up: a shared game link opens its setup; anything else, home. */
-function initialScreen(): Screen {
+const today = () => {
+  const now = new Date();
+  return localDay(now.getTime(), now.getTimezoneOffset());
+};
+
+/** The progress without one session: the "before" of that session's learning summary. */
+const without = (doc: ProgressDoc, sessionId: string): ProgressDoc => ({
+  ...doc,
+  sessions: doc.sessions.filter((s) => s.i !== sessionId),
+});
+
+/** Screen at start-up: a shared game link opens its setup; no progress → welcome; else Hoy. */
+function initialScreen(sessions: number): Screen {
   const launch = readLaunchParams(location.search);
-  return launch.mode
-    ? {
-        name: 'setup',
-        mode: launch.mode,
-        setId: launch.setId,
-        seed: launch.seed,
-        direction: launch.direction,
-        notices: launch.notices,
-        origin: 'link',
-      }
-    : { name: 'home' };
+  const kind = initialScreenKind(launch.mode !== null, sessions);
+  if (kind === 'link' && launch.mode) {
+    return {
+      name: 'setup',
+      mode: launch.mode,
+      setId: launch.setId,
+      seed: launch.seed,
+      direction: launch.direction,
+      notices: launch.notices,
+      origin: 'link',
+    };
+  }
+  return { name: kind === 'welcome' ? 'welcome' : 'today' };
 }
 
 /** The dataset is a separate JS chunk (≈ 516 KB gzip) so the shell renders before it arrives. */
@@ -111,7 +174,9 @@ function Screens() {
   const { t } = useI18n();
   const [dataset, setDataset] = useState<MapDataset | null>(null);
   const [failed, setFailed] = useState(false);
-  const [screen, setScreen] = useState<Screen>(initialScreen);
+  const learning = useProgress();
+  const { record, progress } = learning;
+  const [screen, setScreen] = useState<Screen>(() => initialScreen(progress.sessions.length));
 
   useEffect(() => {
     let cancelled = false;
@@ -123,20 +188,34 @@ function Screens() {
     };
   }, []);
 
-  const learning = useProgress();
-  const { record, progress } = learning;
   const items = useMemo(() => deriveItems(progress), [progress]);
-  const atlas = useMemo(() => {
-    if (!dataset) return undefined;
-    const pool = skillPool('location', DEFAULT_GAME_SET, dataset, {
-      flags: flagsData,
-      capitals: capitalsData,
-    });
-    const now = new Date();
-    return atlasSummary(items, pool, 'location', localDay(now.getTime(), now.getTimezoneOffset()));
-  }, [items, dataset]);
+  const pools = useMemo(() => {
+    if (!dataset) return null;
+    const out = {} as Record<Skill, readonly string[]>;
+    for (const skill of SKILLS)
+      out[skill] = skillPool(skill, DEFAULT_GAME_SET, dataset, SKILL_DATA);
+    return out;
+  }, [dataset]);
+  const atlas = useMemo(
+    () => (pools ? atlasSummary(items, pools.location, 'location', today()) : undefined),
+    [items, pools],
+  );
+  const recommendation = useMemo<Recommendation | null>(
+    () =>
+      pools
+        ? recommend({ doc: progress, items, day: today(), pools, groups: EUROPE_GROUPS })
+        : null,
+    [progress, items, pools],
+  );
+
   const gameCounter = useRef(0);
-  const home = useCallback(() => setScreen({ name: 'home' }), []);
+  // Hoy replaces the old home; without any progress yet, the welcome screen.
+  const noProgress = progress.sessions.length === 0;
+  const goToday = useCallback(
+    () => setScreen(noProgress ? { name: 'welcome' } : { name: 'today' }),
+    [noProgress],
+  );
+  const goPlay = useCallback(() => setScreen({ name: 'home' }), []);
   // Called from event handlers only: each call is a new game session with a new random id.
   const startGame = useCallback(
     (mode: GameMode, setId: string, seed: number, direction: Direction, options: StartOptions) => {
@@ -167,20 +246,32 @@ function Screens() {
     },
     [],
   );
-  const finishLocate = useCallback(
-    (setId: string) => (session: SessionState) =>
-      setScreen({ name: 'locate-results', setId, session }),
-    [],
-  );
-  const finishPlace = useCallback(
-    (setId: string) => (result: PlaceResult) => setScreen({ name: 'place-results', setId, result }),
-    [],
-  );
-  const finishChoice = useCallback(
-    (mode: ChoiceMode, setId: string, direction: Direction) => (result: ChoiceResult) =>
-      setScreen({ name: 'choice-results', mode, setId, direction, result }),
-    [],
-  );
+  const play = (rec: Recommendation, origin: SessionOrigin) => {
+    const set = DEFAULT_GAME_SET.id;
+    if (rec.kind === 'group') setScreen({ name: 'intro', groupId: rec.group.id, origin });
+    else if (rec.kind === 'review') {
+      startGame(modeOfSkill(rec.skill), set, newSeed(), 'mix', {
+        origin,
+        context: 'review',
+        questions: rec.questions,
+      });
+    } else if (rec.kind === 'try-skill') {
+      startGame(modeOfSkill(rec.skill), set, newSeed(), 'mix', { origin });
+    } else startGame(rec.mode, set, newSeed(), 'mix', { origin });
+  };
+  const startGroup = (groupId: string, origin: SessionOrigin) => {
+    const group = groupById(groupId);
+    if (!group) return goToday();
+    const seed = newSeed();
+    startGame('locate', `group:${group.id}`, seed, 'mix', {
+      origin,
+      context: 'guided',
+      questions: groupQuestions(group, seed),
+    });
+  };
+  /** Guided sessions and reviews end in the learning summary; free games in their results. */
+  const finish = (meta: SessionMeta, entities: readonly string[], free: () => void) =>
+    meta.x === 'free' ? free() : setScreen({ name: 'learning-summary', meta, entities });
   const setup = (mode: GameMode) =>
     setScreen({
       name: 'setup',
@@ -192,10 +283,27 @@ function Screens() {
       origin: 'play',
     });
 
+  const notice = <SaveNotice flags={learning} />;
+  /** Learning line + save notices under the results of a free game. */
+  const resultsExtra = (meta: SessionMeta, entities: readonly string[]): ReactNode => (
+    <>
+      <LearningLine
+        changes={levelChanges(
+          deriveItems(without(progress, meta.i)),
+          items,
+          entities,
+          skillOfMode(meta.m),
+        )}
+      />
+      {notice}
+    </>
+  );
+
   if (screen.name === 'home') {
     return (
       <Home
-        notice={<SaveNotice flags={learning} />}
+        notice={notice}
+        onToday={goToday}
         onExplore={() => setScreen({ name: 'explorer' })}
         onLocate={() => setup('locate')}
         onPlace={() => setup('place')}
@@ -204,15 +312,73 @@ function Screens() {
       />
     );
   }
-  if (!dataset) {
+  if (!dataset || !pools || !recommendation) {
     return (
       <main className="app-status" aria-busy={!failed}>
         {failed ? t.app.loadFailed : t.app.loading}
       </main>
     );
   }
+  if (screen.name === 'welcome') {
+    return (
+      <Welcome
+        onStart={() => startGroup(EUROPE_GROUPS.groups[0]!.id, 'welcome')}
+        onExpert={() =>
+          startGame('locate', DEFAULT_GAME_SET.id, newSeed(), 'mix', { origin: 'welcome' })
+        }
+      />
+    );
+  }
+  if (screen.name === 'intro') {
+    const group = groupById(screen.groupId);
+    if (!group) return null;
+    return (
+      <GroupIntro
+        key={group.id}
+        dataset={dataset}
+        group={group}
+        onDone={() => startGroup(group.id, screen.origin)}
+      />
+    );
+  }
+  if (screen.name === 'today') {
+    return (
+      <Today
+        recommendation={recommendation}
+        notice={notice}
+        onPlay={() => play(recommendation, 'today')}
+        onAtlas={() => setScreen({ name: 'explorer' })}
+        onFreePlay={goPlay}
+      />
+    );
+  }
   if (screen.name === 'explorer')
-    return <MapExplorer dataset={dataset} atlas={atlas} onBack={home} />;
+    return <MapExplorer dataset={dataset} atlas={atlas} onBack={goToday} />;
+  if (screen.name === 'learning-summary') {
+    const { meta, entities } = screen;
+    const skill = skillOfMode(meta.m);
+    const session = progress.sessions.find((s) => s.i === meta.i);
+    const levels = new Map<string, Level>(
+      entities.map((e) => [e, levelOf(items.get(itemKey(e, skill)), skill)]),
+    );
+    const next = recommendation;
+    return (
+      <LearningSummary
+        dataset={dataset}
+        answers={session?.a ?? []}
+        changes={levelChanges(deriveItems(without(progress, meta.i)), items, entities, skill)}
+        levels={levels}
+        firstSession={progress.sessions.length === 1}
+        nextLabel={
+          next.kind === 'group'
+            ? t.learning.summary.next(t.learning.groups[next.group.id] ?? next.group.id)
+            : t.learning.summary.continue
+        }
+        onNext={() => play(next, meta.o === 'welcome' ? 'welcome' : 'today')}
+        onToday={goToday}
+      />
+    );
+  }
   if (screen.name === 'setup') {
     const { mode, direction } = screen;
     const isChoice = mode === 'flags' || mode === 'capitals';
@@ -235,7 +401,7 @@ function Screens() {
         onStart={(setId, seed) =>
           startGame(mode, setId, seed ?? newSeed(), direction, { origin: screen.origin })
         }
-        onBack={home}
+        onBack={screen.origin === 'link' ? goToday : goPlay}
       >
         {isChoice && (
           <label className="game-setup__field">
@@ -275,7 +441,7 @@ function Screens() {
           context: meta.x,
           questions,
         }),
-      onAbandon: home,
+      onAbandon: goToday,
     };
     if (mode === 'flags' || mode === 'capitals') {
       return (
@@ -283,7 +449,11 @@ function Screens() {
           {...common}
           mode={mode}
           direction={direction}
-          onFinish={finishChoice(mode, setId, direction)}
+          onFinish={(result) =>
+            finish(meta, result.session.questions, () =>
+              setScreen({ name: 'choice-results', mode, setId, direction, result, meta }),
+            )
+          }
           onAnswer={(r) => record(meta, answersFromChoice(r.questions, r.session))}
         />
       );
@@ -291,19 +461,27 @@ function Screens() {
     return mode === 'locate' ? (
       <LocateGame
         {...common}
-        onFinish={finishLocate(setId)}
+        onFinish={(session) =>
+          finish(meta, session.questions, () =>
+            setScreen({ name: 'locate-results', setId, session, meta }),
+          )
+        }
         onAnswer={(session) => record(meta, answersFromLocate(session))}
       />
     ) : (
       <PlaceGame
         {...common}
-        onFinish={finishPlace(setId)}
+        onFinish={(result) =>
+          finish(meta, result.session.questions, () =>
+            setScreen({ name: 'place-results', setId, result, meta }),
+          )
+        }
         onAnswer={(r) => record(meta, answersFromPlace(r.session))}
       />
     );
   }
   if (screen.name === 'choice-results') {
-    const { mode, setId, direction, result } = screen;
+    const { mode, setId, direction, result, meta } = screen;
     return (
       <ChoiceResults
         mode={mode}
@@ -311,9 +489,10 @@ function Screens() {
         set={gameSetById(setId)}
         direction={direction}
         result={result}
+        extra={resultsExtra(meta, result.session.questions)}
         onPlayAgain={() => startGame(mode, setId, newSeed(), direction, { origin: 'play' })}
         onReplay={() => startGame(mode, setId, result.session.seed, direction, { origin: 'play' })}
-        onHome={home}
+        onHome={goToday}
       />
     );
   }
@@ -323,11 +502,12 @@ function Screens() {
         dataset={dataset}
         set={gameSetById(screen.setId)}
         result={screen.result}
+        extra={resultsExtra(screen.meta, screen.result.session.questions)}
         onPlayAgain={() => startGame('place', screen.setId, newSeed(), 'mix', { origin: 'play' })}
         onReplay={() =>
           startGame('place', screen.setId, screen.result.session.seed, 'mix', { origin: 'play' })
         }
-        onHome={home}
+        onHome={goToday}
       />
     );
   }
@@ -336,11 +516,12 @@ function Screens() {
       dataset={dataset}
       set={gameSetById(screen.setId)}
       session={screen.session}
+      extra={resultsExtra(screen.meta, screen.session.questions)}
       onPlayAgain={() => startGame('locate', screen.setId, newSeed(), 'mix', { origin: 'play' })}
       onReplay={() =>
         startGame('locate', screen.setId, screen.session.seed, 'mix', { origin: 'play' })
       }
-      onHome={home}
+      onHome={goToday}
     />
   );
 }

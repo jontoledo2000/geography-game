@@ -12,6 +12,8 @@ export interface ResultsSummaryProps {
   readonly onHome: () => void;
   /** The mode's own list of mistakes; null when there are none. */
   readonly mistakes: ReactNode | null;
+  /** Extra content under the statistics (S6: learning line, save notices). */
+  readonly extra?: ReactNode;
 }
 
 /** Results panel shared by the game modes: score, statistics, mistakes and actions. */
@@ -22,6 +24,7 @@ export function ResultsSummary({
   onReplay,
   onHome,
   mistakes,
+  extra,
 }: ResultsSummaryProps) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -44,6 +47,7 @@ export function ResultsSummary({
         <li>{t.results.correct(summary.correct, summary.total)}</li>
         <li>{t.results.firstTry(summary.firstTry, summary.total)}</li>
       </ul>
+      {extra}
 
       <h2 className="results__subtitle">{t.results.mistakesTitle}</h2>
       {mistakes ?? <p>{t.results.noMistakes}</p>}

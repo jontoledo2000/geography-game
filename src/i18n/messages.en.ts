@@ -163,6 +163,59 @@ export const en: Messages = {
     atSea: 'at sea',
   },
   learning: {
+    nouns: {
+      location: 'countries',
+      shape: 'shapes',
+      flag: 'flags',
+      capital: 'capitals',
+    },
+    welcome: {
+      title: 'Geography',
+      tagline: 'Learn the countries of Europe by playing.',
+      start: 'Start',
+      expert: 'I know geography: test me',
+    },
+    today: {
+      title: 'Today',
+      reviewTitle: 'Check what you have seen',
+      reviewDetail: (n: number, noun: string) => `${n} ${noun}, including the tricky ones · 1 min`,
+      groupTitle: (group: string) => `Meet: ${group}`,
+      groupDetail: (n: number) => `${n} countries · about 2 min`,
+      tryTitle: {
+        location: 'Where is each country of Europe?',
+        shape: 'Can you place the shapes of Europe?',
+        flag: 'How many European flags do you know?',
+        capital: 'How many European capitals do you know?',
+      },
+      tryDetail: '10 questions · not played yet',
+      quickTitle: (mode: string) => `Quick game: ${mode}`,
+      quickDetail: '10 questions',
+      play: 'Play',
+      atlas: 'My atlas',
+      free: 'Free play',
+      data: 'Backup',
+    },
+    intro: {
+      progress: (n: number, total: number) => `${n} of ${total}`,
+      hint: 'Tap the highlighted country or press Next.',
+      next: 'Next',
+      skip: 'Skip',
+    },
+    summary: {
+      title: 'What you learned',
+      started: 'Your atlas has begun. Tomorrow we will check what you remember.',
+      change: (name: string, level: string) => `${name}: ${level}`,
+      noChanges: 'No level changed this time.',
+      tomorrow: (names: string) => `Back tomorrow: ${names}`,
+      confused: (name: string, other: string) => `${name}: you mixed it up with ${other}`,
+      next: (group: string) => `Next: ${group}`,
+      continue: 'Continue',
+      today: 'Go to Today',
+    },
+    line: (up: number, down: number) =>
+      up === 0 && down === 0
+        ? 'Learning: no level changes'
+        : `Learning: ${up} up${down > 0 ? ` · ${down} down` : ''}`,
     levels: {
       new: 'New',
       learning: 'Learning',

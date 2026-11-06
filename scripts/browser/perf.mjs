@@ -7,7 +7,7 @@
 //
 // place: instead of wheel zoom, a mouse drags the piece for 5 s (continuous circles), then holds
 // it near the right edge for 3 s (edge auto-pan moves the camera every frame).
-import { launch, sleep } from './cdp.mjs';
+import { launch, sleep, openPlay } from './cdp.mjs';
 
 const URL_ = process.argv[2] ?? 'http://localhost:4173/';
 /** Screen to measure: the explorer, a Locate game, or a Place game (piece drag and auto-pan). */
@@ -152,8 +152,10 @@ const GAME_URL = {
 
 async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_MS) {
   await b.send('Emulation.setDeviceMetricsOverride', viewport);
-  await b.send('Page.navigate', { url: GAME_URL[SCREEN] ?? URL_ });
-  await sleep(1200);
+  if (SCREEN in GAME_URL) {
+    await b.send('Page.navigate', { url: GAME_URL[SCREEN] });
+    await sleep(1200);
+  } else await openPlay(b, URL_);
   // The app opens on home (or on a game's setup for a game link): enter the screen to measure.
   await b.evaluate(
     SCREEN in GAME_URL

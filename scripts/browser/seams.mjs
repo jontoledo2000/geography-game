@@ -7,7 +7,7 @@
 //   npm run build && npm run preview   (other terminal)
 //   node scripts/browser/seams.mjs [url]
 import { readFileSync } from 'node:fs';
-import { launch, sleep } from './cdp.mjs';
+import { launch, sleep, openPlay } from './cdp.mjs';
 
 const [base = 'http://localhost:4173/'] = process.argv.slice(2);
 const d = JSON.parse(readFileSync(new URL('../../src/data/europe.json', import.meta.url), 'utf8'));
@@ -71,8 +71,7 @@ check('at least 200 shared-border samples', totalSamples >= 200, `${totalSamples
 
 const js = (expr) => b.evaluate(expr);
 async function openExplorer() {
-  await b.send('Page.navigate', { url: base });
-  await sleep(1200);
+  await openPlay(b, base);
   await js(
     `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
   );

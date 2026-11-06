@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { LOCATE_RULES } from '../../core/game/locate.ts';
 import { summarize, type QuestionResult, type SessionState } from '../../core/game/session.ts';
@@ -18,6 +18,8 @@ export interface LocateResultsProps {
   readonly onPlayAgain: () => void;
   readonly onReplay: () => void;
   readonly onHome: () => void;
+  /** Extra content under the statistics (learning line, save notices). */
+  readonly extra?: ReactNode;
 }
 
 export function LocateResults({
@@ -27,6 +29,7 @@ export function LocateResults({
   onPlayAgain,
   onReplay,
   onHome,
+  extra,
 }: LocateResultsProps) {
   const { t, countryName } = useI18n();
   const summary = useMemo(() => summarize(session, LOCATE_RULES), [session]);
@@ -61,6 +64,7 @@ export function LocateResults({
         onPlayAgain={onPlayAgain}
         onReplay={onReplay}
         onHome={onHome}
+        extra={extra}
         mistakes={
           summary.mistakes.length === 0 ? null : (
             <ul className="results__mistakes">

@@ -72,3 +72,22 @@ export async function launch({ port = 9333, headless = true } = {}) {
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * S6: a fresh profile opens on the welcome screen and Hoy replaces the old home. To reach the
+ * mode list (and the explorer) like before, store a minimal progress document, reload and go
+ * Hoy → "Jugar libre". The stored answer is about a non-country entity, so no map tint changes.
+ */
+export async function openPlay(b, base) {
+  await b.send('Page.navigate', { url: base });
+  await sleep(800);
+  await b.evaluate(`localStorage.setItem('geo-app:progress', JSON.stringify({ schema: 1, sessions: [
+    { i: 'browsercheck01', t: Date.now(), z: new Date().getTimezoneOffset(), m: 'locate',
+      g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['test:browsercheck', 0, 0]] }] }))`);
+  await b.send('Page.reload');
+  // Hoy appears once the map dataset has loaded: wait for its button (up to 15 s).
+  const find = `[...document.querySelectorAll('button')].find((el) => el.innerText.trim() === 'Jugar libre')`;
+  for (let i = 0; i < 75 && !(await b.evaluate(`!!${find}`)); i++) await sleep(200);
+  await b.evaluate(`${find}.click()`);
+  await sleep(500);
+}

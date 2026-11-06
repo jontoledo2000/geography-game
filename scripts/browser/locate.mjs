@@ -239,7 +239,7 @@ check(
 );
 await clickButton('Sí');
 await sleep(500);
-check('abandon returns home', (await js(`!!document.querySelector('.home')`)) === true);
+check('abandon returns to Hoy', (await js(`!!document.querySelector('.learning')`)) === true);
 
 // The same with fixed seeds, including microstates as first question (zoomed-in camera).
 for (const [seed, expected] of [
@@ -255,10 +255,10 @@ for (const [seed, expected] of [
   await clickButton('Abandonar');
   await sleep(300);
   check(
-    `seed ${seed} (${expected}): without progress, abandon goes home without asking`,
+    `seed ${seed} (${expected}): without progress, abandon leaves without asking`,
     id === expected &&
       (await text('.game__confirm')) === null &&
-      (await js(`!!document.querySelector('.home')`)) === true,
+      (await js(`!!document.querySelector('.learning')`)) === true,
   );
   // With progress: the confirmation appears.
   await startGame(`${base}?mode=locate&set=europe-extended&seed=${seed}`);

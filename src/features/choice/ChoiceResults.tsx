@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Direction } from '../../core/game/choice.ts';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { summarize } from '../../core/game/session.ts';
@@ -23,6 +23,8 @@ export interface ChoiceResultsProps {
   readonly onPlayAgain: () => void;
   readonly onReplay: () => void;
   readonly onHome: () => void;
+  /** Extra content under the statistics (learning line, save notices). */
+  readonly extra?: ReactNode;
 }
 
 /** Results of Flags and Capitals: each mistake, once tapped, is located on the map. */
@@ -35,6 +37,7 @@ export function ChoiceResults({
   onPlayAgain,
   onReplay,
   onHome,
+  extra,
 }: ChoiceResultsProps) {
   const { t, locale, countryName } = useI18n();
   const summary = useMemo(() => summarize(result.session, CHOICE_RULES[mode]), [result, mode]);
@@ -67,6 +70,7 @@ export function ChoiceResults({
         onPlayAgain={onPlayAgain}
         onReplay={onReplay}
         onHome={onHome}
+        extra={extra}
         mistakes={
           mistakes.length === 0 ? null : (
             <ul className="results__mistakes">

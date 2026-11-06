@@ -654,8 +654,8 @@ await startGame();
   await touch('touchEnd', [[p[0] + 24, p[1]]]);
   check(
     '13. leaving mid-drag stops the drag loop',
-    (await js(`!!document.querySelector('.home')`)) && rafPerHalfSecond === 0,
-    `rAF calls in 0.5 s on Home: ${rafPerHalfSecond}`,
+    (await js(`!!document.querySelector('.learning')`)) && rafPerHalfSecond === 0,
+    `rAF calls in 0.5 s on Hoy: ${rafPerHalfSecond}`,
   );
   await startGame();
 }

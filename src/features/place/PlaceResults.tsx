@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { PLACE_RULES } from '../../core/game/place.ts';
 import { summarize } from '../../core/game/session.ts';
@@ -26,6 +26,8 @@ export interface PlaceResultsProps {
   readonly onPlayAgain: () => void;
   readonly onReplay: () => void;
   readonly onHome: () => void;
+  /** Extra content under the statistics (learning line, save notices). */
+  readonly extra?: ReactNode;
 }
 
 export function PlaceResults({
@@ -35,6 +37,7 @@ export function PlaceResults({
   onPlayAgain,
   onReplay,
   onHome,
+  extra,
 }: PlaceResultsProps) {
   const { t, countryName } = useI18n();
   const summary = useMemo(() => summarize(result.session, PLACE_RULES), [result]);
@@ -93,6 +96,7 @@ export function PlaceResults({
         onPlayAgain={onPlayAgain}
         onReplay={onReplay}
         onHome={onHome}
+        extra={extra}
         mistakes={
           mistakes.length === 0 ? null : (
             <ul className="results__mistakes">

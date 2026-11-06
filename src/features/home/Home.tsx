@@ -4,6 +4,7 @@ import './Home.css';
 
 export function Home({
   notice,
+  onToday,
   onExplore,
   onLocate,
   onPlace,
@@ -11,6 +12,8 @@ export function Home({
   onCapitals,
 }: {
   notice?: ReactNode;
+  /** Back to Hoy (S6). */
+  onToday?: () => void;
   onExplore: () => void;
   onLocate: () => void;
   onPlace: () => void;
@@ -25,6 +28,11 @@ export function Home({
         <p className="home__subtitle">{t.home.subtitle}</p>
       </header>
       {notice}
+      {onToday && (
+        <button type="button" className="button home__today" onClick={onToday}>
+          {t.learning.today.title}
+        </button>
+      )}
       <nav className="home__modes">
         <button type="button" className="home__mode home__mode--primary" onClick={onLocate}>
           <span className="home__mode-name">{t.home.locate}</span>

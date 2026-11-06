@@ -7,7 +7,7 @@
 //   npm run build && npm run preview   (other terminal)
 //   node scripts/browser/choice.mjs [outDir] [url]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { launch, sleep } from './cdp.mjs';
+import { launch, sleep, openPlay } from './cdp.mjs';
 
 const [outDir = 'scripts/browser/out', base = 'http://localhost:4173/'] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
@@ -125,8 +125,7 @@ for (const [device, metrics] of [
   await b.send('Emulation.setDeviceMetricsOverride', metrics);
 
   // 1. Home and setup.
-  await b.send('Page.navigate', { url: base });
-  await sleep(1000);
+  await openPlay(b, base);
   const modes = await js(
     `[...document.querySelectorAll('.home__mode-name')].map((e) => e.innerText)`,
   );
