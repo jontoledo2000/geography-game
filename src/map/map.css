@@ -69,6 +69,38 @@
   stroke-width: 1.5px;
 }
 
+/* Tints under the highlights (Atlas mastery levels): one hue, three intensities. */
+.map__fill {
+  fill-rule: evenodd;
+  stroke: var(--map-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.map__fill--tint-1,
+.map__marker--tint-1 {
+  fill: var(--map-tint-1);
+}
+
+.map__fill--tint-2,
+.map__marker--tint-2 {
+  fill: var(--map-tint-2);
+}
+
+.map__fill--tint-3,
+.map__marker--tint-3 {
+  fill: var(--map-tint-3);
+}
+
+/* "Para repasar": dashed outline, so the marker does not rely on colour alone. */
+.map__dashed {
+  fill: none;
+  stroke: var(--map-border-strong);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
 /* Highlight copies drawn over the countries (one per highlighted id). */
 .map__hl {
   fill-rule: evenodd;

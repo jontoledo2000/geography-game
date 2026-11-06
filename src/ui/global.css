@@ -15,6 +15,9 @@
   --map-selected: #f2a541;
   --map-selected-border: #8a4b00;
   --map-label-halo: #ffffff;
+  --map-tint-1: #d4e4f4;
+  --map-tint-2: #8fb7e0;
+  --map-tint-3: #3f7fc0;
   --map-correct: #7cc47f;
   --map-correct-border: #1f6b2a;
   --map-wrong: #e8796f;
@@ -49,6 +52,9 @@
     --map-selected: #e39a35;
     --map-selected-border: #ffd08a;
     --map-label-halo: #12151a;
+    --map-tint-1: #2c4258;
+    --map-tint-2: #3d6c9c;
+    --map-tint-3: #78aee6;
     --map-correct: #3f8f4a;
     --map-correct-border: #a6e3ad;
     --map-wrong: #b5483f;

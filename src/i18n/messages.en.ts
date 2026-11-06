@@ -163,6 +163,20 @@ export const en: Messages = {
     atSea: 'at sea',
   },
   learning: {
+    levels: {
+      new: 'New',
+      learning: 'Learning',
+      known: 'Known',
+      mastered: 'Mastered',
+    },
+    atlas: {
+      title: 'My atlas',
+      legend: (mastered: number, known: number, learning: number, fresh: number, total: number) =>
+        `Location (${total} countries): ${mastered} mastered · ${known} known · ${learning} learning · ${fresh} new`,
+      reviewNote: 'Dashed outline: to review.',
+      countryLevel: (level: string) => `Location: ${level}`,
+      toReview: 'To review',
+    },
     save: {
       notSaving: 'Progress is not being saved in this browser.',
       preserved: 'Your saved progress could not be read: it was set aside, not deleted.',

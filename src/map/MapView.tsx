@@ -53,6 +53,9 @@ import './map.css';
 /** How a country is emphasised. The map has no idea why (explorer selection, game feedback…). */
 export type HighlightKind = 'selected' | 'correct' | 'wrong' | 'discarded' | 'revealed' | 'placed';
 
+/** A country tint drawn under the highlights (e.g. mastery level in the Atlas). */
+export type FillKind = 'tint-1' | 'tint-2' | 'tint-3';
+
 /** Drawing order: later kinds are drawn on top. */
 const HIGHLIGHT_ORDER: readonly HighlightKind[] = [
   'placed',
@@ -68,6 +71,10 @@ export interface MapViewProps {
   /** Countries of the active GameSet; the rest are drawn as context. */
   readonly activeIds: ReadonlySet<string>;
   readonly highlights: ReadonlyMap<string, HighlightKind>;
+  /** Optional tints, drawn under the highlights. The map has no idea what they mean. */
+  readonly fills?: ReadonlyMap<string, FillKind>;
+  /** Optional dashed outline (a marker that must not rely on colour alone). */
+  readonly dashed?: ReadonlySet<string>;
   /** Show the name of the 'selected' country on the map. */
   readonly showLabel: boolean;
   /** When small countries get a marker (see core/geo/hitTest.ts). Keep the value stable. */
@@ -167,6 +174,8 @@ export function MapView({
   dataset,
   activeIds,
   highlights,
+  fills,
+  dashed,
   showLabel,
   markers,
   focusRequest,
@@ -679,6 +688,22 @@ export function MapView({
               }
             />
           ))}
+          {fills &&
+            [...fills].map(([id, kind]) =>
+              pathById.has(id) ? (
+                <path
+                  key={`f-${id}`}
+                  d={pathById.get(id)}
+                  className={`map__fill map__fill--${kind}`}
+                />
+              ) : null,
+            )}
+          {dashed &&
+            [...dashed].map((id) =>
+              pathById.has(id) ? (
+                <path key={`d-${id}`} d={pathById.get(id)} className="map__dashed" />
+              ) : null,
+            )}
           {highlighted.map(([id, kind]) => (
             <path key={id} d={pathById.get(id)} className={`map__hl map__hl--${kind}`} />
           ))}
@@ -695,7 +720,9 @@ export function MapView({
                   className={
                     highlights.has(id)
                       ? `map__marker map__marker--${highlights.get(id)}`
-                      : 'map__marker'
+                      : fills?.has(id)
+                        ? `map__marker map__marker--${fills.get(id)}`
+                        : 'map__marker'
                   }
                 />
               </g>

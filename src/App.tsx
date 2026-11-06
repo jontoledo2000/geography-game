@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CAPITALS_RULES } from './core/game/capitals.ts';
 import type { Direction } from './core/game/choice.ts';
 import { FLAGS_RULES } from './core/game/flags.ts';
 import { LOCATE_RULES } from './core/game/locate.ts';
 import { PLACE_RULES, placeableIds } from './core/game/place.ts';
 import { answersFromChoice, answersFromLocate, answersFromPlace } from './core/learning/answers.ts';
+import { localDay } from './core/learning/day.ts';
+import { deriveItems } from './core/learning/mastery.ts';
 import type { SessionContext, SessionMeta, SessionOrigin } from './core/learning/progress.ts';
+import { skillPool } from './core/learning/skills.ts';
 import type { SessionState } from './core/game/session.ts';
 import type { MapDataset } from './core/geo/types.ts';
 import { formatSeed, randomSeed } from './core/seed.ts';
+import { capitalsData, flagsData } from './data/choiceData.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { ChoiceGame, type ChoiceMode, type ChoiceResult } from './features/choice/ChoiceGame.tsx';
 import { ChoiceResults } from './features/choice/ChoiceResults.tsx';
 import { GameSetup } from './features/game/GameSetup.tsx';
 import { readLaunchParams, type GameMode, type LaunchNotice } from './features/game/launch.ts';
 import { Home } from './features/home/Home.tsx';
+import { atlasSummary } from './features/learning/levels.ts';
 import { sessionMeta } from './features/learning/recording.ts';
 import { SaveNotice } from './features/learning/SaveNotice.tsx';
 import { useProgress } from './features/learning/useProgress.ts';
@@ -119,7 +124,17 @@ function Screens() {
   }, []);
 
   const learning = useProgress();
-  const { record } = learning;
+  const { record, progress } = learning;
+  const items = useMemo(() => deriveItems(progress), [progress]);
+  const atlas = useMemo(() => {
+    if (!dataset) return undefined;
+    const pool = skillPool('location', DEFAULT_GAME_SET, dataset, {
+      flags: flagsData,
+      capitals: capitalsData,
+    });
+    const now = new Date();
+    return atlasSummary(items, pool, 'location', localDay(now.getTime(), now.getTimezoneOffset()));
+  }, [items, dataset]);
   const gameCounter = useRef(0);
   const home = useCallback(() => setScreen({ name: 'home' }), []);
   // Called from event handlers only: each call is a new game session with a new random id.
@@ -196,7 +211,8 @@ function Screens() {
       </main>
     );
   }
-  if (screen.name === 'explorer') return <MapExplorer dataset={dataset} onBack={home} />;
+  if (screen.name === 'explorer')
+    return <MapExplorer dataset={dataset} atlas={atlas} onBack={home} />;
   if (screen.name === 'setup') {
     const { mode, direction } = screen;
     const isChoice = mode === 'flags' || mode === 'capitals';

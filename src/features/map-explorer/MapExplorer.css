@@ -108,3 +108,13 @@
   font: inherit;
   cursor: pointer;
 }
+
+.explorer__atlas-title {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.explorer__atlas p,
+.explorer__level {
+  margin: 4px 0;
+}

@@ -167,6 +167,20 @@ export const es = {
     atSea: 'en el mar',
   },
   learning: {
+    levels: {
+      new: 'Nuevo',
+      learning: 'Aprendiendo',
+      known: 'Sabido',
+      mastered: 'Dominado',
+    },
+    atlas: {
+      title: 'Mi atlas',
+      legend: (mastered: number, known: number, learning: number, fresh: number, total: number) =>
+        `Ubicación (${total} países): ${mastered} dominados · ${known} sabidos · ${learning} aprendiendo · ${fresh} nuevos`,
+      reviewNote: 'Contorno discontinuo: para repasar.',
+      countryLevel: (level: string) => `Ubicación: ${level}`,
+      toReview: 'Para repasar',
+    },
     save: {
       notSaving: 'El progreso no se está guardando en este navegador.',
       preserved: 'Tu progreso guardado no se podía leer: lo hemos apartado sin borrarlo.',
