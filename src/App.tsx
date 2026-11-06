@@ -33,6 +33,7 @@ import { GameSetup } from './features/game/GameSetup.tsx';
 import { readLaunchParams, type GameMode, type LaunchNotice } from './features/game/launch.ts';
 import { Home } from './features/home/Home.tsx';
 import { initialScreenKind } from './features/learning/copy.ts';
+import { DataScreen } from './features/learning/DataScreen.tsx';
 import { GroupIntro } from './features/learning/GroupIntro.tsx';
 import { LearningLine } from './features/learning/LearningLine.tsx';
 import { LearningSummary } from './features/learning/LearningSummary.tsx';
@@ -54,6 +55,7 @@ export type Screen =
   | { readonly name: 'today' }
   | { readonly name: 'home' }
   | { readonly name: 'explorer' }
+  | { readonly name: 'data' }
   | { readonly name: 'intro'; readonly groupId: string; readonly origin: SessionOrigin }
   | {
       readonly name: 'setup';
@@ -349,6 +351,17 @@ function Screens() {
         onPlay={() => play(recommendation, 'today')}
         onAtlas={() => setScreen({ name: 'explorer' })}
         onFreePlay={goPlay}
+        onData={() => setScreen({ name: 'data' })}
+      />
+    );
+  }
+  if (screen.name === 'data') {
+    return (
+      <DataScreen
+        progress={progress}
+        notice={notice}
+        onImport={learning.replace}
+        onBack={goToday}
       />
     );
   }

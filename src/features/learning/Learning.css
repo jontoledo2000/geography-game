@@ -101,3 +101,26 @@
   margin: 0;
   font-size: 1.5rem;
 }
+
+/* File input styled as a button (still keyboard-reachable through the visually hidden input). */
+.learning__file {
+  position: relative;
+  display: inline-flex;
+}
+
+.learning__file .button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.learning__file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.learning__file:focus-within .button {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

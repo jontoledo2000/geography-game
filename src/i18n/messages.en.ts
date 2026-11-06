@@ -230,6 +230,22 @@ export const en: Messages = {
       countryLevel: (level: string) => `Location: ${level}`,
       toReview: 'To review',
     },
+    data: {
+      title: 'Backup',
+      storage:
+        'Your progress is saved in this browser. Browsers may delete it; make a copy from time to time.',
+      export: 'Export progress',
+      import: 'Import progress',
+      importHint:
+        'A file exported before, from this or another browser. It is combined with what you have.',
+      imported: (added: number, extended: number, conflicts: number) =>
+        `Imported: ${added} new games, ${extended} completed${conflicts > 0 ? `, ${conflicts} in conflict (both versions kept)` : ''}.`,
+      nothingNew: 'That file adds nothing new.',
+      invalid: 'That file is not a valid progress backup. Nothing was changed.',
+      newer: 'That file comes from a newer version of the app. Nothing was changed.',
+      tooLarge: 'That file is too large. Nothing was changed.',
+      back: 'Back to Today',
+    },
     save: {
       notSaving: 'Progress is not being saved in this browser.',
       preserved:

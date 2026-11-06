@@ -235,6 +235,22 @@ export const es = {
       countryLevel: (level: string) => `Ubicación: ${level}`,
       toReview: 'Para repasar',
     },
+    data: {
+      title: 'Copia de seguridad',
+      storage:
+        'Tu progreso se guarda en este navegador. Los navegadores pueden borrarlo; haz una copia de vez en cuando.',
+      export: 'Exportar progreso',
+      import: 'Importar progreso',
+      importHint:
+        'Un archivo exportado antes, desde este u otro navegador. Se combina con lo que ya tienes.',
+      imported: (added: number, extended: number, conflicts: number) =>
+        `Importado: ${added} partidas nuevas, ${extended} completadas${conflicts > 0 ? `, ${conflicts} en conflicto (se conservan ambas versiones)` : ''}.`,
+      nothingNew: 'Ese archivo no añade nada nuevo.',
+      invalid: 'Ese archivo no es una copia válida del progreso. No se ha cambiado nada.',
+      newer: 'Ese archivo es de una versión más reciente de la app. No se ha cambiado nada.',
+      tooLarge: 'Ese archivo es demasiado grande. No se ha cambiado nada.',
+      back: 'Volver a Hoy',
+    },
     save: {
       notSaving: 'El progreso no se está guardando en este navegador.',
       preserved:
