@@ -163,6 +163,15 @@ export const en: Messages = {
     atSea: 'at sea',
   },
   learning: {
+    save: {
+      notSaving: 'Progress is not being saved in this browser.',
+      preserved: 'Your saved progress could not be read: it was set aside, not deleted.',
+      newer: 'This progress comes from a newer version of the app: it will not be changed.',
+      tooLarge: 'Progress is too large to be saved in this browser.',
+      nearLimit: 'Progress is using almost all of the browser storage. Make a copy.',
+      otherTab: 'The app is open in another tab: progress is being combined.',
+      clock: 'The device date looks wrong: answers are not being saved.',
+    },
     groups: {
       anchors: 'Anchors',
       atlantic: 'Atlantic',

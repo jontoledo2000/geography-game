@@ -167,6 +167,15 @@ export const es = {
     atSea: 'en el mar',
   },
   learning: {
+    save: {
+      notSaving: 'El progreso no se está guardando en este navegador.',
+      preserved: 'Tu progreso guardado no se podía leer: lo hemos apartado sin borrarlo.',
+      newer: 'Este progreso es de una versión más reciente de la app: no se modificará.',
+      tooLarge: 'El progreso es demasiado grande para guardarlo en este navegador.',
+      nearLimit: 'El progreso ocupa casi todo el espacio del navegador. Haz una copia.',
+      otherTab: 'La app está abierta en otra pestaña: el progreso se combina.',
+      clock: 'La fecha del dispositivo parece incorrecta: las respuestas no se guardan.',
+    },
     groups: {
       anchors: 'Anclas',
       atlantic: 'Atlántico',

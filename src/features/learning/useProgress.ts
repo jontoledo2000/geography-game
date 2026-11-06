@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  emptyProgress,
+  type AnswerTuple,
+  type ProgressDoc,
+  type SessionMeta,
+} from '../../core/learning/progress.ts';
+import {
+  openProgressStore,
+  PROGRESS_KEY,
+  type KeyValueStorage,
+  type LoadResult,
+  type SaveResult,
+} from '../../platform/progressStore.ts';
+import { recordAnswers } from './recording.ts';
+
+export type SaveStatus = LoadResult['kind'] | SaveResult['kind'] | 'too-large';
+
+export interface ProgressState {
+  readonly progress: ProgressDoc;
+  /** How the document was loaded (welcome screen when 'fresh' or empty). */
+  readonly loaded: LoadResult;
+  readonly status: SaveStatus;
+  readonly nearLimit: boolean;
+  /** Another tab wrote progress since this one opened. */
+  readonly otherTab: boolean;
+  /** An answer was refused because the device clock is outside 2017–2100. */
+  readonly clockWrong: boolean;
+  record(meta: SessionMeta, answers: readonly AnswerTuple[]): void;
+  /** Replaces the in-memory document (import); saving merges it with the stored one. */
+  replace(doc: ProgressDoc): void;
+}
+
+function browserStorage(): KeyValueStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** The progress document of this browser, saved after every change (spec §11.3). */
+export function useProgress(): ProgressState {
+  const store = useMemo(() => openProgressStore(browserStorage(), Date.now), []);
+  const [loaded] = useState(() => store.load());
+  const [progress, setProgress] = useState<ProgressDoc>(loaded.doc);
+  const [status, setStatus] = useState<SaveStatus>(loaded.kind);
+  const [nearLimit, setNearLimit] = useState(false);
+  const [otherTab, setOtherTab] = useState(false);
+  const [clockWrong, setClockWrong] = useState(false);
+  const progressRef = useRef(progress);
+  const savedRef = useRef(loaded.doc);
+
+  const save = useCallback(
+    (doc: ProgressDoc) => {
+      savedRef.current = doc;
+      const r = store.save(doc);
+      setStatus(r.kind === 'failed' && r.reason === 'too-large' ? 'too-large' : r.kind);
+      setNearLimit(r.kind === 'saved' && r.nearLimit);
+    },
+    [store],
+  );
+
+  useEffect(() => {
+    progressRef.current = progress;
+    if (progress !== savedRef.current) save(progress);
+  }, [progress, save]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== PROGRESS_KEY) return;
+      const change = store.external(e.newValue, progressRef.current);
+      if (!change) return;
+      setOtherTab(true);
+      if (change.changed) setProgress(change.doc);
+      else if (change.needsRepair) save(progressRef.current);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [store, save]);
+
+  const record = useCallback((meta: SessionMeta, answers: readonly AnswerTuple[]) => {
+    if (recordAnswers(emptyProgress(), meta, answers).change === 'rejected') setClockWrong(true);
+    setProgress((doc) => recordAnswers(doc, meta, answers).doc);
+  }, []);
+
+  const replace = useCallback((doc: ProgressDoc) => setProgress(doc), []);
+
+  return { progress, loaded, status, nearLimit, otherTab, clockWrong, record, replace };
+}

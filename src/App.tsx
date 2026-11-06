@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CAPITALS_RULES } from './core/game/capitals.ts';
 import type { Direction } from './core/game/choice.ts';
-import { placeableIds } from './core/game/place.ts';
+import { FLAGS_RULES } from './core/game/flags.ts';
+import { LOCATE_RULES } from './core/game/locate.ts';
+import { PLACE_RULES, placeableIds } from './core/game/place.ts';
+import { answersFromChoice, answersFromLocate, answersFromPlace } from './core/learning/answers.ts';
+import type { SessionContext, SessionMeta, SessionOrigin } from './core/learning/progress.ts';
 import type { SessionState } from './core/game/session.ts';
 import type { MapDataset } from './core/geo/types.ts';
-import { randomSeed } from './core/seed.ts';
+import { formatSeed, randomSeed } from './core/seed.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
 import { ChoiceGame, type ChoiceMode, type ChoiceResult } from './features/choice/ChoiceGame.tsx';
 import { ChoiceResults } from './features/choice/ChoiceResults.tsx';
 import { GameSetup } from './features/game/GameSetup.tsx';
 import { readLaunchParams, type GameMode, type LaunchNotice } from './features/game/launch.ts';
 import { Home } from './features/home/Home.tsx';
+import { sessionMeta } from './features/learning/recording.ts';
+import { SaveNotice } from './features/learning/SaveNotice.tsx';
+import { useProgress } from './features/learning/useProgress.ts';
 import { LocateGame } from './features/locate/LocateGame.tsx';
 import { LocateResults } from './features/locate/LocateResults.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
@@ -28,6 +36,7 @@ export type Screen =
       /** Flags and Capitals only. */
       readonly direction: Direction;
       readonly notices: readonly LaunchNotice[];
+      readonly origin: SessionOrigin;
     }
   | {
       readonly name: 'game';
@@ -36,6 +45,10 @@ export type Screen =
       readonly seed: number;
       readonly direction: Direction;
       readonly gameKey: number;
+      /** Progress-log metadata of this game, created when it starts. */
+      readonly meta: SessionMeta;
+      /** Explicit, ordered questions (guided sessions, reviews). */
+      readonly questions?: readonly string[];
     }
   | { readonly name: 'locate-results'; readonly setId: string; readonly session: SessionState }
   | { readonly name: 'place-results'; readonly setId: string; readonly result: PlaceResult }
@@ -55,7 +68,20 @@ export function App() {
   );
 }
 
-const newSeed = () => randomSeed(() => crypto.getRandomValues(new Uint32Array(1))[0]!);
+const randomUint32 = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+const newSeed = () => randomSeed(randomUint32);
+const RULES_VERSION: Record<GameMode, number> = {
+  locate: LOCATE_RULES.version,
+  place: PLACE_RULES.version,
+  flags: FLAGS_RULES.version,
+  capitals: CAPITALS_RULES.version,
+};
+
+interface StartOptions {
+  readonly origin: SessionOrigin;
+  readonly context?: SessionContext;
+  readonly questions?: readonly string[];
+}
 const gameSetById = (id: string) => GAME_SETS.find((s) => s.id === id) ?? DEFAULT_GAME_SET;
 const DIRECTIONS: readonly Direction[] = ['mix', 'to-country', 'from-country'];
 
@@ -70,6 +96,7 @@ function initialScreen(): Screen {
         seed: launch.seed,
         direction: launch.direction,
         notices: launch.notices,
+        origin: 'link',
       }
     : { name: 'home' };
 }
@@ -91,12 +118,37 @@ function Screens() {
     };
   }, []);
 
+  const learning = useProgress();
+  const { record } = learning;
   const gameCounter = useRef(0);
   const home = useCallback(() => setScreen({ name: 'home' }), []);
+  // Called from event handlers only: each call is a new game session with a new random id.
   const startGame = useCallback(
-    (mode: GameMode, setId: string, seed: number, direction: Direction = 'mix') => {
+    (mode: GameMode, setId: string, seed: number, direction: Direction, options: StartOptions) => {
       gameCounter.current += 1;
-      setScreen({ name: 'game', mode, setId, seed, direction, gameKey: gameCounter.current });
+      const meta = sessionMeta(
+        {
+          t: Date.now(),
+          z: new Date().getTimezoneOffset(),
+          m: mode,
+          g: setId,
+          s: formatSeed(seed),
+          v: RULES_VERSION[mode],
+          x: options.context ?? 'free',
+          o: options.origin,
+        },
+        randomUint32,
+      );
+      setScreen({
+        name: 'game',
+        mode,
+        setId,
+        seed,
+        direction,
+        gameKey: gameCounter.current,
+        meta,
+        questions: options.questions,
+      });
     },
     [],
   );
@@ -122,11 +174,13 @@ function Screens() {
       seed: null,
       direction: 'mix',
       notices: [],
+      origin: 'play',
     });
 
   if (screen.name === 'home') {
     return (
       <Home
+        notice={<SaveNotice flags={learning} />}
         onExplore={() => setScreen({ name: 'explorer' })}
         onLocate={() => setup('locate')}
         onPlace={() => setup('place')}
@@ -162,7 +216,9 @@ function Screens() {
         countOf={
           mode === 'place' ? (id) => placeableIds(gameSetById(id), dataset).length : undefined
         }
-        onStart={(setId, seed) => startGame(mode, setId, seed ?? newSeed(), direction)}
+        onStart={(setId, seed) =>
+          startGame(mode, setId, seed ?? newSeed(), direction, { origin: screen.origin })
+        }
         onBack={home}
       >
         {isChoice && (
@@ -189,14 +245,20 @@ function Screens() {
     );
   }
   if (screen.name === 'game') {
-    const { mode, setId, seed, direction, gameKey } = screen;
+    const { mode, setId, seed, direction, gameKey, meta, questions } = screen;
     const common = {
       key: gameKey,
       dataset,
       set: gameSetById(setId),
       seed,
       gameKey,
-      onRestart: () => startGame(mode, setId, newSeed(), direction),
+      questions,
+      onRestart: () =>
+        startGame(mode, setId, questions ? seed : newSeed(), direction, {
+          origin: meta.o,
+          context: meta.x,
+          questions,
+        }),
       onAbandon: home,
     };
     if (mode === 'flags' || mode === 'capitals') {
@@ -206,13 +268,22 @@ function Screens() {
           mode={mode}
           direction={direction}
           onFinish={finishChoice(mode, setId, direction)}
+          onAnswer={(r) => record(meta, answersFromChoice(r.questions, r.session))}
         />
       );
     }
     return mode === 'locate' ? (
-      <LocateGame {...common} onFinish={finishLocate(setId)} />
+      <LocateGame
+        {...common}
+        onFinish={finishLocate(setId)}
+        onAnswer={(session) => record(meta, answersFromLocate(session))}
+      />
     ) : (
-      <PlaceGame {...common} onFinish={finishPlace(setId)} />
+      <PlaceGame
+        {...common}
+        onFinish={finishPlace(setId)}
+        onAnswer={(r) => record(meta, answersFromPlace(r.session))}
+      />
     );
   }
   if (screen.name === 'choice-results') {
@@ -224,8 +295,8 @@ function Screens() {
         set={gameSetById(setId)}
         direction={direction}
         result={result}
-        onPlayAgain={() => startGame(mode, setId, newSeed(), direction)}
-        onReplay={() => startGame(mode, setId, result.session.seed, direction)}
+        onPlayAgain={() => startGame(mode, setId, newSeed(), direction, { origin: 'play' })}
+        onReplay={() => startGame(mode, setId, result.session.seed, direction, { origin: 'play' })}
         onHome={home}
       />
     );
@@ -236,8 +307,10 @@ function Screens() {
         dataset={dataset}
         set={gameSetById(screen.setId)}
         result={screen.result}
-        onPlayAgain={() => startGame('place', screen.setId, newSeed())}
-        onReplay={() => startGame('place', screen.setId, screen.result.session.seed)}
+        onPlayAgain={() => startGame('place', screen.setId, newSeed(), 'mix', { origin: 'play' })}
+        onReplay={() =>
+          startGame('place', screen.setId, screen.result.session.seed, 'mix', { origin: 'play' })
+        }
         onHome={home}
       />
     );
@@ -247,8 +320,10 @@ function Screens() {
       dataset={dataset}
       set={gameSetById(screen.setId)}
       session={screen.session}
-      onPlayAgain={() => startGame('locate', screen.setId, newSeed())}
-      onReplay={() => startGame('locate', screen.setId, screen.session.seed)}
+      onPlayAgain={() => startGame('locate', screen.setId, newSeed(), 'mix', { origin: 'play' })}
+      onReplay={() =>
+        startGame('locate', screen.setId, screen.session.seed, 'mix', { origin: 'play' })
+      }
       onHome={home}
     />
   );

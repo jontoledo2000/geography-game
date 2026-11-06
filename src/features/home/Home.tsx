@@ -1,13 +1,16 @@
+import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
 import './Home.css';
 
 export function Home({
+  notice,
   onExplore,
   onLocate,
   onPlace,
   onFlags,
   onCapitals,
 }: {
+  notice?: ReactNode;
   onExplore: () => void;
   onLocate: () => void;
   onPlace: () => void;
@@ -21,6 +24,7 @@ export function Home({
         <h1 className="home__title">{t.home.title}</h1>
         <p className="home__subtitle">{t.home.subtitle}</p>
       </header>
+      {notice}
       <nav className="home__modes">
         <button type="button" className="home__mode home__mode--primary" onClick={onLocate}>
           <span className="home__mode-name">{t.home.locate}</span>
