@@ -324,7 +324,9 @@ function Screens() {
   if (screen.name === 'welcome') {
     return (
       <Welcome
-        onStart={() => startGroup(EUROPE_GROUPS.groups[0]!.id, 'welcome')}
+        onStart={() =>
+          setScreen({ name: 'intro', groupId: EUROPE_GROUPS.groups[0]!.id, origin: 'welcome' })
+        }
         onExpert={() =>
           startGame('locate', DEFAULT_GAME_SET.id, newSeed(), 'mix', { origin: 'welcome' })
         }

@@ -28,7 +28,8 @@
     "browser:locate": "node scripts/browser/locate.mjs",
     "browser:seams": "node scripts/browser/seams.mjs",
     "browser:place": "node scripts/browser/place.mjs",
-    "browser:choice": "node scripts/browser/choice.mjs"
+    "browser:choice": "node scripts/browser/choice.mjs",
+    "browser:atlas": "node scripts/browser/atlas.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
