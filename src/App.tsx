@@ -190,6 +190,21 @@ function Screens() {
     };
   }, []);
 
+  // Today's local day: refreshed when the tab becomes visible or focused again and every minute,
+  // so a tab left open overnight (or a resumed app) recommends for the right day.
+  const [day, setDay] = useState(today);
+  useEffect(() => {
+    const refresh = () => setDay(today());
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      clearInterval(timer);
+    };
+  }, []);
+
   const items = useMemo(() => deriveItems(progress), [progress]);
   const pools = useMemo(() => {
     if (!dataset) return null;
@@ -199,15 +214,12 @@ function Screens() {
     return out;
   }, [dataset]);
   const atlas = useMemo(
-    () => (pools ? atlasSummary(items, pools.location, 'location', today()) : undefined),
-    [items, pools],
+    () => (pools ? atlasSummary(items, pools.location, 'location', day) : undefined),
+    [items, pools, day],
   );
   const recommendation = useMemo<Recommendation | null>(
-    () =>
-      pools
-        ? recommend({ doc: progress, items, day: today(), pools, groups: EUROPE_GROUPS })
-        : null,
-    [progress, items, pools],
+    () => (pools ? recommend({ doc: progress, items, day, pools, groups: EUROPE_GROUPS }) : null),
+    [progress, items, pools, day],
   );
 
   const gameCounter = useRef(0);
@@ -286,6 +298,9 @@ function Screens() {
     });
 
   const notice = <SaveNotice flags={learning} />;
+  /** Progress is being stored (no failure, no refused answer): only then may a screen speak of tomorrow. */
+  const saving =
+    !learning.clockWrong && ['ok', 'fresh', 'saved', 'invalid'].includes(learning.status);
   /** Learning line + save notices under the results of a free game. */
   const resultsExtra = (meta: SessionMeta, entities: readonly string[]): ReactNode => (
     <>
@@ -330,6 +345,8 @@ function Screens() {
         onExpert={() =>
           startGame('locate', DEFAULT_GAME_SET.id, newSeed(), 'mix', { origin: 'welcome' })
         }
+        onRestore={() => setScreen({ name: 'data' })}
+        notice={notice}
       />
     );
   }
@@ -384,12 +401,14 @@ function Screens() {
         changes={levelChanges(deriveItems(without(progress, meta.i)), items, entities, skill)}
         levels={levels}
         firstSession={progress.sessions.length === 1}
+        saving={saving}
+        notice={notice}
         nextLabel={
           next.kind === 'group'
             ? t.learning.summary.next(t.learning.groups[next.group.id] ?? next.group.id)
             : t.learning.summary.continue
         }
-        onNext={() => play(next, meta.o === 'welcome' ? 'welcome' : 'today')}
+        onNext={() => play(next, 'today')}
         onToday={goToday}
       />
     );

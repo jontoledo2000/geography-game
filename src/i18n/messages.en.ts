@@ -174,6 +174,7 @@ export const en: Messages = {
       tagline: 'Learn the countries of Europe by playing.',
       start: 'Start',
       expert: 'I know geography: test me',
+      restore: 'Restore a backup',
     },
     today: {
       title: 'Today',

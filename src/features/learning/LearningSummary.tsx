@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { confusions, type LevelChange } from '../../core/learning/answers.ts';
 import type { AnswerTuple } from '../../core/learning/progress.ts';
 import type { MapDataset } from '../../core/geo/types.ts';
@@ -19,6 +19,9 @@ export interface LearningSummaryProps {
   readonly levels: ReadonlyMap<string, Level>;
   /** First session ever: say what the atlas is. */
   readonly firstSession: boolean;
+  /** Progress is being saved: only then the summary speaks of tomorrow. */
+  readonly saving: boolean;
+  readonly notice?: ReactNode;
   readonly nextLabel: string;
   readonly onNext: () => void;
   readonly onToday: () => void;
@@ -31,6 +34,8 @@ export function LearningSummary({
   changes,
   levels,
   firstSession,
+  saving,
+  notice,
   nextLabel,
   onNext,
   onToday,
@@ -61,7 +66,8 @@ export function LearningSummary({
       </div>
       <section className="results__panel" aria-label={s.title}>
         <h1 className="results__title">{s.title}</h1>
-        {firstSession && <p>{s.started}</p>}
+        {notice}
+        {firstSession && saving && <p>{s.started}</p>}
         {changes.length === 0 ? (
           <p>{s.noChanges}</p>
         ) : (
@@ -71,7 +77,7 @@ export function LearningSummary({
             ))}
           </ul>
         )}
-        {back.length > 0 && <p>{s.tomorrow(back.map(name).join(', '))}</p>}
+        {back.length > 0 && saving && <p>{s.tomorrow(back.map(name).join(', '))}</p>}
         {mixed.map((c) => (
           <p key={c.entity} className="learning__hint">
             {s.confused(name(c.entity), name(c.wrong))}

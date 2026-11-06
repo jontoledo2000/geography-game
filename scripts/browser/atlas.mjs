@@ -350,6 +350,105 @@ const focusVisible = await js(`(() => { const el = document.activeElement;
     getComputedStyle(el).outlineStyle !== 'none'; })()`);
 check('9. keyboard focus is visible on Hoy', focusVisible);
 
+// ---------- Final review fixes ----------
+await b.send('Emulation.setDeviceMetricsOverride', {
+  width: 1280,
+  height: 800,
+  deviceScaleFactor: 1,
+  mobile: false,
+});
+/** Plays the guided practice on screen (every question right at the first attempt). */
+const playGuided = async () => {
+  await waitFor('.intro');
+  await clickButton('Saltar');
+  await waitFor('.game');
+  await sleep(1200);
+  for (let n = 0; n < 6 && !(await has('.learning__changes')); n++) {
+    await tapCountry(await question());
+    await sleep(1500);
+  }
+  return waitFor('.learning__changes', 5000);
+};
+
+// 12. Restore a backup from the welcome screen, without playing first (review I2).
+await fresh();
+await waitFor('.learning--welcome');
+await clickButton('Restaurar una copia');
+const restoreOpen = await waitFor('input[type=file]', 3000);
+if (restoreOpen) {
+  const r = await b.send('DOM.getDocument');
+  const q = await b.send('DOM.querySelector', {
+    nodeId: r.root.nodeId,
+    selector: 'input[type=file]',
+  });
+  await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [join(process.cwd(), backup)] });
+  await sleep(800);
+  await clickButton('Volver a Hoy');
+}
+check(
+  '12. a fresh browser can restore a backup from the welcome screen and land on Hoy',
+  restoreOpen && (await waitFor('.learning__card', 3000)),
+);
+
+// 13. With storage failing, the first-run summary warns and promises nothing (review I3).
+const failing = await b.send('Page.addScriptToEvaluateOnNewDocument', {
+  source: `Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };`,
+});
+await fresh();
+await waitFor('.learning--welcome');
+await clickButton('Empezar');
+await playGuided();
+const panel = (await text('.results__panel')) ?? '';
+check(
+  '13. first-run summary warns when nothing is saved and does not promise tomorrow',
+  /no se está guardando/.test(panel) && !/Mañana comprobaremos/.test(panel),
+  panel.slice(0, 120),
+);
+await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: failing.identifier });
+
+// 14–15. Sessions chained from the first summary are 'today' (review M1); Hoy follows the clock (I1).
+const clock = await b.send('Page.addScriptToEvaluateOnNewDocument', {
+  source: `(() => { const Real = Date; let shift = 0;
+    window.__shiftDays = (d) => { shift = d * 86400000; };
+    class FakeDate extends Real {
+      constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); }
+      static now() { return Real.now() + shift; }
+    }
+    window.Date = FakeDate; })();`,
+});
+await fresh();
+await waitFor('.learning--welcome');
+await clickButton('Empezar');
+await playGuided();
+await js(`document.querySelector('.results__actions .button--primary').click()`);
+await waitFor('.intro');
+await clickButton('Saltar');
+await waitFor('.game');
+await sleep(1200);
+await tapCountry(await question());
+await sleep(800);
+doc = await stored();
+const chained = doc?.sessions.find((s) => s.g === 'group:atlantic');
+check(
+  '14. a session chained from the first summary is recorded with origin today',
+  chained?.o === 'today',
+  chained?.o ?? 'none',
+);
+await b.send('Page.navigate', { url: base });
+await waitFor('.learning__card');
+const beforeShift = await text('.learning__card-title');
+await js(
+  `window.__shiftDays(1); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'));`,
+);
+await sleep(500);
+const afterShift = await text('.learning__card-title');
+check(
+  '15. a tab left open overnight shows the next day’s review when it becomes visible again',
+  beforeShift !== 'Comprueba lo que has visto' && afterShift === 'Comprueba lo que has visto',
+  `${beforeShift} → ${afterShift}`,
+);
+await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock.identifier });
+
 // 10. No console errors.
 check('10. no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 

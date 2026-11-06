@@ -178,6 +178,7 @@ export const es = {
       tagline: 'Aprende los países de Europa jugando.',
       start: 'Empezar',
       expert: 'Ya sé geografía: ponme a prueba',
+      restore: 'Restaurar una copia',
     },
     today: {
       title: 'Hoy',
