@@ -156,6 +156,8 @@ Reglas en orden; gana la primera que se cumple. Umbrales en un objeto de configu
 | 4   | _(corte 2)_ Existe un récord personal                                                           | **Batir récord**                                           | libre             |
 | 5   | Siempre                                                                                         | **Partida rápida** de 10 en el modo menos jugado           | libre             |
 
+**Precisión (tarea 6):** la regla 2 solo se aplica si el usuario ya sigue la ruta guiada (tiene alguna sesión `guided`) o tiene menos de `tryMinKnown` (10) elementos en Sabido o más; así el experto que empezó con «Ya sé geografía» no recibe grupos de principiante (§4.3). «Partida rápida» elige el modo con menos respuestas registradas (desempate: Locate, Banderas, Capitales, Place).
+
 No hay un ajuste «soy principiante/experto»: la recomendación se deduce de los datos. El límite de 2 grupos nuevos al día evita presentar demasiado de golpe; desde Jugar se puede seguir jugando sin límite.
 
 ### 5.2 Repaso de cinco preguntas
