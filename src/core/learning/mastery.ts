@@ -74,7 +74,7 @@ export function canPromote(
   return day - item.lastPromotionDay >= rules.minGapDays[Math.min(item.box, 4)]!;
 }
 
-/** Applies one answer. Not `counted` (a later answer of the same day): statistics and variety only. */
+/** Applies one answer. Not `counted` (a later answer of the same day): statistics only. */
 export function foldAnswer(
   item: ItemState | undefined,
   answer: CountedAnswer,
@@ -108,11 +108,16 @@ export function foldAnswer(
       counted: 1,
     };
   }
-  if (!counted) return { ...item, ...variety };
+  // Later answers of the same day feed statistics only, never the level (§6.3).
+  if (!counted) return { ...item, answers: variety.answers };
 
   const base = { ...item, ...variety, counted: item.counted + 1, lastCountedOutcome: outcome };
   if (first) {
-    if (item.toCheck) return { ...base, toCheck: false, dueDay: day + item.intervalDays };
+    // Immediate-memory (weak) evidence cannot confirm a lapsed item.
+    if (item.toCheck) {
+      if (strength === 'weak') return base;
+      return { ...base, toCheck: false, dueDay: day + item.intervalDays };
+    }
     if (strength === 'weak' || !canPromote(item, day, rules)) return base;
     const box = asBox(item.box + 1);
     const intervalDays =

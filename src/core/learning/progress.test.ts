@@ -221,3 +221,15 @@ describe('review fixes (Task 2)', () => {
     if (r.kind === 'ok') expect(Object.keys(r.doc.sessions[0]!)).toEqual(Object.keys(rec));
   });
 });
+
+describe('review fixes (Task 4, M8)', () => {
+  it('Flags and Capitals answers need a direction; Locate and Place answers have none', () => {
+    expect(isValidSession(session('aaaaaaaaaaaaaa', [['ESP', 0, 0]], { m: 'flags' }))).toBe(false);
+    expect(isValidSession(session('aaaaaaaaaaaaaa', [['ESP', 0, 0, 1]], { m: 'capitals' }))).toBe(
+      true,
+    );
+    expect(isValidSession(session('aaaaaaaaaaaaaa', [['ESP', 0, 0, 1]], { m: 'locate' }))).toBe(
+      false,
+    );
+  });
+});

@@ -285,7 +285,7 @@ describe('variety for mastered', () => {
     const oneWay = doc(flags(0, 0), flags(1, 0), flags(3, 0), flags(7, 0));
     expect(item(oneWay, 'ESP', 'flag')!.box).toBe(4);
     expect(level(oneWay, 'ESP', 'flag')).toBe('known');
-    const both = doc(flags(0, 0), flags(1, 0), flags(3, 0), flags(7, 0), flags(7, 1));
+    const both = doc(flags(0, 0), flags(1, 0), flags(3, 0), flags(7, 0), flags(8, 1));
     expect(level(both, 'ESP', 'flag')).toBe('mastered');
   });
 
@@ -364,11 +364,67 @@ describe('time and rules', () => {
     expect(level(d, 'ZZZ')).toBe('known');
   });
 
-  it('a counted answer updates variety even when it does not promote', () => {
+  it('a non-counted answer adds to statistics but not to variety', () => {
     const d = doc(
       at(0, 'capitals', 'free', [['ESP', 0, 0, 0]]),
       at(0, 'capitals', 'free', [['ESP', 0, 0, 1]]),
     );
-    expect(item(d, 'ESP', 'capital')!.firstInDirection).toEqual([true, true]);
+    expect(item(d, 'ESP', 'capital')!.firstInDirection).toEqual([true, false]);
+    expect(item(d, 'ESP', 'capital')!.answers).toBe(2);
+  });
+});
+
+describe('review fixes (Task 4)', () => {
+  const flags = (d: number, dir: 0 | 1) => at(d, 'flags', 'free', [['ESP', 0, 0, dir]]);
+  const mastered = () => [0, 2, 6].map((d) => locate(d, [['ESP', 0, 0]]));
+
+  it('M1: a non-counted answer never changes the level (variety comes from counted answers)', () => {
+    const sameDay = doc(flags(0, 0), flags(1, 0), flags(3, 0), flags(7, 0), flags(7, 1));
+    expect(level(sameDay, 'ESP', 'flag')).toBe('known');
+    const nextDay = doc(flags(0, 0), flags(1, 0), flags(3, 0), flags(7, 0), flags(8, 1));
+    expect(level(nextDay, 'ESP', 'flag')).toBe('mastered');
+  });
+
+  it('M2: weak evidence does not clear "por comprobar"', () => {
+    const d = doc(...mastered(), locate(7, [['ESP', 2, 0]]), locate(8, [['ESP', 0, 0]], 'guided'));
+    expect(item(d, 'ESP')!.toCheck).toBe(true);
+  });
+
+  it('M3: lapses set due dates and intervals', () => {
+    const occasional = doc(...mastered(), locate(7, [['ESP', 2, 0]]));
+    expect(item(occasional, 'ESP')!.dueDay).toBe(D0 + 8);
+    expect(item(occasional, 'ESP')!.intervalDays).toBe(16);
+    const repeated = doc(...mastered(), locate(7, [['ESP', 2, 0]]), locate(9, [['ESP', 2, 0]]));
+    expect(item(repeated, 'ESP')!.dueDay).toBe(D0 + 10);
+    expect(item(repeated, 'ESP')!.intervalDays).toBe(3);
+    const fromBox3 = doc(
+      ...[0, 2].map((n) => locate(n, [['ESP', 0, 0]])),
+      locate(3, [['ESP', 2, 0]]),
+      locate(4, [['ESP', 2, 0]]),
+    );
+    expect(item(fromBox3, 'ESP')!.box).toBe(1);
+    expect(item(fromBox3, 'ESP')!.toCheck).toBe(false);
+  });
+
+  it('M3: a box-5 slip then a clean check resumes its long interval', () => {
+    const ss = [0, 2, 6, 14, 22, 30].map((n) => locate(n, [['ESP', 0, 0]]));
+    const d = doc(...ss, locate(31, [['ESP', 2, 0]]), locate(32, [['ESP', 0, 0]]));
+    expect(item(d, 'ESP')!.box).toBe(5);
+    expect(item(d, 'ESP')!.dueDay).toBe(D0 + 32 + 120);
+  });
+
+  it('M4: equal timestamps are ordered by id, whatever the input order', () => {
+    const t = BASE + 2 * 86_400_000;
+    const s0 = locate(0, [['ESP', 0, 0]]);
+    const a = at(2, 'locate', 'free', [['ESP', 0, 0]], { i: 'aaaaaa', t });
+    const b = at(2, 'locate', 'free', [['ESP', 2, 0]], { i: 'bbbbbb', t });
+    expect(deriveItems(doc(s0, b, a))).toEqual(deriveItems(doc(s0, a, b)));
+    expect(item(doc(s0, b, a), 'ESP')!.box).toBe(3);
+  });
+
+  it('M5: needsReview starts after more than half the interval', () => {
+    const it0 = item(doc(locate(0, [['ESP', 0, 0]])), 'ESP')!;
+    expect(needsReview(it0, D0 + 4)).toBe(false);
+    expect(needsReview(it0, D0 + 5)).toBe(true);
   });
 });

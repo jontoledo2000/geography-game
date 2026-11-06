@@ -176,7 +176,9 @@ export function isValidSession(v: unknown): v is SessionRecord {
     ORIGINS.includes(v.o) &&
     Array.isArray(v.a) &&
     v.a.length <= PROGRESS_LIMITS.maxAnswersPerSession &&
-    v.a.every(isAnswer)
+    v.a.every(isAnswer) &&
+    // Flags/Capitals answers carry their direction; Locate/Place answers have none.
+    v.a.every((x) => (x.length === 4) === (v.m === 'flags' || v.m === 'capitals'))
   );
 }
 

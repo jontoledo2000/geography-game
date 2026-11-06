@@ -254,6 +254,8 @@ La **última subida** de un elemento nuevo es el día de su primera respuesta co
 | **Sabido**   | caja 2–3, o caja ≥ 4 sin variedad                                                                                                                                                                          |
 | **Dominado** | caja ≥ 4 **y** variedad: `location` acertada (`first`) alguna vez con evidencia fuerte; `flag`/`capital` acertadas (`first`) en **ambas direcciones**; `shape`: siempre cumple (Place es su único formato) |
 
+**Precisiones (revisión de la tarea 4):** la variedad que exige «Dominado» solo se acumula con respuestas **contadas** (las demás del día no cambian el nivel); la evidencia **débil** no quita la marca «por comprobar»; las respuestas de Banderas y Capitales siempre llevan dirección.
+
 **Marcador «para repasar»** (no cambia el nivel): el elemento está «por comprobar» **o** su vencimiento se ha superado en más de la mitad de su intervalo.
 
 ### 6.4 Trayectorias con los valores por defecto
