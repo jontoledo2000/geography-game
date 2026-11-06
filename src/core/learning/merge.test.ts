@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { conflictCopyId, fnv1a32, mergeProgress, upsertSession } from './merge.ts';
 import {
   emptyProgress,
+  serializeProgress,
   type AnswerTuple,
   type ProgressDoc,
   type SessionRecord,
@@ -168,5 +169,104 @@ describe('upsertSession', () => {
     expect(r.doc.sessions).toHaveLength(2);
     expect(allAnswers(r.doc)).toContain(`${T0}|${JSON.stringify(Z)}`);
     expect(allAnswers(r.doc)).toContain(`${T0}|${JSON.stringify(Y)}`);
+  });
+});
+
+describe('review fixes (Tasks 2–3)', () => {
+  /** Same record with its keys in reverse order (as a hand-edited or foreign file could have). */
+  const reordered = (r: SessionRecord): SessionRecord =>
+    Object.fromEntries(Object.entries(r).reverse()) as unknown as SessionRecord;
+  const ser = (d: ProgressDoc) => serializeProgress(d);
+
+  it('I1: who keeps the id depends only on content, not on key order', () => {
+    const v1 = session('zzzzzz', [X, Y]);
+    const v2 = session('zzzzzz', [X, Z]);
+    const A = doc(v1);
+    const B = doc(reordered(v1));
+    const C = doc(v2);
+    expect(ser(mergeProgress(A, B).doc)).toBe(ser(mergeProgress(B, A).doc));
+    expect(ser(mergeProgress(mergeProgress(A, B).doc, C).doc)).toBe(
+      ser(mergeProgress(mergeProgress(B, A).doc, C).doc),
+    );
+  });
+
+  it('I2: upsertSession refuses records that parseProgress would reject', () => {
+    const r = upsertSession(emptyProgress(), session('s1aaaa', [X], { t: Date.UTC(2001, 0, 1) }));
+    expect(r.change).toBe('rejected');
+    expect(r.doc.sessions).toEqual([]);
+    expect(upsertSession(emptyProgress(), session('s1aaaa', [['esp', 0, 0]])).change).toBe(
+      'rejected',
+    );
+  });
+
+  it('M2: a record that only changes key order is neither added nor a conflict', () => {
+    const v1 = session('zzzzzz', [X, Y]);
+    const r = mergeProgress(doc(v1), doc(reordered(v1)));
+    expect(r.added).toBe(0);
+    expect(r.extended).toBe(0);
+    expect(r.conflicts).toEqual([]);
+  });
+
+  it('M2: re-importing a merged document reports nothing new', () => {
+    const m = mergeProgress(doc(session('s1aaaa', [X, Y])), doc(session('s1aaaa', [X, Z]))).doc;
+    const again = mergeProgress(m, m);
+    expect([again.added, again.extended, again.conflicts.length]).toEqual([0, 0, 0]);
+  });
+
+  describe('I4: seeded properties', () => {
+    /** Deterministic generator of random documents over a small pool of ids and answers. */
+    function rng(seed: number) {
+      let x = seed >>> 0 || 1;
+      return () => {
+        x ^= x << 13;
+        x >>>= 0;
+        x ^= x >>> 17;
+        x ^= x << 5;
+        x >>>= 0;
+        return x / 4294967296;
+      };
+    }
+    const POOL: AnswerTuple[] = [X, Y, Z, W, ['NLD', 0, 0, 1]];
+    function randomDoc(r: () => number): ProgressDoc {
+      const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
+      const sessions = new Map<string, SessionRecord>();
+      const n = 1 + Math.floor(r() * 4);
+      for (let k = 0; k < n; k++) {
+        const base = pick(['aaaaaa', 'bbbbbb', 'cccccc']);
+        const id = r() < 0.15 ? `${base}-c${pick(['0', 'zz', '1x'])}` : base;
+        const answers = Array.from({ length: Math.floor(r() * 4) }, () => pick(POOL));
+        let rec = session(id, answers, r() < 0.2 ? { m: 'place' } : {});
+        if (r() < 0.5) rec = reordered(rec);
+        sessions.set(rec.i, rec);
+      }
+      return doc(...sessions.values());
+    }
+    const strip = (id: string) => id.replace(/-c[0-9a-z]{1,8}$/, '');
+    const key = (s: SessionRecord) => JSON.stringify([s.t, s.z, s.m, s.g, s.s, s.v, s.x, s.o]);
+    const isPrefix = (a: readonly AnswerTuple[], b: readonly AnswerTuple[]) =>
+      a.length <= b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+
+    it('commutative, associative, idempotent and lossless on 300 random triples', () => {
+      const r = rng(2026);
+      for (let n = 0; n < 300; n++) {
+        const a = randomDoc(r);
+        const b = randomDoc(r);
+        const c = randomDoc(r);
+        const ab = mergeProgress(a, b).doc;
+        expect(ser(ab)).toBe(ser(mergeProgress(b, a).doc));
+        expect(ser(mergeProgress(ab, c).doc)).toBe(
+          ser(mergeProgress(a, mergeProgress(b, c).doc).doc),
+        );
+        expect(ser(mergeProgress(ab, ab).doc)).toBe(ser(ab));
+        expect(ser(mergeProgress(ab, b).doc)).toBe(ser(ab));
+        expect(new Set(ab.sessions.map((s) => s.i)).size).toBe(ab.sessions.length);
+        for (const input of [...a.sessions, ...b.sessions]) {
+          const kept = ab.sessions.some(
+            (o) => strip(o.i) === strip(input.i) && key(o) === key(input) && isPrefix(input.a, o.a),
+          );
+          expect(kept).toBe(true);
+        }
+      }
+    });
   });
 });

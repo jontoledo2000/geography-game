@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   combineSessions,
   emptyProgress,
+  isValidSession,
   newSessionId,
   parseProgress,
   serializeProgress,
@@ -190,5 +191,33 @@ describe('parseProgress / serializeProgress', () => {
       sessions: [session('3kq9z0d1x7a2mf', answers, { m: 'flags' })],
     });
     expect(one.length).toBeLessThan(320);
+  });
+});
+
+describe('review fixes (Task 2)', () => {
+  it('M4: newSessionId refuses values that are not uint32 (e.g. Math.random)', () => {
+    expect(() => newSessionId(() => 0.5)).toThrow();
+    expect(() => newSessionId(() => 2 ** 32)).toThrow();
+  });
+
+  it('M5: an answer right at the first attempt cannot carry wrong answers', () => {
+    const raw = JSON.stringify({
+      schema: 1,
+      sessions: [{ ...session('aaaaaaaaaaaaaa', []), a: [['ESP', 0, ['FRA']]] }],
+    });
+    expect(parseProgress(raw).kind).toBe('invalid');
+  });
+
+  it('isValidSession matches what parseProgress accepts', () => {
+    expect(isValidSession(session('aaaaaaaaaaaaaa', [X]))).toBe(true);
+    expect(isValidSession(session('aaaaaaaaaaaaaa', [X], { t: 0 }))).toBe(false);
+  });
+
+  it('parsed sessions come back with a fixed key order', () => {
+    const rec = session('aaaaaaaaaaaaaa', [X]);
+    const reversed = Object.fromEntries(Object.entries(rec).reverse());
+    const r = parseProgress(JSON.stringify({ sessions: [reversed], schema: 1 }));
+    expect(r.kind).toBe('ok');
+    if (r.kind === 'ok') expect(Object.keys(r.doc.sessions[0]!)).toEqual(Object.keys(rec));
   });
 });

@@ -73,8 +73,21 @@ const SESSION_KEYS: readonly string[] = ['i', 't', 'z', 'm', 'g', 's', 'v', 'x',
 
 /** 14 base-36 chars from two random uint32 (~64 bits): unique without any shared counter. */
 export function newSessionId(randomUint32: () => number): string {
-  const part = () => (randomUint32() >>> 0).toString(36).padStart(7, '0');
+  const part = () => {
+    const n = randomUint32();
+    if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) {
+      throw new Error(
+        `newSessionId: ${n} is not a uint32 (pass crypto.getRandomValues, not Math.random)`,
+      );
+    }
+    return n.toString(36).padStart(7, '0');
+  };
   return part() + part();
+}
+
+/** The same session with its keys in the fixed order of SESSION_KEYS (stable serialization). */
+export function normalizeSession(r: SessionRecord): SessionRecord {
+  return { i: r.i, t: r.t, z: r.z, m: r.m, g: r.g, s: r.s, v: r.v, x: r.x, o: r.o, a: r.a };
 }
 
 export function emptyProgress(): ProgressDoc {
@@ -133,6 +146,7 @@ function isAnswer(v: unknown): v is AnswerTuple {
   if (!matches(entity, ENTITY)) return false;
   if (outcome !== 0 && outcome !== 1 && outcome !== 2) return false;
   if (wrong !== 0) {
+    if (outcome === 0) return false;
     if (!Array.isArray(wrong) || wrong.length === 0) return false;
     if (wrong.length > PROGRESS_LIMITS.maxWrongPerAnswer) return false;
     if (!wrong.every((w) => matches(w, WRONG))) return false;
@@ -140,7 +154,8 @@ function isAnswer(v: unknown): v is AnswerTuple {
   return v.length === 3 || direction === 0 || direction === 1;
 }
 
-function isSession(v: unknown): v is SessionRecord {
+/** True when `v` is a session parseProgress accepts (writers must check before storing). */
+export function isValidSession(v: unknown): v is SessionRecord {
   if (!isObject(v)) return false;
   const keys = Object.keys(v);
   if (keys.length !== SESSION_KEYS.length || !keys.every((k) => SESSION_KEYS.includes(k))) {
@@ -188,11 +203,14 @@ export function parseProgress(raw: string): ParseResult {
   }
   const ids = new Set<string>();
   for (const s of sessions) {
-    if (!isSession(s)) return { kind: 'invalid', reason: 'session' };
+    if (!isValidSession(s)) return { kind: 'invalid', reason: 'session' };
     if (ids.has(s.i)) return { kind: 'invalid', reason: 'duplicated-id' };
     ids.add(s.i);
   }
-  return { kind: 'ok', doc: { schema: 1, sessions: sessions as SessionRecord[] } };
+  return {
+    kind: 'ok',
+    doc: { schema: 1, sessions: (sessions as SessionRecord[]).map(normalizeSession) },
+  };
 }
 
 export function serializeProgress(doc: ProgressDoc): string {
