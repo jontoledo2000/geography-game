@@ -13,10 +13,13 @@ export function GroupIntro({
   dataset,
   group,
   onDone,
+  onExit,
 }: {
   dataset: MapDataset;
   group: DidacticGroup;
   onDone: () => void;
+  /** Leave without practising (back to Hoy, or to the welcome screen without progress). */
+  onExit: () => void;
 }) {
   const { t, countryName } = useI18n();
   const [index, setIndex] = useState(0);
@@ -69,6 +72,9 @@ export function GroupIntro({
           </button>
           <button type="button" className="learning__link" onClick={onDone}>
             {t.learning.intro.skip}
+          </button>
+          <button type="button" className="learning__link" onClick={onExit}>
+            {t.learning.intro.back}
           </button>
         </div>
       </section>

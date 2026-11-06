@@ -52,11 +52,13 @@ export function feedbackText(
   feedback: ChoiceFeedback,
   question: ChoiceQuestion,
   locale: Locale,
+  /** false in guided sessions and reviews: no points, learning first. */
+  scored = true,
 ): string {
   const m = getMessages(locale).choice.feedback;
   switch (feedback.kind) {
     case 'correct':
-      return m.correct(feedback.points);
+      return scored ? m.correct(feedback.points) : getMessages(locale).game.correctPlain;
     case 'wrong':
       return m.wrong(feedback.attemptsLeft);
     case 'revealed':

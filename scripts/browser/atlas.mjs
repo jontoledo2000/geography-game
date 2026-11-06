@@ -256,18 +256,20 @@ const { nodeId } = await b.send('DOM.querySelector', {
 });
 await b.send('DOM.setFileInputFiles', { nodeId, files: [join(process.cwd(), backup)] });
 await sleep(800);
-const status = (await text('[role=status]')) ?? '';
+const status = (await text('.learning__import-status')) ?? '';
 doc = await stored();
 check(
   '11. importing a backup merges it and reports it',
-  /Importado: 1 partidas nuevas/.test(status) && doc.sessions.some((s) => s.i === 'importcheck001'),
+  /Datos fusionados: 1 partidas nuevas/.test(status) &&
+    /Progreso guardado/.test(status) &&
+    doc.sessions.some((s) => s.i === 'importcheck001'),
   status,
 );
 await b.send('DOM.setFileInputFiles', { nodeId, files: [join(process.cwd(), backup)] });
 await sleep(800);
 check(
   '11. importing it again adds nothing',
-  /no añade nada/.test((await text('[role=status]')) ?? ''),
+  /no añade nada/.test((await text('.learning__import-status')) ?? ''),
 );
 
 // 7. Failing storage: the game keeps working and warns (A13).
@@ -404,6 +406,28 @@ check(
   /no se está guardando/.test(panel) && !/Mañana comprobaremos/.test(panel),
   panel.slice(0, 120),
 );
+// 13b. Importing while storage fails never claims the progress was saved.
+await clickButton('Ir a Hoy');
+await waitFor('.learning__card');
+await clickButton('Copia de seguridad');
+await waitFor('input[type=file]');
+{
+  const r = await b.send('DOM.getDocument');
+  const q = await b.send('DOM.querySelector', {
+    nodeId: r.root.nodeId,
+    selector: 'input[type=file]',
+  });
+  await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [join(process.cwd(), backup)] });
+  await sleep(800);
+}
+const failedImport = (await text('.learning__import-status')) ?? '';
+check(
+  '13b. an import whose save fails says so and never claims it was saved',
+  /Archivo válido/.test(failedImport) &&
+    /No se ha podido guardar/.test(failedImport) &&
+    !/Progreso guardado/.test(failedImport),
+  failedImport,
+);
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: failing.identifier });
 
 // 14–15. Sessions chained from the first summary are 'today' (review M1); Hoy follows the clock (I1).
@@ -448,6 +472,50 @@ check(
   `${beforeShift} → ${afterShift}`,
 );
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock.identifier });
+
+// 16. Leave the presentation without practising, from the welcome screen and from Hoy.
+await fresh();
+await waitFor('.learning--welcome');
+await clickButton('Empezar');
+await waitFor('.intro');
+await clickButton('Salir');
+const backToWelcome = await waitFor('.learning--welcome', 3000);
+await js(
+  `localStorage.setItem('${KEY}', JSON.stringify({ schema: 1, sessions: [{ i: 'introcheck0001', t: Date.now(), z: 0, m: 'locate', g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['test:browsercheck', 0, 0]] }] }))`,
+);
+await b.send('Page.reload');
+await waitFor('.learning__card');
+await clickButton('Jugar');
+await waitFor('.intro');
+await clickButton('Salir');
+const backToToday = await waitFor('.learning__card', 3000);
+doc = await stored();
+check(
+  '16. the presentation can be left to Welcome or Hoy without starting the practice',
+  backToWelcome && backToToday && doc.sessions.length === 1,
+  `welcome ${backToWelcome}, hoy ${backToToday}, sessions ${doc.sessions.length}`,
+);
+
+// 17. Guided practice shows no score and no points; free games keep them.
+await clickButton('Jugar');
+await waitFor('.intro');
+await clickButton('Saltar');
+await waitFor('.game');
+await sleep(1200);
+const guidedScore = await has('.game__score');
+await tapCountry(await question());
+await sleep(300);
+const guidedFeedback = (await text('.game__feedback')) ?? '';
+await b.send('Page.navigate', { url: `${base}?mode=locate&set=europe-extended&seed=1x9k2q` });
+await waitFor('.game-setup');
+await clickButton('Empezar');
+await waitFor('.game');
+const freeScore = await has('.game__score');
+check(
+  '17. guided practice hides the score and points; free games keep their score',
+  !guidedScore && /Correcto/.test(guidedFeedback) && !/\+\d/.test(guidedFeedback) && freeScore,
+  `guided score ${guidedScore}, feedback «${guidedFeedback}», free score ${freeScore}`,
+);
 
 // 10. No console errors.
 check('10. no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

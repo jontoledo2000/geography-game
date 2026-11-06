@@ -516,6 +516,12 @@ Presupuesto prudente: **2,5 M caracteres** (por si el límite de ~5 MB se mide e
 | Récords (corte 2)                         | máximo                                                                                                                             |
 | Borrar progreso                           | **no existe en el MVP**: un borrado se «resucitaría» al importar una copia antigua; requerirá un identificador de época del perfil |
 
+### 11.5.2 Fechas futuras y relojes incorrectos (publicación de prueba)
+
+- **Política:** las respuestas guardadas nunca se modifican. Al derivar el dominio, una sesión cuyo día local es posterior a hoy **no cuenta hasta que llega ese día**; entonces cuenta en su día real (recuperación automática). Así una fecha que aún no ha llegado (reloj adelantado, archivo editado a mano) no puede sacar un país de sus repasos ni borrar fallos reales. (Contarla «como de hoy», la primera versión, desplazaba el bloqueo y anulaba cada noche los fallos reales: descartado tras la revisión independiente.) Coste: las respuestas dadas con el reloj adelantado no cuentan hasta su fecha.
+- **Importación:** el mensaje indica cuántas partidas del archivo tienen fecha futura. Las fechas fuera de 2017–2100 siguen rechazando el archivo entero.
+- **Confirmación:** la importación dice por separado que el archivo es válido, que los datos se han fusionado y si el progreso se ha **guardado**. Si el guardado falla, lo guardado no cambia y los datos fusionados se quedan en la pestaña (son un superconjunto: no se pierde nada).
+
 ### 11.5.1 Varias pestañas (corrección A)
 
 `localStorage` no ofrece transacciones: la secuencia leer → fusionar → escribir **no es atómica** entre pestañas y este diseño **no afirma** evitar todas las pérdidas.

@@ -55,6 +55,8 @@ export interface ChoiceGameProps {
   readonly onAnswer?: (result: ChoiceResult) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
+  /** false in guided sessions and reviews: the score and points are not shown. */
+  readonly scored?: boolean;
 }
 
 /** Flags shown by a question (prompt or options), to preload the next question's. */
@@ -76,6 +78,7 @@ export function ChoiceGame({
   onAnswer,
   onRestart,
   onAbandon,
+  scored = true,
 }: ChoiceGameProps) {
   const { t, locale } = useI18n();
   const rules = CHOICE_RULES[mode];
@@ -165,7 +168,7 @@ export function ChoiceGame({
     }
   })();
 
-  const stripText = feedback ? feedbackText(feedback, question, locale) : '';
+  const stripText = feedback ? feedbackText(feedback, question, locale, scored) : '';
   const note = showsNote(state) ? capitalNote(question.countryId, locale) : undefined;
 
   return (
@@ -175,7 +178,7 @@ export function ChoiceGame({
         total={total}
         attemptsLeft={rules.maxAttempts - session.wrongAnswers.length}
         maxAttempts={rules.maxAttempts}
-        score={session.score}
+        score={scored ? session.score : undefined}
         progressMade={hasProgress(session)}
         onRestart={onRestart}
         onAbandon={onAbandon}

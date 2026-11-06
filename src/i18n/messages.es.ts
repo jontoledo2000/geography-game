@@ -61,6 +61,8 @@ export const es = {
     progressLabel: (n: number, total: number) => `Pregunta ${n} de ${total}`,
     attemptsLabel: (left: number) => (left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`),
     score: (points: number) => `${points} pts`,
+    /** Feedback of a correct answer where points are not shown (guided sessions, reviews). */
+    correctPlain: '¡Correcto!',
     menu: 'Opciones de la partida',
     restart: 'Reiniciar',
     abandon: 'Abandonar',
@@ -206,6 +208,7 @@ export const es = {
       hint: 'Toca el país resaltado o pulsa Siguiente.',
       next: 'Siguiente',
       skip: 'Saltar',
+      back: 'Salir',
     },
     summary: {
       title: 'Lo que has aprendido',
@@ -244,8 +247,14 @@ export const es = {
       import: 'Importar progreso',
       importHint:
         'Un archivo exportado antes, desde este u otro navegador. Se combina con lo que ya tienes.',
-      imported: (added: number, extended: number, conflicts: number) =>
-        `Importado: ${added} partidas nuevas, ${extended} completadas${conflicts > 0 ? `, ${conflicts} en conflicto (se conservan ambas versiones)` : ''}.`,
+      valid: 'Archivo válido.',
+      merged: (added: number, extended: number, conflicts: number) =>
+        `Datos fusionados: ${added} partidas nuevas, ${extended} completadas${conflicts > 0 ? `, ${conflicts} en conflicto (se conservan ambas versiones)` : ''}.`,
+      future: (n: number) =>
+        `${n} ${n === 1 ? 'partida tiene' : 'partidas tienen'} fecha futura: no contarán hasta que llegue su fecha.`,
+      saved: 'Progreso guardado en este navegador.',
+      notSaved:
+        'No se ha podido guardar: puedes seguir jugando en esta pestaña, pero el progreso guardado no ha cambiado.',
       nothingNew: 'Ese archivo no añade nada nuevo.',
       invalid: 'Ese archivo no es una copia válida del progreso. No se ha cambiado nada.',
       newer: 'Ese archivo es de una versión más reciente de la app. No se ha cambiado nada.',

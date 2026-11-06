@@ -34,6 +34,8 @@ export interface LocateGameProps {
   readonly onAnswer?: (session: SessionState) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
+  /** false in guided sessions and reviews: the score and points are not shown. */
+  readonly scored?: boolean;
 }
 
 export function LocateGame({
@@ -46,6 +48,7 @@ export function LocateGame({
   onAnswer,
   onRestart,
   onAbandon,
+  scored = true,
 }: LocateGameProps) {
   const { t, countryName } = useI18n();
   const reducer = useMemo(() => locateGameReducer(set, dataset, LOCATE_RULES), [set, dataset]);
@@ -114,7 +117,7 @@ export function LocateGame({
         total={total}
         attemptsLeft={LOCATE_RULES.maxAttempts - session.wrongAnswers.length}
         maxAttempts={LOCATE_RULES.maxAttempts}
-        score={session.score}
+        score={scored ? session.score : undefined}
         progressMade={hasProgress(session)}
         onRestart={onRestart}
         onAbandon={onAbandon}
@@ -137,7 +140,16 @@ export function LocateGame({
         />
         <GameFeedback
           kind={feedback?.kind ?? null}
-          text={feedback ? feedbackText(feedback, t.locate.feedback, countryName) : ''}
+          text={
+            feedback
+              ? feedbackText(
+                  feedback,
+                  t.locate.feedback,
+                  countryName,
+                  scored ? null : t.game.correctPlain,
+                )
+              : ''
+          }
         >
           {phase.kind === 'answered' && feedback?.kind === 'revealed' && (
             <button
@@ -158,10 +170,11 @@ function feedbackText(
   f: Feedback,
   m: ReturnType<typeof useI18n>['t']['locate']['feedback'],
   name: (id: string) => string,
+  correctPlain: string | null,
 ): string {
   switch (f.kind) {
     case 'correct':
-      return m.correct(f.points);
+      return correctPlain ?? m.correct(f.points);
     case 'wrong':
       return m.wrong(name(f.id), f.attemptsLeft);
     case 'revealed':

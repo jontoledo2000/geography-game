@@ -428,3 +428,64 @@ describe('review fixes (Task 4)', () => {
     expect(needsReview(it0, D0 + 5)).toBe(true);
   });
 });
+
+describe('future dates and wrong clocks (publication fixes)', () => {
+  const items = (d: ProgressDoc, today: number) => deriveItems(d, MASTERY_RULES, today);
+  const esp = (d: ProgressDoc, today: number) => items(d, today).get(itemKey('ESP', 'location'))!;
+  const future = () => locate(200, [['ESP', 0, 0]]);
+
+  it('a future-dated session does not keep a real item out of its reviews', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), future()); // box 2, due on day 3
+    expect(isDue(esp(d, D0 + 3), D0 + 3)).toBe(true);
+    expect(esp(d, D0 + 3).dueDay).toBe(D0 + 3);
+  });
+
+  it('a real lapse is still to check the next day despite a future-dated session', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), locate(3, [['ESP', 2, 0]]), future());
+    const next = esp(d, D0 + 4);
+    expect(next.toCheck).toBe(true);
+    expect(next.lastCountedOutcome).toBe(2);
+    expect(next.dueDay).toBe(D0 + 4);
+  });
+
+  it('without new answers or arriving dates, the state does not drift overnight', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), locate(1, [['FRA', 1, 0]]), future());
+    expect(items(d, D0 + 5)).toEqual(items(d, D0 + 6));
+  });
+
+  it('a future-dated session counts on its real day once it arrives (recovery)', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), future());
+    expect(items(d, D0 + 200)).toEqual(deriveItems(d));
+    expect(esp(d, D0 + 199).counted).toBe(1);
+    expect(esp(d, D0 + 200).counted).toBe(2);
+  });
+
+  it('stored answers are never changed by derivation', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), future());
+    const snapshot = JSON.stringify(d);
+    items(d, D0 + 3);
+    expect(JSON.stringify(d)).toBe(snapshot);
+  });
+
+  it('without today (raw history) the future session would freeze the item: the reason for the policy', () => {
+    const d = doc(locate(0, [['ESP', 0, 0]]), future());
+    expect(deriveItems(d).get(itemKey('ESP', 'location'))!.dueDay).toBeGreaterThan(D0 + 200);
+  });
+
+  it('a westbound trip (later session, earlier local day) never promotes on a negative gap', () => {
+    // Madrid 00:30 local on Nov 3, then Hawaii one hour later in UTC: 14:30 local on Nov 2
+    const madrid = at(0, 'locate', 'free', [['ESP', 0, 0]], {
+      t: Date.UTC(2026, 10, 2, 23, 30),
+      z: -60,
+    });
+    const hawaii = at(0, 'locate', 'free', [['ESP', 0, 0]], {
+      t: Date.UTC(2026, 10, 3, 0, 30),
+      z: 600,
+    });
+    expect(localDay(hawaii.t, hawaii.z)).toBe(localDay(madrid.t, madrid.z) - 1);
+    const r = deriveItems(doc(madrid, hawaii)).get(itemKey('ESP', 'location'))!;
+    expect(r.counted).toBe(2);
+    expect(r.box).toBe(2);
+    expect(r.lastPromotionDay).toBe(localDay(madrid.t, madrid.z));
+  });
+});

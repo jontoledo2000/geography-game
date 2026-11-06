@@ -8,7 +8,8 @@ export interface GameHudProps {
   readonly total: number;
   readonly attemptsLeft: number;
   readonly maxAttempts: number;
-  readonly score: number;
+  /** Omitted in guided sessions and reviews (no score shown). */
+  readonly score?: number;
   /** Once an answer has counted, restart and abandon ask for confirmation. */
   readonly progressMade: boolean;
   readonly onRestart: () => void;
@@ -68,7 +69,7 @@ export function GameHud({
             <span key={i} className={i < attemptsLeft ? 'game__dot game__dot--on' : 'game__dot'} />
           ))}
         </span>
-        <span className="game__score">{t.game.score(score)}</span>
+        {score !== undefined && <span className="game__score">{t.game.score(score)}</span>}
         <button
           type="button"
           className="game__menu-button"

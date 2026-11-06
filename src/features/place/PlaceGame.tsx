@@ -60,6 +60,8 @@ export interface PlaceGameProps {
   readonly onAnswer?: (result: PlaceResult) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
+  /** false in guided sessions and reviews: the score and points are not shown. */
+  readonly scored?: boolean;
 }
 
 export function PlaceGame({
@@ -72,6 +74,7 @@ export function PlaceGame({
   onAnswer,
   onRestart,
   onAbandon,
+  scored = true,
 }: PlaceGameProps) {
   const { t, countryName } = useI18n();
   const reducer = useMemo(() => placeGameReducer(dataset, PLACE_RULES), [dataset]);
@@ -247,7 +250,9 @@ export function PlaceGame({
 
   const feedbackText =
     feedback?.kind === 'correct'
-      ? t.place.feedback.correct(feedback.points)
+      ? scored
+        ? t.place.feedback.correct(feedback.points)
+        : t.game.correctPlain
       : feedback?.kind === 'wrong'
         ? t.place.feedback.wrong(feedback.attemptsLeft)
         : feedback?.kind === 'revealed'
@@ -261,7 +266,7 @@ export function PlaceGame({
         total={total}
         attemptsLeft={PLACE_RULES.maxAttempts - session.wrongAnswers.length}
         maxAttempts={PLACE_RULES.maxAttempts}
-        score={session.score}
+        score={scored ? session.score : undefined}
         progressMade={hasProgress(session)}
         onRestart={onRestart}
         onAbandon={onAbandon}

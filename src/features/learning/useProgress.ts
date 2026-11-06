@@ -32,6 +32,12 @@ export interface ProgressState {
   record(meta: SessionMeta, answers: readonly AnswerTuple[]): void;
   /** Replaces the in-memory document (import); saving merges it with the stored one. */
   replace(doc: ProgressDoc): void;
+  /**
+   * Applies an imported (already merged) document and saves it at once, returning the save result
+   * so the screen only claims success once it is stored. On failure the stored progress is
+   * untouched and the merged data stay in this tab (a superset: nothing is lost).
+   */
+  importDoc(doc: ProgressDoc): SaveResult;
 }
 
 function browserStorage(): KeyValueStorage | null {
@@ -94,6 +100,21 @@ export function useProgress(): ProgressState {
 
   const replace = useCallback((doc: ProgressDoc) => setProgress(doc), []);
 
+  const importDoc = useCallback(
+    (imported: ProgressDoc): SaveResult => {
+      // Merge with the live state: another tab may have added data while the file was read.
+      const doc = mergeProgress(progressRef.current, imported).doc;
+      const r = store.save(doc);
+      const next = r.kind === 'saved' ? r.doc : doc;
+      savedRef.current = next;
+      setStatus(r.kind === 'failed' && r.reason === 'too-large' ? 'too-large' : r.kind);
+      setNearLimit(r.kind === 'saved' && r.nearLimit);
+      setProgress(next);
+      return r;
+    },
+    [store],
+  );
+
   return {
     progress,
     loaded,
@@ -104,5 +125,6 @@ export function useProgress(): ProgressState {
     clockWrong,
     record,
     replace,
+    importDoc,
   };
 }

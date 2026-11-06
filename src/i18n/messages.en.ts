@@ -59,6 +59,8 @@ export const en: Messages = {
     progressLabel: (n: number, total: number) => `Question ${n} of ${total}`,
     attemptsLabel: (left: number) => (left === 1 ? '1 attempt left' : `${left} attempts left`),
     score: (points: number) => `${points} pts`,
+    /** Feedback of a correct answer where points are not shown (guided sessions, reviews). */
+    correctPlain: 'Correct!',
     menu: 'Game options',
     restart: 'Restart',
     abandon: 'Quit',
@@ -201,6 +203,7 @@ export const en: Messages = {
       hint: 'Tap the highlighted country or press Next.',
       next: 'Next',
       skip: 'Skip',
+      back: 'Leave',
     },
     summary: {
       title: 'What you learned',
@@ -239,8 +242,14 @@ export const en: Messages = {
       import: 'Import progress',
       importHint:
         'A file exported before, from this or another browser. It is combined with what you have.',
-      imported: (added: number, extended: number, conflicts: number) =>
-        `Imported: ${added} new games, ${extended} completed${conflicts > 0 ? `, ${conflicts} in conflict (both versions kept)` : ''}.`,
+      valid: 'Valid file.',
+      merged: (added: number, extended: number, conflicts: number) =>
+        `Data merged: ${added} new games, ${extended} completed${conflicts > 0 ? `, ${conflicts} in conflict (both versions kept)` : ''}.`,
+      future: (n: number) =>
+        `${n} ${n === 1 ? 'game is' : 'games are'} dated in the future: they will count once their date arrives.`,
+      saved: 'Progress saved in this browser.',
+      notSaved:
+        'It could not be saved: you can keep playing in this tab, but the saved progress has not changed.',
       nothingNew: 'That file adds nothing new.',
       invalid: 'That file is not a valid progress backup. Nothing was changed.',
       newer: 'That file comes from a newer version of the app. Nothing was changed.',

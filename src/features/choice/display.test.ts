@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ChoiceQuestion } from '../../core/game/choice.ts';
 import { capitalsData, flagsData } from '../../data/choiceData.ts';
 import { GAME_SETS } from '../../data/gameSets.ts';
 import {
@@ -109,5 +110,18 @@ describe('feedback text', () => {
     expect(feedbackText({ kind: 'wrong', attemptsLeft: 1 }, flagQuestion, 'es')).toBe(
       'No. Te queda 1 intento.',
     );
+  });
+});
+
+describe('feedbackText in guided and review sessions', () => {
+  it('a correct answer says so without points when the session is not scored', () => {
+    const q: ChoiceQuestion = {
+      countryId: 'ESP',
+      kind: 'flag-to-country',
+      options: ['ESP', 'FRA', 'ITA', 'PRT'],
+      correctId: 'ESP',
+    };
+    expect(feedbackText({ kind: 'correct', points: 100 }, q, 'es', false)).toBe('¡Correcto!');
+    expect(feedbackText({ kind: 'correct', points: 100 }, q, 'es')).toBe('¡Correcto! +100');
   });
 });

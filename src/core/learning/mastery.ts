@@ -142,10 +142,18 @@ function bySession(a: SessionRecord, b: SessionRecord): number {
   return a.t - b.t || (a.i < b.i ? -1 : a.i > b.i ? 1 : 0);
 }
 
-/** State of every answered item. Sessions by (t, i), answers in order; deterministic. */
+/**
+ * State of every answered item. Sessions by (t, i), answers in order; deterministic.
+ *
+ * Future dates (a device clock set ahead, a hand-edited import): with `today`, a session whose
+ * local day is after today is left out until that day arrives, then counts on its real day.
+ * Stored answers are never changed, and a date that has not arrived can neither keep an item out
+ * of its reviews nor override real answers (counting it "as today" would do both).
+ */
 export function deriveItems(
   doc: ProgressDoc,
   rules: MasteryRules = MASTERY_RULES,
+  today?: number,
 ): ReadonlyMap<string, ItemState> {
   const items = new Map<string, ItemState>();
   const countedDays = new Set<string>();
@@ -153,6 +161,7 @@ export function deriveItems(
     const skill = skillOfMode(session.m);
     const strength = strengthOf(session.m, session.x);
     const day = localDay(session.t, session.z);
+    if (today !== undefined && day > today) continue;
     for (const [entity, outcome, , direction] of session.a) {
       const key = itemKey(entity, skill);
       const dayKey = `${key}#${day}`;

@@ -6,7 +6,8 @@ import {
   type ProgressDoc,
   type SessionRecord,
 } from '../../core/learning/progress.ts';
-import { exportFileName, fileTooLarge, planImport } from './importExport.ts';
+import { getMessages } from '../../i18n/i18n.ts';
+import { exportFileName, fileTooLarge, importMessage, planImport } from './importExport.ts';
 
 const T0 = Date.UTC(2026, 10, 7, 10);
 const session = (i: string, a: readonly AnswerTuple[]): SessionRecord => ({
@@ -79,5 +80,83 @@ describe('file helpers', () => {
 
   it('exportFileName uses the local date', () => {
     expect(exportFileName('2026-11-07')).toBe('geo-progreso-2026-11-07.json');
+  });
+});
+
+describe('publication fixes: manipulated files, future dates, honest confirmation', () => {
+  const t = getMessages('es').learning.data;
+  const file = (sessions: unknown[]) => JSON.stringify({ schema: 1, sessions });
+  const valid = session('dddddddddddddd', [['ITA', 0, 0]]);
+
+  it.each([
+    ['unknown mode', { ...valid, m: 'chess' }],
+    ['extra field', { ...valid, admin: true }],
+    ['answer with markup', { ...valid, a: [['<img>', 0, 0]] }],
+    ['first-try answer carrying wrong answers', { ...valid, a: [['ITA', 0, ['FRA']]] }],
+    ['date before 2017', { ...valid, t: Date.UTC(2001, 0, 1) }],
+  ])('a hand-edited file with %s is rejected whole and changes nothing', (_, s) => {
+    expect(planImport(file([valid, s]), local).kind).toBe('invalid');
+  });
+
+  it('counts the future-dated sessions the file adds (they will count once their date arrives)', () => {
+    const today = Math.floor(T0 / 86_400_000);
+    const future = { ...valid, i: 'eeeeeeeeeeeeee', t: T0 + 30 * 86_400_000 };
+    const r = planImport(file([valid, future]), local, undefined, today);
+    expect(r.kind === 'ok' && r.futureSessions).toBe(1);
+  });
+
+  it('only a saved import is reported as saved', () => {
+    const plan = planImport(file([valid]), local);
+    if (plan.kind !== 'ok') throw new Error('expected ok');
+    const saved = importMessage(
+      plan,
+      { kind: 'saved', doc: plan.doc, size: 1, nearLimit: false },
+      t,
+    );
+    expect(saved).toEqual({ ok: true, text: `${t.valid} ${t.merged(1, 0, 0)} ${t.saved}` });
+    for (const failure of [
+      { kind: 'failed', reason: 'write' },
+      { kind: 'failed', reason: 'unavailable' },
+      { kind: 'read-only' },
+    ] as const) {
+      const m = importMessage(plan, failure, t);
+      expect(m.ok).toBe(false);
+      expect(m.text).toBe(`${t.valid} ${t.merged(1, 0, 0)} ${t.notSaved}`);
+      expect(m.text).not.toMatch(/Importado/);
+    }
+  });
+
+  it('invalid, newer and too-large files say nothing was changed', () => {
+    expect(importMessage({ kind: 'invalid', reason: 'x' }, null, t)).toEqual({
+      ok: false,
+      text: t.invalid,
+    });
+    expect(importMessage({ kind: 'newer' }, null, t)).toEqual({ ok: false, text: t.newer });
+    expect(importMessage({ kind: 'too-large' }, null, t)).toEqual({ ok: false, text: t.tooLarge });
+  });
+
+  it('mentions future-dated sessions when there are some', () => {
+    const today = Math.floor(T0 / 86_400_000);
+    const future = { ...valid, i: 'eeeeeeeeeeeeee', t: T0 + 30 * 86_400_000 };
+    const plan = planImport(file([future]), local, undefined, today);
+    if (plan.kind !== 'ok') throw new Error('expected ok');
+    const m = importMessage(plan, { kind: 'saved', doc: plan.doc, size: 1, nearLimit: false }, t);
+    expect(m.text).toContain(t.future(1));
+  });
+});
+
+describe('future sessions already stored', () => {
+  it('only future sessions the file adds are counted', () => {
+    const today = Math.floor(T0 / 86_400_000);
+    const future = session('ffffffffffffff', [['ITA', 0, 0]]);
+    const futureDated = { ...future, t: T0 + 30 * 86_400_000 };
+    const current = doc(futureDated);
+    const r = planImport(
+      JSON.stringify({ schema: 1, sessions: [futureDated] }),
+      current,
+      undefined,
+      today,
+    );
+    expect(r.kind === 'ok' && r.futureSessions).toBe(0);
   });
 });

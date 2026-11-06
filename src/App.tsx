@@ -14,7 +14,13 @@ import {
 } from './core/learning/answers.ts';
 import { localDay } from './core/learning/day.ts';
 import { groupGameSet } from './core/learning/groups.ts';
-import { deriveItems, itemKey, levelOf, type Level } from './core/learning/mastery.ts';
+import {
+  deriveItems,
+  itemKey,
+  levelOf,
+  MASTERY_RULES,
+  type Level,
+} from './core/learning/mastery.ts';
 import type {
   ProgressDoc,
   SessionContext,
@@ -205,7 +211,10 @@ function Screens() {
     };
   }, []);
 
-  const items = useMemo(() => deriveItems(progress), [progress]);
+  const items = useMemo(() => deriveItems(progress, MASTERY_RULES, day), [progress, day]);
+  /** Items as they were before one session (the "before" of its summary or learning line). */
+  const itemsWithout = (sessionId: string) =>
+    deriveItems(without(progress, sessionId), MASTERY_RULES, day);
   const pools = useMemo(() => {
     if (!dataset) return null;
     const out = {} as Record<Skill, readonly string[]>;
@@ -305,12 +314,7 @@ function Screens() {
   const resultsExtra = (meta: SessionMeta, entities: readonly string[]): ReactNode => (
     <>
       <LearningLine
-        changes={levelChanges(
-          deriveItems(without(progress, meta.i)),
-          items,
-          entities,
-          skillOfMode(meta.m),
-        )}
+        changes={levelChanges(itemsWithout(meta.i), items, entities, skillOfMode(meta.m))}
       />
       {notice}
     </>
@@ -359,6 +363,7 @@ function Screens() {
         dataset={dataset}
         group={group}
         onDone={() => startGroup(group.id, screen.origin)}
+        onExit={goToday}
       />
     );
   }
@@ -379,7 +384,8 @@ function Screens() {
       <DataScreen
         progress={progress}
         notice={notice}
-        onImport={learning.replace}
+        onImport={learning.importDoc}
+        day={day}
         onBack={goToday}
       />
     );
@@ -398,7 +404,7 @@ function Screens() {
       <LearningSummary
         dataset={dataset}
         answers={session?.a ?? []}
-        changes={levelChanges(deriveItems(without(progress, meta.i)), items, entities, skill)}
+        changes={levelChanges(itemsWithout(meta.i), items, entities, skill)}
         levels={levels}
         firstSession={progress.sessions.length === 1}
         saving={saving}
@@ -469,6 +475,8 @@ function Screens() {
       seed,
       gameKey,
       questions,
+      // Learning sessions show no score; every other game (free, shared links, future daily) does.
+      scored: meta.x !== 'guided' && meta.x !== 'review',
       onRestart: () =>
         startGame(mode, setId, questions ? seed : newSeed(), direction, {
           origin: meta.o,

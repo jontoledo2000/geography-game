@@ -237,3 +237,22 @@ describe('openProgressStore', () => {
     expect(r.kind === 'saved' && r.nearLimit).toBe(true);
   });
 });
+
+describe('import persistence (publication fixes)', () => {
+  it('a failed save (e.g. while importing) keeps the stored progress intact', () => {
+    const st = new FakeStorage();
+    const store = openProgressStore(st, now);
+    store.load();
+    const before = withSession(emptyProgress(), session(A, [['ESP', 0, 0]]));
+    store.save(before);
+    const raw = st.data.get(PROGRESS_KEY);
+    st.failSet = true;
+    const merged = withSession(before, session(B, [['FRA', 0, 0]]));
+    expect(store.save(merged).kind).toBe('failed');
+    expect(st.data.get(PROGRESS_KEY)).toBe(raw);
+    st.failSet = false;
+    // a later save (next answer) stores the merged data
+    expect(store.save(merged).kind).toBe('saved');
+    expect(stored(st).sessions.map((s) => s.i)).toEqual([A, B]);
+  });
+});
