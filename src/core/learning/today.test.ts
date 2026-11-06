@@ -103,7 +103,7 @@ describe('recommend', () => {
     });
   });
 
-  it('after a review, the next group (Lucía continues the guided path)', () => {
+  it('after one review, another review while 3+ items remain due', () => {
     const review = at(1, 'locate', 'review', [
       ['ESP', 0, 0],
       ['LUX', 1, ['BEL']],
@@ -170,7 +170,7 @@ describe('recommend', () => {
       at(0, 'place', 'free', first(ALL.slice(0, 1))),
       at(0, 'place', 'free', first(ALL.slice(1, 2))),
     );
-    // day 0: nothing due; all skills played; no guided path → quick: flags (1 session, before capitals)
+    // day 0: nothing due; all skills played; no guided path → quick: fewest answers (flags 1 = capitals 1 → flags by tie order)
     expect(recommend(ctx(d, 0))).toEqual({ kind: 'quick', mode: 'flags' });
   });
 
@@ -270,5 +270,95 @@ describe('helpers', () => {
     const q = groupQuestions(g, 42);
     expect([...q].sort()).toEqual([...g.countryIds].sort());
     expect(groupQuestions(g, 42)).toEqual(q);
+  });
+});
+
+describe('review fixes (Task 6)', () => {
+  it('I1: early items alone never trigger a review (need ≥ 3 due or errors)', () => {
+    const d = doc(
+      at(0, 'locate', 'free', first(['AUT', 'CHE'])),
+      at(1, 'locate', 'guided', [['POL', 2, 0]], 'group:central'),
+    );
+    expect(buildReview(ctx(d, 2))).toBeNull();
+  });
+
+  it('I2: after a 9/10 welcome test the expert is not sent to beginner groups', () => {
+    const welcome = {
+      ...at(0, 'locate', 'free', [...first(ALL.slice(0, 9)), [ALL[9]!, 2, 0]]),
+      o: 'welcome' as const,
+    };
+    expect(recommend(ctx(doc(welcome), 0))).toEqual({ kind: 'try-skill', skill: 'flag' });
+  });
+
+  it('I2: a welcome test with little knowledge keeps the beginner path', () => {
+    const welcome = {
+      ...at(0, 'locate', 'free', [
+        ...first(ALL.slice(0, 2)),
+        ...ALL.slice(2, 10).map((id): AnswerTuple => [id, 2, 0]),
+      ]),
+      o: 'welcome' as const,
+    };
+    expect(recommend(ctx(doc(welcome), 0)).kind).toBe('group');
+  });
+
+  it('M1: a review never pushes the day beyond 10 recommended answers', () => {
+    const d = doc(
+      ...luciaDay1(),
+      at(1, 'locate', 'review', first(['ESP', 'FRA', 'ITA'])),
+      at(1, 'locate', 'review', first(['GBR', 'PRT', 'NLD', 'ESP'])),
+    );
+    // 7 answered today: room for 3 more
+    const r = recommend(ctx(d, 1));
+    if (r.kind === 'review') expect(r.questions.length).toBeLessThanOrEqual(3);
+  });
+
+  it('M2: due candidates go most overdue first, then lowest box; early items after due', () => {
+    const d = doc(
+      at(0, 'locate', 'free', first(['AUT'])), // box 2, due day 3
+      at(0, 'locate', 'guided', first(['POL', 'CZE']), 'group:central'), // box 1, due day 1
+      at(1, 'locate', 'free', first(['CHE'])), // box 2, due day 4
+      at(2, 'locate', 'guided', first(['HUN', 'SVK']), 'group:central'), // box 1, due day 3
+      at(5, 'locate', 'free', first(['DNK'])), // box 2 day 5 (early on day 7: gap 2)
+    );
+    // day 7: due AUT(d3,b2) CHE(d4,b2) CZE(d1,b1) POL(d1,b1) HUN(d3,b1) SVK(d3,b1); early DNK
+    const r = buildReview(ctx(d, 7))!;
+    // first five by priority: CZE, POL (d1), HUN, SVK (d3, b1), AUT (d3, b2)
+    // warm-up = highest box without error → AUT; closer: none left with box ≥ 2
+    expect(r.questions).toEqual(['AUT', 'CZE', 'POL', 'HUN', 'SVK']);
+  });
+
+  it('M2: when the top skill has too few candidates, the next skill is reviewed', () => {
+    const d = doc(
+      at(
+        0,
+        'locate',
+        'guided',
+        [
+          ['ESP', 2, 0],
+          ['FRA', 2, 0],
+        ],
+        'group:anchors',
+      ),
+      at(0, 'flags', 'free', firstDir(['ESP', 'FRA', 'ITA', 'DEU'])),
+    );
+    // location: 2 errors (priority 6) but < 3 candidates; flags: 4 due (priority 4)
+    const r = buildReview(ctx(d, 1))!;
+    expect(r.skill).toBe('flag');
+  });
+
+  it('M2: known items outside the pools do not count towards try-skill', () => {
+    const outside = Array.from({ length: 10 }, (_, n) => `Q${String.fromCharCode(65 + n)}Z`);
+    const d = doc(at(0, 'locate', 'free', first(outside)));
+    expect(recommend(ctx(d, 1)).kind).toBe('group');
+  });
+
+  it('M4: try-skill and quick never pick a skill with an empty pool', () => {
+    const noCapitals = { ...pools, capital: [] as readonly string[] };
+    const d = doc(
+      at(0, 'locate', 'free', first(ALL.slice(0, 10))),
+      at(1, 'flags', 'free', firstDir(ALL.slice(0, 10))),
+    );
+    const c = { ...ctx(d, 1), pools: noCapitals };
+    expect(recommend(c)).toEqual({ kind: 'try-skill', skill: 'shape' });
   });
 });

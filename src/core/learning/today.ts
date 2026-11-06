@@ -13,6 +13,8 @@ export interface TodayRules {
   readonly maxReviewsPerDay: number;
   readonly maxNewGroupsPerDay: number;
   readonly tryMinKnown: number;
+  /** Known items after a "Ya sé geografía" test that mark the user as not a beginner. */
+  readonly placementMinKnown: number;
   readonly skillTieOrder: readonly Skill[];
   readonly quickModeOrder: readonly ModeId[];
 }
@@ -24,6 +26,7 @@ export const TODAY_RULES: TodayRules = {
   maxReviewsPerDay: 10,
   maxNewGroupsPerDay: 2,
   tryMinKnown: 10,
+  placementMinKnown: 5,
   skillTieOrder: ['location', 'shape', 'capital', 'flag'],
   quickModeOrder: ['locate', 'flags', 'capitals', 'place'],
 };
@@ -61,8 +64,11 @@ function poolItems(ctx: LearningContext, skill: Skill): Candidate[] {
   return out;
 }
 
-/** Review candidates of a skill in priority order (§5.2 step 2). */
-function candidatesOf(ctx: LearningContext, skill: Skill): Candidate[] {
+/**
+ * Review candidates of a skill in priority order (§5.2 step 2), and how many of them are really
+ * due (errors + due): early items only fill a review, they never trigger one.
+ */
+function candidatesOf(ctx: LearningContext, skill: Skill): { list: Candidate[]; dueCount: number } {
   const all = poolItems(ctx, skill);
   const errors = all
     .filter((c) => isRecentError(c.item) && isDue(c.item, ctx.day))
@@ -73,7 +79,7 @@ function candidatesOf(ctx: LearningContext, skill: Skill): Candidate[] {
   const early = all
     .filter((c) => !isRecentError(c.item) && !isDue(c.item, ctx.day) && canPromote(c.item, ctx.day))
     .sort((a, b) => a.item.dueDay - b.item.dueDay || byId(a, b));
-  return [...errors, ...due, ...early];
+  return { list: [...errors, ...due, ...early], dueCount: errors.length + due.length };
 }
 
 function priorityOf(ctx: LearningContext, skill: Skill): number {
@@ -93,13 +99,16 @@ function strongest(cands: readonly Candidate[]): Candidate | undefined {
 export function buildReview(
   ctx: LearningContext,
   rules: TodayRules = TODAY_RULES,
+  size: number = rules.reviewSize,
 ): { readonly skill: Skill; readonly questions: readonly string[] } | null {
   const ranked = rules.skillTieOrder
     .map((skill) => ({ skill, priority: priorityOf(ctx, skill) }))
     .filter((s) => s.priority > 0)
     .sort((a, b) => b.priority - a.priority);
   for (const { skill } of ranked) {
-    const chosen = candidatesOf(ctx, skill).slice(0, rules.reviewSize);
+    const { list, dueCount } = candidatesOf(ctx, skill);
+    if (dueCount < rules.reviewMin) continue;
+    const chosen = list.slice(0, size);
     if (chosen.length < rules.reviewMin) continue;
     const warmUp = strongest(chosen);
     let rest = chosen.filter((c) => c !== warmUp);
@@ -160,32 +169,35 @@ function knownCount(ctx: LearningContext): number {
  * knowledge yet: an expert who started with "Ya sé geografía" is not sent to beginner groups.
  */
 export function recommend(ctx: LearningContext, rules: TodayRules = TODAY_RULES): Recommendation {
-  if (reviewsAnsweredToday(ctx.doc, ctx.day) < rules.maxReviewsPerDay) {
-    const review = buildReview(ctx, rules);
+  const room = rules.maxReviewsPerDay - reviewsAnsweredToday(ctx.doc, ctx.day);
+  if (room >= rules.reviewMin) {
+    const review = buildReview(ctx, rules, Math.min(rules.reviewSize, room));
     if (review) return { kind: 'review', ...review };
   }
 
   const known = knownCount(ctx);
   const onGuidedPath = ctx.doc.sessions.some((s) => s.x === 'guided');
+  const placed = ctx.doc.sessions.some((s) => s.o === 'welcome' && s.x === 'free');
+  const expert = placed && known >= rules.placementMinKnown;
   const group = nextGroup(ctx);
   if (
     group &&
-    (onGuidedPath || known < rules.tryMinKnown) &&
+    (onGuidedPath || (!expert && known < rules.tryMinKnown)) &&
     groupsStartedToday(ctx.doc, ctx.day) < rules.maxNewGroupsPerDay
   ) {
     return { kind: 'group', group };
   }
 
+  const playable = rules.quickModeOrder.filter((m) => ctx.pools[skillOfMode(m)].length > 0);
   const played = new Set(ctx.doc.sessions.map((s) => skillOfMode(s.m)));
-  if (known >= rules.tryMinKnown) {
-    const unplayed = rules.quickModeOrder.map(skillOfMode).find((s) => !played.has(s));
+  if (known >= rules.tryMinKnown || expert) {
+    const unplayed = playable.map(skillOfMode).find((s) => !played.has(s));
     if (unplayed) return { kind: 'try-skill', skill: unplayed };
   }
 
   const answers = new Map<ModeId, number>();
   for (const s of ctx.doc.sessions) answers.set(s.m, (answers.get(s.m) ?? 0) + s.a.length);
-  const mode = [...rules.quickModeOrder].sort(
-    (a, b) => (answers.get(a) ?? 0) - (answers.get(b) ?? 0),
-  )[0]!;
+  const mode =
+    [...playable].sort((a, b) => (answers.get(a) ?? 0) - (answers.get(b) ?? 0))[0] ?? 'locate';
   return { kind: 'quick', mode };
 }
