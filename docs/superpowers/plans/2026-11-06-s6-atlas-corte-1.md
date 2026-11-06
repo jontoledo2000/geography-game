@@ -12,7 +12,13 @@
 
 ## Estado
 
-**Aprobado (2026-11-06) con las correcciones técnicas A–D incorporadas** (spec §11.4–11.5.1). Rama `feat/s6-atlas`, creada desde `main` = `0a97109` (S5 integrada). Ejecución: sesión principal, tareas secuenciales con TDD, un commit local por tarea; **revisiones independientes** después de las tareas 3, 4, 6 y 8 y una revisión general al final. Sin push ni despliegue.
+**Implementado** (2026-11-06) en `feat/s6-atlas` (desde `main` = `0a97109`, S5 integrada): 13 tareas, un commit por tarea, más los arreglos de las revisiones independientes (tareas 2–3, 4, 6 y 7–8, y revisión general de la rama). Cada arreglo tiene su test de regresión.
+
+- `npm run check`: 911 tests. `npm run build`: correcto.
+- Comprobaciones de navegador: `browser:check` 36/36, `browser:locate` 34/34, `browser:place` 31/31, `browser:choice` 99/99, `browser:seams` 9/9, `browser:atlas` 25/25 (nuevo), `browser:perf` ≤ 0,2 % de fotogramas perdidos con CPU ×4.
+- Huellas de 30 semillas × sets × direcciones de los cuatro modos fijadas antes de tocar `choice.ts` (A14).
+- Desviaciones del plan: todas registradas como decisiones en el ledger de la ejecución (resumen en el informe final). Las más relevantes: `upsertSession` vive en `merge.ts`; la regla 2 de Hoy no se aplica al experto (`placementMinKnown`); la variedad para «Dominado» solo cuenta respuestas contadas; la evidencia débil no quita «por comprobar»; Hoy sustituye a la portada como salida; los browser checks antiguos entran por Hoy → «Jugar libre».
+- Pendiente: pruebas manuales en Safari/iPhone (pestaña y web instalada; exportar/importar entre ambas) y la validación con 5–6 personas (spec §12.3).
 
 ## Global Constraints
 
