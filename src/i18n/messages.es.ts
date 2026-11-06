@@ -166,6 +166,19 @@ export const es = {
     landedOn: (name: string) => `sobre ${name}`,
     atSea: 'en el mar',
   },
+  learning: {
+    groups: {
+      anchors: 'Anclas',
+      atlantic: 'Atlántico',
+      central: 'Centro',
+      nordic: 'Nórdicos',
+      east: 'Este',
+      baltic: 'Bálticos',
+      'west-balkans': 'Balcanes occidentales',
+      'south-balkans': 'Balcanes del sur y Mediterráneo oriental',
+      microstates: 'Microestados',
+    } as Record<string, string>,
+  },
 };
 
 export type Messages = typeof es;

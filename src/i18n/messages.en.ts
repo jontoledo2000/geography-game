@@ -162,4 +162,17 @@ export const en: Messages = {
     landedOn: (name: string) => `on ${name}`,
     atSea: 'at sea',
   },
+  learning: {
+    groups: {
+      anchors: 'Anchors',
+      atlantic: 'Atlantic',
+      central: 'Central Europe',
+      nordic: 'Nordic countries',
+      east: 'Eastern Europe',
+      baltic: 'Baltic states',
+      'west-balkans': 'Western Balkans',
+      'south-balkans': 'Southern Balkans and Eastern Mediterranean',
+      microstates: 'Microstates',
+    },
+  },
 };
