@@ -1,10 +1,11 @@
 import type { Direction } from '../../core/game/choice.ts';
+import type { ModeId } from '../../core/learning/skills.ts';
 import { parseSeed } from '../../core/seed.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from '../../data/gameSets.ts';
 
 export type LaunchNotice = 'invalid-seed' | 'unknown-set' | 'unknown-direction';
 
-export type GameMode = 'locate' | 'place' | 'flags' | 'capitals';
+export type GameMode = ModeId;
 const MODES: readonly GameMode[] = ['locate', 'place', 'flags', 'capitals'];
 const DIRECTIONS: readonly Direction[] = ['mix', 'to-country', 'from-country'];
 
