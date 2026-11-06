@@ -4,7 +4,12 @@ import {
   createLocateGame,
   type LocateRules,
 } from '../../core/game/locate.ts';
-import { nextQuestion, submitAnswer, type SessionState } from '../../core/game/session.ts';
+import {
+  createSession,
+  nextQuestion,
+  submitAnswer,
+  type SessionState,
+} from '../../core/game/session.ts';
 import type { MapDataset } from '../../core/geo/types.ts';
 import type { HighlightKind } from '../../map/MapView.tsx';
 
@@ -41,8 +46,10 @@ export function initLocateGame(
   dataset: Dataset,
   seed: number,
   gameKey: number,
+  questions?: readonly string[],
 ): LocateGameState {
-  return { gameKey, session: createLocateGame(set, dataset, seed), feedback: null, focus: null };
+  const session = questions ? createSession(questions, seed) : createLocateGame(set, dataset, seed);
+  return { gameKey, session, feedback: null, focus: null };
 }
 
 export function locateGameReducer(set: GameSet, dataset: Dataset, rules: LocateRules) {

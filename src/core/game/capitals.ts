@@ -1,6 +1,7 @@
 import type { MapDataset } from '../geo/types.ts';
 import {
   createChoiceGame,
+  createChoiceGameFor,
   type ChoiceGame,
   type ChoiceKind,
   type ChoiceRules,
@@ -105,6 +106,26 @@ export function createCapitalsGame(
   const pool = capitalsEligible(set, dataset, data);
   return createChoiceGame(
     pool,
+    capitalKinds(direction),
+    (kind) => capitalSource(kind, pool, dataset, data),
+    seed,
+    rules,
+  );
+}
+
+/** Capitals over an explicit, ordered list of countries; distractors still come from the whole set. */
+export function createCapitalsGameFor(
+  questions: readonly string[],
+  set: GameSet,
+  dataset: Pick<MapDataset, 'countries'>,
+  data: CapitalsData,
+  seed: number,
+  direction: Direction,
+  rules: ChoiceRules = CAPITALS_RULES,
+): ChoiceGame {
+  const pool = capitalsEligible(set, dataset, data);
+  return createChoiceGameFor(
+    questions,
     capitalKinds(direction),
     (kind) => capitalSource(kind, pool, dataset, data),
     seed,

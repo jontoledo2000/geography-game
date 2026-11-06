@@ -1,6 +1,7 @@
 import type { MapDataset } from '../geo/types.ts';
 import {
   createChoiceGame,
+  createChoiceGameFor,
   type ChoiceGame,
   type ChoiceKind,
   type ChoiceRules,
@@ -81,6 +82,26 @@ export function createFlagsGame(
   const pool = flagsEligible(set, dataset, data);
   return createChoiceGame(
     pool,
+    flagKinds(direction),
+    (kind) => flagSource(kind, pool, dataset, data),
+    seed,
+    rules,
+  );
+}
+
+/** Flags over an explicit, ordered list of countries; distractors still come from the whole set. */
+export function createFlagsGameFor(
+  questions: readonly string[],
+  set: GameSet,
+  dataset: Pick<MapDataset, 'countries'>,
+  data: FlagsData,
+  seed: number,
+  direction: Direction,
+  rules: ChoiceRules = FLAGS_RULES,
+): ChoiceGame {
+  const pool = flagsEligible(set, dataset, data);
+  return createChoiceGameFor(
+    questions,
     flagKinds(direction),
     (kind) => flagSource(kind, pool, dataset, data),
     seed,

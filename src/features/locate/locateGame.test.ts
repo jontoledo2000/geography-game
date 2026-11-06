@@ -135,3 +135,10 @@ describe('hasProgress', () => {
     expect(hasProgress(select(game(), 'SWE').session)).toBe(true);
   });
 });
+
+describe('initLocateGame with explicit questions', () => {
+  it('uses them in order', () => {
+    const s = initLocateGame(europeExtended, europe, 5, 1, ['LUX', 'ESP', 'BEL']);
+    expect(s.session.questions).toEqual(['LUX', 'ESP', 'BEL']);
+  });
+});

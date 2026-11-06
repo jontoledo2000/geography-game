@@ -104,7 +104,37 @@ export function createChoiceGame(
   }
   const rng = createRng(seed);
   const asked = sampleWithoutReplacement(countryIds, rules.questionsPerGame, rng);
-  const questions = asked.map((countryId): ChoiceQuestion => {
+  return {
+    session: createSession(asked, seed),
+    questions: buildQuestions(asked, kinds, sourceFor, rng, rules),
+  };
+}
+
+/**
+ * A game over an explicit, ordered list of countries (guided sessions and reviews). Same draws as
+ * createChoiceGame after its sampling step: kind, distractors and shuffle per question.
+ */
+export function createChoiceGameFor(
+  asked: readonly string[],
+  kinds: readonly ChoiceKind[],
+  sourceFor: (kind: ChoiceKind) => DistractorSource,
+  seed: number,
+  rules: ChoiceRules,
+): ChoiceGame {
+  if (kinds.length === 0) throw new Error('createChoiceGameFor: no question kinds');
+  if (asked.length === 0) throw new Error('createChoiceGameFor: no questions');
+  const questions = buildQuestions(asked, kinds, sourceFor, createRng(seed), rules);
+  return { session: createSession(asked, seed), questions };
+}
+
+function buildQuestions(
+  asked: readonly string[],
+  kinds: readonly ChoiceKind[],
+  sourceFor: (kind: ChoiceKind) => DistractorSource,
+  rng: Rng,
+  rules: ChoiceRules,
+): ChoiceQuestion[] {
+  return asked.map((countryId): ChoiceQuestion => {
     const kind = kinds.length > 1 ? pick(kinds, rng) : kinds[0]!;
     const src = sourceFor(kind);
     const correctId = src.optionId(countryId);
@@ -114,7 +144,6 @@ export function createChoiceGame(
     );
     return { countryId, kind, options, correctId };
   });
-  return { session: createSession(asked, seed), questions };
 }
 
 export function isCorrectChoice(question: ChoiceQuestion, optionId: string): boolean {

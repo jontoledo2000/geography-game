@@ -6,7 +6,12 @@ import {
   type PlaceRules,
 } from '../../core/game/place.ts';
 import { evaluatePlacement, toleranceKm } from '../../core/game/placement.ts';
-import { nextQuestion, submitAnswer, type SessionState } from '../../core/game/session.ts';
+import {
+  createSession,
+  nextQuestion,
+  submitAnswer,
+  type SessionState,
+} from '../../core/game/session.ts';
 import { pointInPolygon } from '../../core/geo/geometry.ts';
 import { bboxCentre, clampPieceOffset, pieceOf, type Piece } from '../../core/geo/piece.ts';
 import type { BBox, MapDataset, Point, Polygon } from '../../core/geo/types.ts';
@@ -81,8 +86,11 @@ export function initPlaceGame(
   seed: number,
   gameKey: number,
   rules: PlaceRules = PLACE_RULES,
+  questions?: readonly string[],
 ): PlaceGameState {
-  const session = createPlaceGame(set, dataset, seed, rules);
+  const session = questions
+    ? createSession(questions, seed)
+    : createPlaceGame(set, dataset, seed, rules);
   return {
     gameKey,
     session,

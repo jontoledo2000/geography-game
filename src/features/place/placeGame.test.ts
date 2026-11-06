@@ -222,3 +222,11 @@ describe('spawnFrame (new piece too large for the view)', () => {
     expect(Math.max(x1 - x0, y1 - y0) * 2).toBeGreaterThan(390); // does not fit: will be framed
   });
 });
+
+describe('initPlaceGame with explicit questions', () => {
+  it('uses them in order and starts with the first piece', () => {
+    const s = initPlaceGame(europeExtended, europe, 5, 1, undefined, ['ITA', 'ESP']);
+    expect(s.session.questions).toEqual(['ITA', 'ESP']);
+    expect(s.piece.countryId).toBe('ITA');
+  });
+});

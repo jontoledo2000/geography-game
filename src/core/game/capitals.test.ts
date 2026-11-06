@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { capitalsData } from '../../data/choiceData.ts';
 import { europe } from '../../data/europe.ts';
-import { europeExtended, GAME_SETS } from '../../data/gameSets.ts';
+import { europeExtended, europeWithTranscontinental, GAME_SETS } from '../../data/gameSets.ts';
 import { parseSeed } from '../seed.ts';
-import { CAPITALS_RULES, capitalKinds, capitalsEligible, createCapitalsGame } from './capitals.ts';
+import {
+  CAPITALS_RULES,
+  capitalKinds,
+  capitalsEligible,
+  createCapitalsGame,
+  createCapitalsGameFor,
+} from './capitals.ts';
 import type { ChoiceQuestion } from './choice.ts';
 
 const DIRECTIONS = ['mix', 'to-country', 'from-country'] as const;
@@ -119,3 +125,19 @@ const CAPITALS_REFERENCE: readonly string[] = [
   'AND country-to-capital cap:AND cap:LUX cap:CHE cap:FRA',
   'IRL country-to-capital cap:GBR cap:LUX cap:IRL city:Q36647',
 ];
+
+describe('createCapitalsGameFor', () => {
+  it('asks exactly the given countries in order', () => {
+    const asked = ['NLD', 'CHE', 'KAZ'];
+    const game = createCapitalsGameFor(
+      asked,
+      europeWithTranscontinental,
+      europe,
+      capitalsData,
+      3,
+      'from-country',
+    );
+    expect(game.questions.map((q) => q.countryId)).toEqual(asked);
+    expect(game.questions.every((q) => q.kind === 'country-to-capital')).toBe(true);
+  });
+});

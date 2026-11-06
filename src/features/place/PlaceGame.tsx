@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { answeredResults } from '../../core/learning/answers.ts';
 import { screenToMap, type Camera } from '../../core/camera/camera.ts';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { PLACE_RULES } from '../../core/game/place.ts';
@@ -52,7 +53,11 @@ export interface PlaceGameProps {
   readonly seed: number;
   /** New key = new game: the parent remounts this screen, cancelling any pending timer. */
   readonly gameKey: number;
+  /** Explicit, ordered questions (guided sessions, reviews); default: drawn from the set by seed. */
+  readonly questions?: readonly string[];
   readonly onFinish: (result: PlaceResult) => void;
+  /** Called once per newly answered question (before Continue). */
+  readonly onAnswer?: (result: PlaceResult) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
 }
@@ -62,14 +67,16 @@ export function PlaceGame({
   set,
   seed,
   gameKey,
+  questions,
   onFinish,
+  onAnswer,
   onRestart,
   onAbandon,
 }: PlaceGameProps) {
   const { t, countryName } = useI18n();
   const reducer = useMemo(() => placeGameReducer(dataset, PLACE_RULES), [dataset]);
   const [state, dispatch] = useReducer(reducer, null, () =>
-    initPlaceGame(set, dataset, seed, gameKey),
+    initPlaceGame(set, dataset, seed, gameKey, PLACE_RULES, questions),
   );
   const stateRef = useRef(state);
   const mapRef = useRef<MapHandle>(null);
@@ -218,6 +225,15 @@ export function PlaceGame({
   useEffect(() => {
     if (phase.kind === 'finished') onFinish({ session, log: state.log });
   }, [phase.kind, session, state.log, onFinish]);
+
+  const reported = useRef(0);
+  useEffect(() => {
+    const answered = answeredResults(session).length;
+    if (answered > reported.current) {
+      reported.current = answered;
+      onAnswer?.({ session, log: state.log });
+    }
+  }, [session, state.log, onAnswer]);
 
   const pieceState = state.dragging
     ? 'dragging'

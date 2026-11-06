@@ -4,7 +4,13 @@ import { europe } from '../../data/europe.ts';
 import { europeExtended, GAME_SETS } from '../../data/gameSets.ts';
 import { parseSeed } from '../seed.ts';
 import type { ChoiceQuestion } from './choice.ts';
-import { createFlagsGame, FLAGS_RULES, flagKinds, flagsEligible } from './flags.ts';
+import {
+  createFlagsGame,
+  createFlagsGameFor,
+  FLAGS_RULES,
+  flagKinds,
+  flagsEligible,
+} from './flags.ts';
 import { nearestIds } from './nearest.ts';
 
 const DIRECTIONS = ['mix', 'to-country', 'from-country'] as const;
@@ -96,3 +102,15 @@ const FLAGS_REFERENCE: readonly string[] = [
   'AND country-to-flag AND MDA ITA LIE',
   'IRL country-to-flag GBR LUX IRL ROU',
 ];
+
+describe('createFlagsGameFor', () => {
+  it('asks exactly the given countries in order, distractors from the whole set', () => {
+    const asked = ['LUX', 'ESP', 'MLT'];
+    const game = createFlagsGameFor(asked, europeExtended, europe, flagsData, 7, 'mix');
+    expect(game.questions.map((q) => q.countryId)).toEqual(asked);
+    expect(game.session.questions).toEqual(asked);
+    const pool = new Set(flagsEligible(europeExtended, europe, flagsData));
+    for (const q of game.questions) for (const o of q.options) expect(pool.has(o)).toBe(true);
+    expect(createFlagsGameFor(asked, europeExtended, europe, flagsData, 7, 'mix')).toEqual(game);
+  });
+});

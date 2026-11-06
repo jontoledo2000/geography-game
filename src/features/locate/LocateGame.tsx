@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { answeredResults } from '../../core/learning/answers.ts';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import { LOCATE_RULES } from '../../core/game/locate.ts';
 import type { SessionState } from '../../core/game/session.ts';
@@ -26,7 +27,11 @@ export interface LocateGameProps {
   readonly seed: number;
   /** New key = new game: the parent remounts this screen, cancelling any pending timer. */
   readonly gameKey: number;
+  /** Explicit, ordered questions (guided sessions, reviews); default: drawn from the set by seed. */
+  readonly questions?: readonly string[];
   readonly onFinish: (session: SessionState) => void;
+  /** Called once per newly answered question (before Continue), with the whole session. */
+  readonly onAnswer?: (session: SessionState) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
 }
@@ -36,14 +41,16 @@ export function LocateGame({
   set,
   seed,
   gameKey,
+  questions,
   onFinish,
+  onAnswer,
   onRestart,
   onAbandon,
 }: LocateGameProps) {
   const { t, countryName } = useI18n();
   const reducer = useMemo(() => locateGameReducer(set, dataset, LOCATE_RULES), [set, dataset]);
   const [state, dispatch] = useReducer(reducer, null, () =>
-    initLocateGame(set, dataset, seed, gameKey),
+    initLocateGame(set, dataset, seed, gameKey, questions),
   );
 
   const { session, feedback } = state;
@@ -90,6 +97,15 @@ export function LocateGame({
   useEffect(() => {
     if (phase.kind === 'finished') onFinish(session);
   }, [phase.kind, session, onFinish]);
+
+  const reported = useRef(0);
+  useEffect(() => {
+    const answered = answeredResults(session).length;
+    if (answered > reported.current) {
+      reported.current = answered;
+      onAnswer?.(session);
+    }
+  }, [session, onAnswer]);
 
   return (
     <div className="game">

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
-import { CAPITALS_RULES, createCapitalsGame } from '../../core/game/capitals.ts';
+import { answeredResults } from '../../core/learning/answers.ts';
+import {
+  CAPITALS_RULES,
+  createCapitalsGame,
+  createCapitalsGameFor,
+} from '../../core/game/capitals.ts';
 import type { ChoiceQuestion, ChoiceRules, Direction } from '../../core/game/choice.ts';
-import { createFlagsGame, FLAGS_RULES } from '../../core/game/flags.ts';
+import { createFlagsGame, createFlagsGameFor, FLAGS_RULES } from '../../core/game/flags.ts';
 import type { GameSet } from '../../core/game/gameSet.ts';
 import type { SessionState } from '../../core/game/session.ts';
 import type { MapDataset } from '../../core/geo/types.ts';
@@ -43,7 +48,11 @@ export interface ChoiceGameProps {
   readonly direction: Direction;
   /** New key = new game: the parent remounts this screen, cancelling any pending timer. */
   readonly gameKey: number;
+  /** Explicit, ordered questions (reviews); default: drawn from the set by seed. */
+  readonly questions?: readonly string[];
   readonly onFinish: (result: ChoiceResult) => void;
+  /** Called once per newly answered question (before Continue). */
+  readonly onAnswer?: (result: ChoiceResult) => void;
   readonly onRestart: () => void;
   readonly onAbandon: () => void;
 }
@@ -62,7 +71,9 @@ export function ChoiceGame({
   seed,
   direction,
   gameKey,
+  questions,
   onFinish,
+  onAnswer,
   onRestart,
   onAbandon,
 }: ChoiceGameProps) {
@@ -71,9 +82,13 @@ export function ChoiceGame({
   const reducer = useMemo(() => choiceGameReducer(rules), [rules]);
   const [state, dispatch] = useReducer(reducer, null, () =>
     initChoiceGame(
-      mode === 'flags'
-        ? createFlagsGame(set, dataset, flagsData, seed, direction)
-        : createCapitalsGame(set, dataset, capitalsData, seed, direction),
+      questions
+        ? mode === 'flags'
+          ? createFlagsGameFor(questions, set, dataset, flagsData, seed, direction)
+          : createCapitalsGameFor(questions, set, dataset, capitalsData, seed, direction)
+        : mode === 'flags'
+          ? createFlagsGame(set, dataset, flagsData, seed, direction)
+          : createCapitalsGame(set, dataset, capitalsData, seed, direction),
       gameKey,
     ),
   );
@@ -126,6 +141,15 @@ export function ChoiceGame({
   useEffect(() => {
     if (phase.kind === 'finished') onFinish({ questions: state.questions, session });
   }, [phase.kind, session, state.questions, onFinish]);
+
+  const reported = useRef(0);
+  useEffect(() => {
+    const answered = answeredResults(session).length;
+    if (answered > reported.current) {
+      reported.current = answered;
+      onAnswer?.({ questions: state.questions, session });
+    }
+  }, [session, state.questions, onAnswer]);
 
   const name = (optionId: string) => optionLabel(optionId, locale);
   const prompt = (() => {
