@@ -28,7 +28,8 @@ export const SIZE_WARN_RATIO = 0.7;
 
 export type LoadResult =
   | { readonly kind: 'ok' | 'fresh' | 'unavailable'; readonly doc: ProgressDoc }
-  | { readonly kind: 'invalid'; readonly doc: ProgressDoc; readonly preservedKey: string | null }
+  /** Unreadable: kept untouched; the first save copies it aside before writing (never at load). */
+  | { readonly kind: 'invalid'; readonly doc: ProgressDoc }
   | { readonly kind: 'newer'; readonly schema: number; readonly doc: ProgressDoc };
 
 export type SaveResult =
@@ -42,6 +43,8 @@ export type SaveResult =
   | { readonly kind: 'read-only' };
 
 export interface ExternalChange {
+  /** The other tab's document as parsed. */
+  readonly incoming: ProgressDoc;
   /** Memory merged with the other tab's document. */
   readonly doc: ProgressDoc;
   /** Memory lacked something the other tab saved. */
@@ -67,6 +70,8 @@ export function openProgressStore(
   let mode: 'writable' | 'read-only' | 'unavailable' = storage ? 'writable' : 'unavailable';
   let lastText: string | null = null;
   let lastDoc: ProgressDoc | null = null;
+  /** Unreadable texts already copied aside (each one at most once). */
+  const preserved = new Set<string>();
 
   function load(): LoadResult {
     if (!storage) return { kind: 'unavailable', doc: emptyProgress() };
@@ -88,14 +93,8 @@ export function openProgressStore(
       mode = 'read-only';
       return { kind: 'newer', schema: parsed.schema, doc: emptyProgress() };
     }
-    const preservedKey = `${PROGRESS_KEY}:invalid:${now()}`;
-    try {
-      storage.setItem(preservedKey, raw);
-      return { kind: 'invalid', doc: emptyProgress(), preservedKey };
-    } catch {
-      mode = 'read-only';
-      return { kind: 'invalid', doc: emptyProgress(), preservedKey: null };
-    }
+    // Pure: no write here (it may run during a render). save() preserves it before overwriting.
+    return { kind: 'invalid', doc: emptyProgress() };
   }
 
   function save(doc: ProgressDoc): SaveResult {
@@ -113,7 +112,11 @@ export function openProgressStore(
           else if (parsed.kind === 'newer') {
             mode = 'read-only';
             return { kind: 'read-only' };
-          } else storage.setItem(`${PROGRESS_KEY}:invalid:${now()}`, raw);
+          } else if (!preserved.has(raw)) {
+            // Throws if it cannot be copied: then the unreadable text is never overwritten.
+            storage.setItem(`${PROGRESS_KEY}:invalid:${now()}`, raw);
+            preserved.add(raw);
+          }
         }
       }
       const merged = stored ? mergeProgress(stored, doc).doc : doc;
@@ -139,6 +142,7 @@ export function openProgressStore(
     if (parsed.kind !== 'ok') return null;
     const intoMemory = mergeProgress(memory, parsed.doc);
     return {
+      incoming: parsed.doc,
       doc: intoMemory.doc,
       changed: grew(intoMemory),
       needsRepair: grew(mergeProgress(parsed.doc, memory)),

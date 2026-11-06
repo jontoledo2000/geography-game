@@ -3,7 +3,13 @@ import { getMessages } from '../../i18n/i18n.ts';
 import { saveNotices } from './saveNotices.ts';
 
 const t = getMessages('es').learning.save;
-const base = { status: 'saved', nearLimit: false, otherTab: false, clockWrong: false } as const;
+const base = {
+  status: 'saved',
+  loadedInvalid: false,
+  nearLimit: false,
+  otherTab: false,
+  clockWrong: false,
+} as const;
 
 describe('saveNotices', () => {
   it('nothing when saving works', () => {
@@ -24,6 +30,10 @@ describe('saveNotices', () => {
       t.nearLimit,
       t.otherTab,
     ]);
+  });
+
+  it('keeps the unreadable-document notice for the whole session', () => {
+    expect(saveNotices({ ...base, loadedInvalid: true }, t)).toEqual([t.preserved]);
   });
 
   it('never promises permanent storage', () => {

@@ -73,28 +73,40 @@ describe('openProgressStore', () => {
     expect(openProgressStore(st, now).load()).toEqual({ kind: 'ok', doc });
   });
 
-  it('preserves an unreadable document under another key and never overwrites it', () => {
+  it('load never writes; the first save preserves an unreadable document exactly once', () => {
     const st = new FakeStorage();
     st.data.set(PROGRESS_KEY, '{broken');
-    const store = openProgressStore(st, now);
-    expect(store.load()).toEqual({
-      kind: 'invalid',
-      doc: emptyProgress(),
-      preservedKey: `${PROGRESS_KEY}:invalid:1234`,
-    });
-    expect(st.data.get(`${PROGRESS_KEY}:invalid:1234`)).toBe('{broken');
+    let clock = 1000;
+    const store = openProgressStore(st, () => clock++);
+    expect(store.load()).toEqual({ kind: 'invalid', doc: emptyProgress() });
+    expect(store.load().kind).toBe('invalid');
+    expect(st.writes).toBe(0);
     store.save(withSession(emptyProgress(), session(A, [['ESP', 0, 0]])));
-    expect(st.data.get(`${PROGRESS_KEY}:invalid:1234`)).toBe('{broken');
+    store.save(
+      withSession(
+        emptyProgress(),
+        session(A, [
+          ['ESP', 0, 0],
+          ['FRA', 0, 0],
+        ]),
+      ),
+    );
+    const copies = [...st.data.keys()].filter((k) => k.startsWith(`${PROGRESS_KEY}:invalid:`));
+    expect(copies).toHaveLength(1);
+    expect(st.data.get(copies[0]!)).toBe('{broken');
+    expect(stored(st).sessions[0]!.a).toHaveLength(2);
   });
 
-  it('read-only when the unreadable copy cannot be preserved', () => {
+  it('never overwrites an unreadable document it could not preserve', () => {
     const st = new FakeStorage();
     st.data.set(PROGRESS_KEY, '{broken');
-    st.failSet = true;
     const store = openProgressStore(st, now);
-    expect(store.load()).toEqual({ kind: 'invalid', doc: emptyProgress(), preservedKey: null });
+    store.load();
+    st.failSet = true;
+    expect(store.save(withSession(emptyProgress(), session(A, [['ESP', 0, 0]]))).kind).toBe(
+      'failed',
+    );
     st.failSet = false;
-    expect(store.save(emptyProgress())).toEqual({ kind: 'read-only' });
     expect(st.data.get(PROGRESS_KEY)).toBe('{broken');
   });
 
@@ -152,6 +164,8 @@ describe('openProgressStore', () => {
       needsRepair: false,
     });
     expect(store.external('{broken', doc)).toBeNull();
+    const other = withSession(emptyProgress(), session(B, [['FRA', 0, 0]]));
+    expect(store.external(serializeProgress(other), doc)!.incoming).toEqual(other);
     expect(store.external(null, doc)).toBeNull();
   });
 

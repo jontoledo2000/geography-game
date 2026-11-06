@@ -12,6 +12,7 @@ import {
   type LoadResult,
   type SaveResult,
 } from '../../platform/progressStore.ts';
+import { mergeProgress } from '../../core/learning/merge.ts';
 import { recordAnswers } from './recording.ts';
 
 export type SaveStatus = LoadResult['kind'] | SaveResult['kind'] | 'too-large';
@@ -21,6 +22,8 @@ export interface ProgressState {
   /** How the document was loaded (welcome screen when 'fresh' or empty). */
   readonly loaded: LoadResult;
   readonly status: SaveStatus;
+  /** The stored document was unreadable when the app opened (kept aside, never deleted). */
+  readonly loadedInvalid: boolean;
   readonly nearLimit: boolean;
   /** Another tab wrote progress since this one opened. */
   readonly otherTab: boolean;
@@ -72,8 +75,13 @@ export function useProgress(): ProgressState {
       const change = store.external(e.newValue, progressRef.current);
       if (!change) return;
       setOtherTab(true);
-      if (change.changed) setProgress(change.doc);
-      else if (change.needsRepair) save(progressRef.current);
+      // Merge into the live state (not the ref): an answer recorded but not yet committed survives.
+      if (change.changed) {
+        setProgress((doc) => {
+          const merged = mergeProgress(doc, change.incoming);
+          return merged.added + merged.extended > 0 ? merged.doc : doc;
+        });
+      } else if (change.needsRepair) save(progressRef.current);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -86,5 +94,15 @@ export function useProgress(): ProgressState {
 
   const replace = useCallback((doc: ProgressDoc) => setProgress(doc), []);
 
-  return { progress, loaded, status, nearLimit, otherTab, clockWrong, record, replace };
+  return {
+    progress,
+    loaded,
+    status,
+    loadedInvalid: loaded.kind === 'invalid',
+    nearLimit,
+    otherTab,
+    clockWrong,
+    record,
+    replace,
+  };
 }

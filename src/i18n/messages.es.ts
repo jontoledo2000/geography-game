@@ -183,7 +183,8 @@ export const es = {
     },
     save: {
       notSaving: 'El progreso no se está guardando en este navegador.',
-      preserved: 'Tu progreso guardado no se podía leer: lo hemos apartado sin borrarlo.',
+      preserved:
+        'Tu progreso guardado no se podía leer. No lo hemos borrado: en este navegador empiezas de nuevo.',
       newer: 'Este progreso es de una versión más reciente de la app: no se modificará.',
       tooLarge: 'El progreso es demasiado grande para guardarlo en este navegador.',
       nearLimit: 'El progreso ocupa casi todo el espacio del navegador. Haz una copia.',

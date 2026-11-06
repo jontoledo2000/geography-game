@@ -3,6 +3,7 @@ import type { SaveStatus } from './useProgress.ts';
 
 export interface SaveFlags {
   readonly status: SaveStatus;
+  readonly loadedInvalid: boolean;
   readonly nearLimit: boolean;
   readonly otherTab: boolean;
   readonly clockWrong: boolean;
@@ -12,7 +13,7 @@ export interface SaveFlags {
 export function saveNotices(flags: SaveFlags, t: Messages['learning']['save']): readonly string[] {
   const out: string[] = [];
   if (flags.clockWrong) out.push(t.clock);
-  if (flags.status === 'invalid') out.push(t.preserved);
+  if (flags.loadedInvalid) out.push(t.preserved);
   if (flags.status === 'newer') out.push(t.newer);
   if (flags.status === 'too-large') out.push(t.tooLarge);
   if (['unavailable', 'failed', 'read-only'].includes(flags.status)) out.push(t.notSaving);

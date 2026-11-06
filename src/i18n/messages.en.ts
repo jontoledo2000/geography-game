@@ -179,7 +179,8 @@ export const en: Messages = {
     },
     save: {
       notSaving: 'Progress is not being saved in this browser.',
-      preserved: 'Your saved progress could not be read: it was set aside, not deleted.',
+      preserved:
+        'Your saved progress could not be read. It was not deleted: you start again in this browser.',
       newer: 'This progress comes from a newer version of the app: it will not be changed.',
       tooLarge: 'Progress is too large to be saved in this browser.',
       nearLimit: 'Progress is using almost all of the browser storage. Make a copy.',
