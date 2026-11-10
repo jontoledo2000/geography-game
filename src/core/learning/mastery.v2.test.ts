@@ -294,6 +294,26 @@ describe('counting policy v2: formats and contexts', () => {
     const both = doc(fc(1), lesson(2, [['ESP', 0, 'cf']]), fc(4), fc(8));
     expect(levelOf(item(both, 'flag'), 'flag')).toBe('mastered');
   });
+
+  it('review A-1: an assisted first answer never supplies a direction for mastered', () => {
+    const cf = (d: number): LessonSession => lesson(d, [['ESP', 0, 'cf']]);
+    for (const helped of ['fc2', 'mf'] as const) {
+      const it = item(doc(lesson(1, [['ESP', 0, helped]]), cf(2), cf(4), cf(8)), 'flag');
+      expect(it.box).toBe(4);
+      expect(it.firstInDirection).toEqual([false, true]);
+      expect(levelOf(it, 'flag')).toBe('known');
+    }
+    const capital = item(
+      doc(lesson(1, [['ESP', 0, 'ck2']]), ...[2, 4, 8].map((d) => lesson(d, [['ESP', 0, 'kc']]))),
+      'capital',
+    );
+    expect(levelOf(capital, 'capital')).toBe('known');
+  });
+
+  it('review A-1: a retry as the first answer supplies neither direction nor a strong first', () => {
+    const it = item(doc(lesson(1, [['ESP', 0, 'tf', 1]])));
+    expect([it.box, it.strongFirst]).toEqual([1, false]);
+  });
 });
 
 describe('counting policy v2: sessions and days', () => {

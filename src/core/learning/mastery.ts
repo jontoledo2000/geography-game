@@ -178,7 +178,8 @@ export function deriveItems(
         day,
         outcome: e.outcome,
         strength: e.strength,
-        ...(e.direction === undefined ? {} : { direction: e.direction }),
+        // An assisted answer proves no direction, even when it is the one that creates the item.
+        ...(e.direction === undefined || e.assisted ? {} : { direction: e.direction }),
       };
       items.set(key, foldAnswer(item, answer, counted, rules));
     }
