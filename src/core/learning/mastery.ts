@@ -1,17 +1,15 @@
 import { localDay } from './day.ts';
+import { sessionEvidence, strengthOf } from './evidence.ts';
 import type { Strength } from './formats.ts';
-import {
-  isLessonSession,
-  type AnySession,
-  type Outcome,
-  type ProgressDoc,
-  type SessionContext,
-} from './progress.ts';
-import { skillOfMode, type ModeId, type Skill } from './skills.ts';
+import type { AnySession, Outcome, ProgressDoc } from './progress.ts';
+import type { Skill } from './skills.ts';
 
 /**
- * Mastery per (entity, skill), derived from the answer log (spec §6). Only the first answer of a
- * local day to an item can change its state; every answer is still counted in its statistics.
+ * Mastery per (entity, skill), derived from the answer log (spec S6 Atlas §6). Per item and local
+ * day at most one answer changes its state — the first independent one (design S6 Rutas §4.2):
+ * - assisted answers (help, or a repeat after seeing the answer) never count nor spend the day;
+ * - a right answer does not count after a failure of that item on the same day, assisted or not;
+ * - every answer is still counted in the statistics.
  */
 
 export interface MasteryRules {
@@ -28,7 +26,7 @@ export interface MasteryRules {
 }
 
 export const MASTERY_RULES: MasteryRules = {
-  version: 1,
+  version: 2,
   intervalsDays: [1, 3, 7, 16, 35],
   minGapDays: [0, 1, 2, 4, 8],
   growthAfterMax: 2,
@@ -38,12 +36,7 @@ export const MASTERY_RULES: MasteryRules = {
 
 export type { Strength };
 
-/** How much a right answer proves (§6.2). */
-export function strengthOf(mode: ModeId, context: SessionContext): Strength {
-  if (mode === 'flags' || mode === 'capitals') return 'medium';
-  if (mode === 'locate' && context === 'guided') return 'weak';
-  return 'strong';
-}
+export { strengthOf };
 
 export type Box = 1 | 2 | 3 | 4 | 5;
 
@@ -163,22 +156,31 @@ export function deriveItems(
   today?: number,
 ): ReadonlyMap<string, ItemState> {
   const items = new Map<string, ItemState>();
-  const countedDays = new Set<string>();
+  /** Item-days whose counted answer has been given. */
+  const decided = new Set<string>();
+  /** Item-days with a failure so far: no right answer of that day counts any more. */
+  const tainted = new Set<string>();
   for (const session of [...doc.sessions].sort(bySession)) {
-    if (isLessonSession(session)) continue;
-    const skill = skillOfMode(session.m);
-    const strength = strengthOf(session.m, session.x);
     const day = localDay(session.t, session.z);
     if (today !== undefined && day > today) continue;
-    for (const [entity, outcome, , direction] of session.a) {
-      const key = itemKey(entity, skill);
+    for (const e of sessionEvidence(session)) {
+      const key = itemKey(e.entity, e.skill);
       const dayKey = `${key}#${day}`;
-      const counted = !countedDays.has(dayKey);
-      countedDays.add(dayKey);
-      items.set(
-        key,
-        foldAnswer(items.get(key), { day, outcome, strength, direction }, counted, rules),
-      );
+      const item = items.get(key);
+      const failed = e.outcome !== 0;
+      // The first answer ever creates the item, assisted or not, exactly as before (box 1 or 2).
+      const counted = item
+        ? !e.assisted && !decided.has(dayKey) && (failed || !tainted.has(dayKey))
+        : true;
+      if (counted && !e.assisted) decided.add(dayKey);
+      if (failed) tainted.add(dayKey);
+      const answer: CountedAnswer = {
+        day,
+        outcome: e.outcome,
+        strength: e.strength,
+        ...(e.direction === undefined ? {} : { direction: e.direction }),
+      };
+      items.set(key, foldAnswer(item, answer, counted, rules));
     }
   }
   return items;
