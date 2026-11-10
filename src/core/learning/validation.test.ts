@@ -22,7 +22,7 @@ const at = (
   a,
   ...over,
 });
-const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions });
+const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions });
 const ids = (xs: string[], o: 0 | 1 | 2 = 0): AnswerTuple[] => xs.map((x) => [x, o, 0]);
 
 describe('validationSummary', () => {
@@ -70,7 +70,7 @@ describe('validationSummary', () => {
     expect(validationSummary(d, EUROPE_GROUPS).returning).toEqual({
       days: 2,
       answers: 4,
-      byOrigin: { welcome: 1, today: 1, play: 1, link: 1 },
+      byOrigin: { welcome: 1, today: 1, play: 1, link: 1, skill: 0, path: 0 },
     });
   });
 
@@ -78,7 +78,11 @@ describe('validationSummary', () => {
     expect(validationSummary(doc(), EUROPE_GROUPS)).toEqual({
       start: null,
       learning: { measured: 0, firstTry: 0 },
-      returning: { days: 0, answers: 0, byOrigin: { welcome: 0, today: 0, play: 0, link: 0 } },
+      returning: {
+        days: 0,
+        answers: 0,
+        byOrigin: { welcome: 0, today: 0, play: 0, link: 0, skill: 0, path: 0 },
+      },
     });
   });
 });

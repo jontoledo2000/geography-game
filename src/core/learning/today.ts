@@ -2,7 +2,7 @@ import { createRng, sampleWithoutReplacement } from '../random.ts';
 import { localDay } from './day.ts';
 import type { DidacticGroup, GroupList } from './groups.ts';
 import { canPromote, isDue, isRecentError, itemKey, levelOf, type ItemState } from './mastery.ts';
-import type { ProgressDoc } from './progress.ts';
+import { isLessonSession, type ProgressDoc, type SessionRecord } from './progress.ts';
 import { SKILLS, skillOfMode, type ModeId, type Skill } from './skills.ts';
 
 /** What Hoy recommends and how reviews are built (spec §5). Thresholds live here, versioned. */
@@ -189,14 +189,15 @@ export function recommend(ctx: LearningContext, rules: TodayRules = TODAY_RULES)
   }
 
   const playable = rules.quickModeOrder.filter((m) => ctx.pools[skillOfMode(m)].length > 0);
-  const played = new Set(ctx.doc.sessions.map((s) => skillOfMode(s.m)));
+  const classic = ctx.doc.sessions.filter((s): s is SessionRecord => !isLessonSession(s));
+  const played = new Set(classic.map((s) => skillOfMode(s.m)));
   if (known >= rules.tryMinKnown || expert) {
     const unplayed = playable.map(skillOfMode).find((s) => !played.has(s));
     if (unplayed) return { kind: 'try-skill', skill: unplayed };
   }
 
   const answers = new Map<ModeId, number>();
-  for (const s of ctx.doc.sessions) answers.set(s.m, (answers.get(s.m) ?? 0) + s.a.length);
+  for (const s of classic) answers.set(s.m, (answers.get(s.m) ?? 0) + s.a.length);
   const mode =
     [...playable].sort((a, b) => (answers.get(a) ?? 0) - (answers.get(b) ?? 0))[0] ?? 'locate';
   return { kind: 'quick', mode };

@@ -22,6 +22,8 @@ export interface KeyValueStorage {
 }
 
 export const PROGRESS_KEY = 'geo-app:progress';
+/** The schema 1 document exactly as it was, copied once before the first schema 2 write. */
+export const V1_BACKUP_KEY = 'geo-app:progress:v1-backup';
 /** Prudent budget (§11.4): ~5 MB may be counted in UTF-16 bytes. */
 export const SIZE_BUDGET_CHARS = 2_500_000;
 export const SIZE_WARN_RATIO = 0.7;
@@ -70,6 +72,8 @@ export function openProgressStore(
   let mode: 'writable' | 'read-only' | 'unavailable' = storage ? 'writable' : 'unavailable';
   let lastText: string | null = null;
   let lastDoc: ProgressDoc | null = null;
+  /** Schema the text of `lastText` was written in. */
+  let lastFrom: 1 | 2 = 2;
   /** Unreadable texts already copied aside (each one at most once). */
   const preserved = new Set<string>();
 
@@ -87,6 +91,7 @@ export function openProgressStore(
     if (parsed.kind === 'ok') {
       lastText = raw;
       lastDoc = parsed.doc;
+      lastFrom = parsed.from;
       return { kind: 'ok', doc: parsed.doc };
     }
     if (parsed.kind === 'newer') {
@@ -104,12 +109,17 @@ export function openProgressStore(
       // One synchronous block: read, merge, write.
       const raw = storage.getItem(PROGRESS_KEY);
       let stored: ProgressDoc | null = null;
+      let from: 1 | 2 = 2;
       if (raw !== null) {
-        if (raw === lastText && lastDoc) stored = lastDoc;
-        else {
+        if (raw === lastText && lastDoc) {
+          stored = lastDoc;
+          from = lastFrom;
+        } else {
           const parsed = parseProgress(raw);
-          if (parsed.kind === 'ok') stored = parsed.doc;
-          else if (parsed.kind === 'newer') {
+          if (parsed.kind === 'ok') {
+            stored = parsed.doc;
+            from = parsed.from;
+          } else if (parsed.kind === 'newer') {
             mode = 'read-only';
             return { kind: 'read-only' };
           } else if (!preserved.has(raw)) {
@@ -119,12 +129,18 @@ export function openProgressStore(
           }
         }
       }
+      // Before the first schema 2 write: keep the schema 1 text as it was. Throws if it cannot be
+      // copied, and then nothing is overwritten.
+      if (raw !== null && from === 1 && storage.getItem(V1_BACKUP_KEY) === null) {
+        storage.setItem(V1_BACKUP_KEY, raw);
+      }
       const merged = stored ? mergeProgress(stored, doc).doc : doc;
       const text = serializeProgress(merged);
       if (text.length > maxChars) return { kind: 'failed', reason: 'too-large' };
       if (text !== raw) storage.setItem(PROGRESS_KEY, text);
       lastText = text;
       lastDoc = merged;
+      lastFrom = 2;
       return {
         kind: 'saved',
         doc: merged,

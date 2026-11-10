@@ -22,7 +22,7 @@ const session = (i: string, a: readonly AnswerTuple[]): SessionRecord => ({
   o: 'play',
   a,
 });
-const doc = (...s: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions: s });
+const doc = (...s: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions: s });
 const local = doc(session('aaaaaaaaaaaaaa', [['ESP', 0, 0]]));
 
 describe('planImport', () => {
@@ -58,7 +58,7 @@ describe('planImport', () => {
   });
 
   it('rejects a file from a newer version', () => {
-    expect(planImport('{"schema":2,"sessions":[]}', local)).toEqual({ kind: 'newer' });
+    expect(planImport('{"schema":3,"sessions":[]}', local)).toEqual({ kind: 'newer' });
   });
 
   it('rejects a merge that would exceed the size limit', () => {
@@ -85,7 +85,7 @@ describe('file helpers', () => {
 
 describe('publication fixes: manipulated files, future dates, honest confirmation', () => {
   const t = getMessages('es').learning.data;
-  const file = (sessions: unknown[]) => JSON.stringify({ schema: 1, sessions });
+  const file = (sessions: unknown[]) => JSON.stringify({ schema: 2, sessions });
   const valid = session('dddddddddddddd', [['ITA', 0, 0]]);
 
   it.each([
@@ -152,7 +152,7 @@ describe('future sessions already stored', () => {
     const futureDated = { ...future, t: T0 + 30 * 86_400_000 };
     const current = doc(futureDated);
     const r = planImport(
-      JSON.stringify({ schema: 1, sessions: [futureDated] }),
+      JSON.stringify({ schema: 2, sessions: [futureDated] }),
       current,
       undefined,
       today,

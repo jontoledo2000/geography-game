@@ -43,7 +43,7 @@ function at(
     ...over,
   };
 }
-const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions });
+const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions });
 const locate = (d: number, a: readonly AnswerTuple[], x: SessionContext = 'free') =>
   at(d, 'locate', x, a);
 const item = (d: ProgressDoc, entity: string, skill: Parameters<typeof itemKey>[1] = 'location') =>

@@ -101,7 +101,7 @@ describe('combineSessions', () => {
 
 describe('parseProgress / serializeProgress', () => {
   const doc: ProgressDoc = {
-    schema: 1,
+    schema: 2,
     sessions: [
       session('3kq9z0d1x7a2mf', [X, Y, Z]),
       session('aaaaaaaaaaaaaa', [['DEU', 0, 0, 1]], { m: 'flags', x: 'review', o: 'today' }),
@@ -110,18 +110,19 @@ describe('parseProgress / serializeProgress', () => {
   };
 
   it('round-trips', () => {
-    expect(parseProgress(serializeProgress(doc))).toEqual({ kind: 'ok', doc });
+    expect(parseProgress(serializeProgress(doc))).toEqual({ kind: 'ok', from: 2, doc });
   });
 
   it('accepts an empty document', () => {
     expect(parseProgress('{"schema":1,"sessions":[]}')).toEqual({
       kind: 'ok',
+      from: 1,
       doc: emptyProgress(),
     });
   });
 
   const raw = (sessions: unknown[], extra: Record<string, unknown> = {}) =>
-    JSON.stringify({ schema: 1, sessions, ...extra });
+    JSON.stringify({ schema: 2, sessions, ...extra });
   const s = (over: Record<string, unknown>) => ({ ...session('aaaaaaaaaaaaaa', [X]), ...over });
 
   it.each([
@@ -165,7 +166,7 @@ describe('parseProgress / serializeProgress', () => {
   });
 
   it('reports a newer schema without touching it', () => {
-    expect(parseProgress('{"schema":2,"sessions":[]}')).toEqual({ kind: 'newer', schema: 2 });
+    expect(parseProgress('{"schema":3,"sessions":[]}')).toEqual({ kind: 'newer', schema: 3 });
   });
 
   it('rejects a missing or older schema', () => {
@@ -187,7 +188,7 @@ describe('parseProgress / serializeProgress', () => {
       ['LUX', 0, 0, 1],
     ];
     const one = serializeProgress({
-      schema: 1,
+      schema: 2,
       sessions: [session('3kq9z0d1x7a2mf', answers, { m: 'flags' })],
     });
     expect(one.length).toBeLessThan(320);
@@ -202,7 +203,7 @@ describe('review fixes (Task 2)', () => {
 
   it('M5: an answer right at the first attempt cannot carry wrong answers', () => {
     const raw = JSON.stringify({
-      schema: 1,
+      schema: 2,
       sessions: [{ ...session('aaaaaaaaaaaaaa', []), a: [['ESP', 0, ['FRA']]] }],
     });
     expect(parseProgress(raw).kind).toBe('invalid');
@@ -216,7 +217,7 @@ describe('review fixes (Task 2)', () => {
   it('parsed sessions come back with a fixed key order', () => {
     const rec = session('aaaaaaaaaaaaaa', [X]);
     const reversed = Object.fromEntries(Object.entries(rec).reverse());
-    const r = parseProgress(JSON.stringify({ sessions: [reversed], schema: 1 }));
+    const r = parseProgress(JSON.stringify({ sessions: [reversed], schema: 2 }));
     expect(r.kind).toBe('ok');
     if (r.kind === 'ok') expect(Object.keys(r.doc.sessions[0]!)).toEqual(Object.keys(rec));
   });

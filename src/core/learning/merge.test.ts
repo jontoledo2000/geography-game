@@ -3,6 +3,7 @@ import { conflictCopyId, fnv1a32, mergeProgress, upsertSession } from './merge.t
 import {
   emptyProgress,
   serializeProgress,
+  type AnySession,
   type AnswerTuple,
   type ProgressDoc,
   type SessionRecord,
@@ -29,7 +30,7 @@ function session(
     ...over,
   };
 }
-const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions });
+const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions });
 
 const X: AnswerTuple = ['ESP', 0, 0];
 const Y: AnswerTuple = ['FRA', 1, ['BEL']];
@@ -242,8 +243,8 @@ describe('review fixes (Tasks 2–3)', () => {
       return doc(...sessions.values());
     }
     const strip = (id: string) => id.replace(/-c[0-9a-z]{1,8}$/, '');
-    const key = (s: SessionRecord) => JSON.stringify([s.t, s.z, s.m, s.g, s.s, s.v, s.x, s.o]);
-    const isPrefix = (a: readonly AnswerTuple[], b: readonly AnswerTuple[]) =>
+    const key = (s: AnySession) => JSON.stringify([s.t, s.z, s.m, s.g, s.s, s.v, s.x, s.o]);
+    const isPrefix = (a: readonly unknown[], b: readonly unknown[]) =>
       a.length <= b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
 
     it('commutative, associative, idempotent and lossless on 300 random triples', () => {

@@ -3,7 +3,8 @@ import {
   isValidSession,
   normalizeSession,
   type ProgressDoc,
-  type SessionRecord,
+  isLessonSession,
+  type AnySession,
 } from './progress.ts';
 
 /**
@@ -26,14 +27,18 @@ export function fnv1a32(text: string): number {
 
 const COPY_SUFFIX = /-c[0-9a-z]{1,8}$/;
 const baseId = (id: string) => id.replace(COPY_SUFFIX, '');
-const withId = (r: SessionRecord, i: string): SessionRecord => normalizeSession({ ...r, i });
+const withId = (r: AnySession, i: string): AnySession => normalizeSession({ ...r, i });
 
 /** Content of a version under its base id, independent of key order. */
-const canonical = (r: SessionRecord) =>
-  JSON.stringify([baseId(r.i), r.t, r.z, r.m, r.g, r.s, r.v, r.x, r.o, r.a]);
+const canonical = (r: AnySession) => {
+  const fields: unknown[] = [baseId(r.i), r.t, r.z, r.m, r.g, r.s, r.v, r.x, r.o, r.a];
+  // Classic sessions keep the exact text of schema 1: stored conflict-copy ids stay valid.
+  if (isLessonSession(r)) fields.push(r.n, r.q);
+  return JSON.stringify(fields);
+};
 
 /** Id of the conflict copy of a session version: base id + `-c` + hash of its content. */
-export function conflictCopyId(record: SessionRecord): string {
+export function conflictCopyId(record: AnySession): string {
   return `${baseId(record.i)}-c${fnv1a32(canonical(record)).toString(36)}`;
 }
 
@@ -41,14 +46,14 @@ export function conflictCopyId(record: SessionRecord): string {
  * Every version of one base id, reduced to the maximal ones (a version that is a prefix of another
  * disappears), sorted canonically. The first keeps the base id; the others become conflict copies.
  */
-function resolveVersions(versions: readonly SessionRecord[]): SessionRecord[] {
+function resolveVersions(versions: readonly AnySession[]): AnySession[] {
   // Fast path: a single version that is not a conflict copy (the common case).
   if (versions.length === 1 && !COPY_SUFFIX.test(versions[0]!.i)) {
     return [normalizeSession(versions[0]!)];
   }
   const normal = versions.map((v) => withId(v, baseId(v.i)));
   const byLength = [...normal].sort((x, y) => y.a.length - x.a.length);
-  const kept: SessionRecord[] = [];
+  const kept: AnySession[] = [];
   for (const v of byLength) {
     if (!kept.some((k) => combineSessions(k, v).kind !== 'conflict')) kept.push(v);
   }
@@ -59,12 +64,12 @@ function resolveVersions(versions: readonly SessionRecord[]): SessionRecord[] {
   return sorted.map(({ v }, n) => (n === 0 ? v : withId(v, conflictCopyId(v))));
 }
 
-function bySession(a: SessionRecord, b: SessionRecord): number {
+function bySession(a: AnySession, b: AnySession): number {
   return a.t - b.t || (a.i < b.i ? -1 : a.i > b.i ? 1 : 0);
 }
 
-function mergeSessions(all: readonly SessionRecord[]): SessionRecord[] {
-  const groups = new Map<string, SessionRecord[]>();
+function mergeSessions(all: readonly AnySession[]): AnySession[] {
+  const groups = new Map<string, AnySession[]>();
   for (const s of all) {
     const key = baseId(s.i);
     const group = groups.get(key);
@@ -87,7 +92,7 @@ export interface MergeReport {
 export function mergeProgress(a: ProgressDoc, b: ProgressDoc): MergeReport {
   const sessions = mergeSessions([...a.sessions, ...b.sessions]);
   const contentOfA = new Set(a.sessions.map(canonical));
-  const byBaseOfA = new Map<string, SessionRecord[]>();
+  const byBaseOfA = new Map<string, AnySession[]>();
   for (const s of a.sessions) {
     const key = baseId(s.i);
     byBaseOfA.set(key, [...(byBaseOfA.get(key) ?? []), withId(s, key)]);
@@ -108,7 +113,7 @@ export function mergeProgress(a: ProgressDoc, b: ProgressDoc): MergeReport {
     added += 1;
     if (COPY_SUFFIX.test(s.i)) conflicts.push({ id: base, copyId: s.i });
   }
-  return { doc: { schema: 1, sessions }, added, extended, conflicts };
+  return { doc: { schema: 2, sessions }, added, extended, conflicts };
 }
 
 export type UpsertChange = 'inserted' | 'extended' | 'unchanged' | 'conflict' | 'rejected';
@@ -121,7 +126,7 @@ export type UpsertChange = 'inserted' | 'extended' | 'unchanged' | 'conflict' | 
  */
 export function upsertSession(
   doc: ProgressDoc,
-  record: SessionRecord,
+  record: AnySession,
 ): { readonly doc: ProgressDoc; readonly change: UpsertChange } {
   if (!isValidSession(record)) return { doc, change: 'rejected' };
   const index = doc.sessions.findIndex((s) => s.i === record.i);
@@ -134,7 +139,7 @@ export function upsertSession(
   const current = doc.sessions[index]!;
   const combined = combineSessions(current, record);
   if (combined.kind === 'conflict') {
-    return { doc: mergeProgress(doc, { schema: 1, sessions: [record] }).doc, change: 'conflict' };
+    return { doc: mergeProgress(doc, { schema: 2, sessions: [record] }).doc, change: 'conflict' };
   }
   if (combined.record === current || combined.kind === 'same') return { doc, change: 'unchanged' };
   const next = normalizeSession(combined.record);

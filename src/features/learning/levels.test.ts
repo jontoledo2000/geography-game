@@ -22,7 +22,7 @@ const at = (d: number, i: string, a: readonly AnswerTuple[]): SessionRecord => (
   o: 'play',
   a,
 });
-const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions });
+const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions });
 const pool = skillPool('location', europeExtended, europe, {
   flags: flagsData,
   capitals: capitalsData,

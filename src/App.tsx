@@ -21,11 +21,12 @@ import {
   MASTERY_RULES,
   type Level,
 } from './core/learning/mastery.ts';
-import type {
-  ProgressDoc,
-  SessionContext,
-  SessionMeta,
-  SessionOrigin,
+import {
+  isLessonSession,
+  type ProgressDoc,
+  type SessionContext,
+  type SessionMeta,
+  type SessionOrigin,
 } from './core/learning/progress.ts';
 import { modeOfSkill, SKILLS, skillOfMode, skillPool, type Skill } from './core/learning/skills.ts';
 import { groupQuestions, recommend, type Recommendation } from './core/learning/today.ts';
@@ -403,7 +404,7 @@ function Screens() {
     return (
       <LearningSummary
         dataset={dataset}
-        answers={session?.a ?? []}
+        answers={session && !isLessonSession(session) ? session.a : []}
         changes={levelChanges(itemsWithout(meta.i), items, entities, skill)}
         levels={levels}
         firstSession={progress.sessions.length === 1}

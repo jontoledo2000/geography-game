@@ -1,6 +1,12 @@
 import { localDay } from './day.ts';
 import type { GroupList } from './groups.ts';
-import type { ProgressDoc, SessionContext, SessionOrigin, SessionRecord } from './progress.ts';
+import {
+  isLessonSession,
+  type AnySession,
+  type ProgressDoc,
+  type SessionContext,
+  type SessionOrigin,
+} from './progress.ts';
 import { skillOfMode } from './skills.ts';
 
 /**
@@ -29,11 +35,11 @@ export interface ValidationSummary {
 /** Questions a free game asks (Clásico 10). */
 const FREE_QUESTIONS = 10;
 
-function bySession(a: SessionRecord, b: SessionRecord): number {
+function bySession(a: AnySession, b: AnySession): number {
   return a.t - b.t || (a.i < b.i ? -1 : a.i > b.i ? 1 : 0);
 }
 
-function expectedAnswers(s: SessionRecord, groups: GroupList): number {
+function expectedAnswers(s: AnySession, groups: GroupList): number {
   if (s.x === 'guided') {
     const group = groups.groups.find((g) => `group:${g.id}` === s.g);
     return group ? group.countryIds.length : s.a.length;
@@ -59,13 +65,21 @@ export function validationSummary(doc: ProgressDoc, groups: GroupList): Validati
   let measured = 0;
   let firstTry = 0;
   const days = new Set<number>();
-  const byOrigin: Record<SessionOrigin, number> = { welcome: 0, today: 0, play: 0, link: 0 };
+  const byOrigin: Record<SessionOrigin, number> = {
+    welcome: 0,
+    today: 0,
+    play: 0,
+    link: 0,
+    skill: 0,
+    path: 0,
+  };
   let answers = 0;
   for (const s of sessions) {
     const day = localDay(s.t, s.z);
     days.add(day);
     byOrigin[s.o] += 1;
     answers += s.a.length;
+    if (isLessonSession(s)) continue;
     const skill = skillOfMode(s.m);
     for (const [entity, outcome] of s.a) {
       const key = `${entity}|${skill}`;

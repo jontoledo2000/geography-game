@@ -1,5 +1,12 @@
 import { localDay } from './day.ts';
-import type { Outcome, ProgressDoc, SessionContext, SessionRecord } from './progress.ts';
+import type { Strength } from './formats.ts';
+import {
+  isLessonSession,
+  type AnySession,
+  type Outcome,
+  type ProgressDoc,
+  type SessionContext,
+} from './progress.ts';
 import { skillOfMode, type ModeId, type Skill } from './skills.ts';
 
 /**
@@ -29,7 +36,7 @@ export const MASTERY_RULES: MasteryRules = {
   repeatedLapseDrop: 2,
 };
 
-export type Strength = 'weak' | 'medium' | 'strong';
+export type { Strength };
 
 /** How much a right answer proves (§6.2). */
 export function strengthOf(mode: ModeId, context: SessionContext): Strength {
@@ -138,7 +145,7 @@ export function itemKey(entity: string, skill: Skill): string {
   return `${entity}|${skill}`;
 }
 
-function bySession(a: SessionRecord, b: SessionRecord): number {
+function bySession(a: AnySession, b: AnySession): number {
   return a.t - b.t || (a.i < b.i ? -1 : a.i > b.i ? 1 : 0);
 }
 
@@ -158,6 +165,7 @@ export function deriveItems(
   const items = new Map<string, ItemState>();
   const countedDays = new Set<string>();
   for (const session of [...doc.sessions].sort(bySession)) {
+    if (isLessonSession(session)) continue;
     const skill = skillOfMode(session.m);
     const strength = strengthOf(session.m, session.x);
     const day = localDay(session.t, session.z);

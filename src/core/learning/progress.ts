@@ -1,3 +1,4 @@
+import { isFormat, type Format } from './formats.ts';
 import type { ModeId } from './skills.ts';
 
 /**
@@ -20,8 +21,31 @@ export type AnswerTuple = readonly [
   direction?: 0 | 1,
 ];
 
-export type SessionContext = 'guided' | 'review' | 'free' | 'daily' | 'daily-practice';
-export type SessionOrigin = 'welcome' | 'today' | 'play' | 'link';
+/**
+ * Schema 2 (S6 Rutas §5): `practice` (skill practices, classic modes) and the lesson contexts
+ * `lesson`, `challenge` and `fix` (mixed sessions only).
+ */
+export type SessionContext =
+  | 'guided'
+  | 'review'
+  | 'free'
+  | 'daily'
+  | 'daily-practice'
+  | 'practice'
+  | 'lesson'
+  | 'challenge'
+  | 'fix';
+/** Schema 2 adds `skill` (a skill practice) and `path` (a node of the learning path). */
+export type SessionOrigin = 'welcome' | 'today' | 'play' | 'link' | 'skill' | 'path';
+
+/** An answer of a lesson: its exercise format, and 1 when it repeats an exercise failed before. */
+export type LessonAnswer = readonly [
+  entity: string,
+  outcome: Outcome,
+  wrong: readonly string[] | 0,
+  format: Format,
+  retry: 0 | 1,
+];
 
 export interface SessionMeta {
   /** Random id (see newSessionId); a conflict copy adds `-c<hash>`. */
@@ -45,12 +69,32 @@ export interface SessionRecord extends SessionMeta {
   readonly a: readonly AnswerTuple[];
 }
 
-export interface ProgressDoc {
-  readonly schema: 1;
-  readonly sessions: readonly SessionRecord[];
+/** A lesson of the learning path: exercises of several formats (schema 2). */
+export interface LessonMeta extends Omit<SessionMeta, 'm'> {
+  readonly m: 'mixed';
+  /** Path node, e.g. `eu.anchors.1`. */
+  readonly n: string;
+  /** Answers planned when the lesson was built (repeats of failed exercises excluded). */
+  readonly q: number;
 }
 
-export const CURRENT_SCHEMA = 1;
+export interface LessonSession extends LessonMeta {
+  readonly a: readonly LessonAnswer[];
+}
+
+export type AnyMeta = SessionMeta | LessonMeta;
+export type AnySession = SessionRecord | LessonSession;
+
+export function isLessonSession<T extends AnyMeta>(s: T): s is Extract<T, { readonly m: 'mixed' }> {
+  return s.m === 'mixed';
+}
+
+export interface ProgressDoc {
+  readonly schema: 2;
+  readonly sessions: readonly AnySession[];
+}
+
+export const CURRENT_SCHEMA = 2;
 
 export const PROGRESS_LIMITS = {
   maxChars: 5_000_000,
@@ -66,10 +110,18 @@ const SEED = /^[0-9a-z]{1,7}$/;
 const SET_ID = /^[a-z0-9:_-]{1,64}$/;
 const T_MIN = Date.UTC(2017, 0, 1);
 const T_MAX = Date.UTC(2100, 0, 1);
+const NODE = /^[a-z0-9.-]{1,40}$/;
 const MODES: readonly string[] = ['locate', 'place', 'flags', 'capitals'];
-const CONTEXTS: readonly string[] = ['guided', 'review', 'free', 'daily', 'daily-practice'];
-const ORIGINS: readonly string[] = ['welcome', 'today', 'play', 'link'];
+/** What a schema 1 document may contain; schema 2 adds the second list of each pair. */
+const V1_CONTEXTS: readonly string[] = ['guided', 'review', 'free', 'daily', 'daily-practice'];
+const V1_ORIGINS: readonly string[] = ['welcome', 'today', 'play', 'link'];
+const CLASSIC_CONTEXTS: readonly string[] = [...V1_CONTEXTS, 'practice'];
+const CLASSIC_ORIGINS: readonly string[] = [...V1_ORIGINS, 'skill'];
+const LESSON_CONTEXTS: readonly string[] = ['lesson', 'challenge', 'fix'];
+const LESSON_ORIGINS: readonly string[] = ['path', 'welcome'];
 const SESSION_KEYS: readonly string[] = ['i', 't', 'z', 'm', 'g', 's', 'v', 'x', 'o', 'a'];
+const LESSON_KEYS: readonly string[] = [...SESSION_KEYS, 'n', 'q'];
+const MAX_PLANNED = 500;
 
 /** 14 base-36 chars from two random uint32 (~64 bits): unique without any shared counter. */
 export function newSessionId(randomUint32: () => number): string {
@@ -86,16 +138,22 @@ export function newSessionId(randomUint32: () => number): string {
 }
 
 /** The same session with its keys in the fixed order of SESSION_KEYS (stable serialization). */
-export function normalizeSession(r: SessionRecord): SessionRecord {
-  return { i: r.i, t: r.t, z: r.z, m: r.m, g: r.g, s: r.s, v: r.v, x: r.x, o: r.o, a: r.a };
+export function normalizeSession<T extends AnySession>(r: T): T;
+export function normalizeSession(r: AnySession): AnySession {
+  const { i, t, z, g, s, v, x, o } = r;
+  return isLessonSession(r)
+    ? { i, t, z, m: r.m, g, s, v, x, o, n: r.n, q: r.q, a: r.a }
+    : { i, t, z, m: r.m, g, s, v, x, o, a: r.a };
 }
 
 export function emptyProgress(): ProgressDoc {
-  return { schema: 1, sessions: [] };
+  return { schema: 2, sessions: [] };
 }
 
-function sameMeta(a: SessionMeta, b: SessionMeta): boolean {
+function sameMeta(a: AnyMeta, b: AnyMeta): boolean {
+  const node = (m: AnyMeta) => (isLessonSession(m) ? `${m.n}#${m.q}` : '');
   return (
+    node(a) === node(b) &&
     a.i === b.i &&
     a.t === b.t &&
     a.z === b.z &&
@@ -108,19 +166,20 @@ function sameMeta(a: SessionMeta, b: SessionMeta): boolean {
   );
 }
 
-const answerKey = (x: AnswerTuple) => JSON.stringify(x);
+type AnyAnswer = AnswerTuple | LessonAnswer;
+const answerKey = (x: AnyAnswer) => JSON.stringify(x);
 
 /** True when every answer of `short` is, in order, the start of `long`. */
-function isPrefix(short: readonly AnswerTuple[], long: readonly AnswerTuple[]): boolean {
+function isPrefix(short: readonly AnyAnswer[], long: readonly AnyAnswer[]): boolean {
   return short.length <= long.length && short.every((x, n) => answerKey(x) === answerKey(long[n]!));
 }
 
 export type Combined =
-  | { readonly kind: 'same' | 'extended'; readonly record: SessionRecord }
+  | { readonly kind: 'same' | 'extended'; readonly record: AnySession }
   | { readonly kind: 'conflict' };
 
 /** How two versions of one session relate. Symmetric. */
-export function combineSessions(a: SessionRecord, b: SessionRecord): Combined {
+export function combineSessions(a: AnySession, b: AnySession): Combined {
   if (!sameMeta(a, b)) return { kind: 'conflict' };
   if (a.a.length === b.a.length) {
     return isPrefix(a.a, b.a) ? { kind: 'same', record: a } : { kind: 'conflict' };
@@ -130,7 +189,8 @@ export function combineSessions(a: SessionRecord, b: SessionRecord): Combined {
 }
 
 export type ParseResult =
-  | { readonly kind: 'ok'; readonly doc: ProgressDoc }
+  /** `from`: the schema the text was written in (1: a document older than this code's format). */
+  | { readonly kind: 'ok'; readonly doc: ProgressDoc; readonly from: 1 | 2 }
   | { readonly kind: 'invalid'; readonly reason: string }
   | { readonly kind: 'newer'; readonly schema: number };
 
@@ -154,31 +214,58 @@ function isAnswer(v: unknown): v is AnswerTuple {
   return v.length === 3 || direction === 0 || direction === 1;
 }
 
-/** True when `v` is a session parseProgress accepts (writers must check before storing). */
-export function isValidSession(v: unknown): v is SessionRecord {
-  if (!isObject(v)) return false;
+function isLessonAnswer(v: unknown): v is LessonAnswer {
+  if (!Array.isArray(v) || v.length !== 5) return false;
+  const [entity, outcome, wrong, format, retry] = v as unknown[];
+  return isAnswer([entity, outcome, wrong]) && isFormat(format) && (retry === 0 || retry === 1);
+}
+
+const hasKeys = (v: Record<string, unknown>, allowed: readonly string[]) => {
   const keys = Object.keys(v);
-  if (keys.length !== SESSION_KEYS.length || !keys.every((k) => SESSION_KEYS.includes(k))) {
-    return false;
-  }
+  return keys.length === allowed.length && keys.every((k) => allowed.includes(k));
+};
+const isOneOf = (v: unknown, list: readonly string[]) => typeof v === 'string' && list.includes(v);
+
+function hasValidCore(v: Record<string, unknown>): boolean {
   return (
     matches(v.i, ID) &&
     isInt(v.t, T_MIN, T_MAX) &&
     isInt(v.z, -840, 840) &&
-    typeof v.m === 'string' &&
-    MODES.includes(v.m) &&
     matches(v.g, SET_ID) &&
     matches(v.s, SEED) &&
     isInt(v.v, 1, 1000) &&
-    typeof v.x === 'string' &&
-    CONTEXTS.includes(v.x) &&
-    typeof v.o === 'string' &&
-    ORIGINS.includes(v.o) &&
     Array.isArray(v.a) &&
-    v.a.length <= PROGRESS_LIMITS.maxAnswersPerSession &&
-    v.a.every(isAnswer) &&
+    v.a.length <= PROGRESS_LIMITS.maxAnswersPerSession
+  );
+}
+
+/**
+ * True when `v` is a session parseProgress accepts (writers must check before storing). With
+ * `schema` 1, only what a schema 1 document may contain: the four modes with their old contexts.
+ */
+export function isValidSession(v: unknown, schema: 1 | 2 = 2): v is AnySession {
+  if (!isObject(v) || !hasValidCore(v)) return false;
+  const answers = v.a as unknown[];
+  if (v.m === 'mixed') {
+    return (
+      schema === 2 &&
+      hasKeys(v, LESSON_KEYS) &&
+      isOneOf(v.x, LESSON_CONTEXTS) &&
+      isOneOf(v.o, LESSON_ORIGINS) &&
+      matches(v.n, NODE) &&
+      isInt(v.q, 1, MAX_PLANNED) &&
+      answers.every(isLessonAnswer) &&
+      answers.filter((x) => (x as LessonAnswer)[4] === 0).length <= v.q
+    );
+  }
+  return (
+    hasKeys(v, SESSION_KEYS) &&
+    isOneOf(v.m, MODES) &&
+    isOneOf(v.x, schema === 1 ? V1_CONTEXTS : CLASSIC_CONTEXTS) &&
+    isOneOf(v.o, schema === 1 ? V1_ORIGINS : CLASSIC_ORIGINS) &&
+    answers.every(isAnswer) &&
     // Flags/Capitals answers carry their direction; Locate/Place answers have none.
-    v.a.every((x) => (x.length === 4) === (v.m === 'flags' || v.m === 'capitals'))
+    answers.every((x) => (x.length === 4) === (v.m === 'flags' || v.m === 'capitals'))
   );
 }
 
@@ -203,15 +290,19 @@ export function parseProgress(raw: string): ParseResult {
   if (!Array.isArray(sessions) || sessions.length > PROGRESS_LIMITS.maxSessions) {
     return { kind: 'invalid', reason: 'sessions' };
   }
+  // Reading schema 1 is the whole 1 → 2 migration: its sessions are valid schema 2 sessions as
+  // they are. Nothing is dropped: a session this code cannot read makes the document invalid.
+  const from = schema === 1 ? 1 : 2;
   const ids = new Set<string>();
   for (const s of sessions) {
-    if (!isValidSession(s)) return { kind: 'invalid', reason: 'session' };
+    if (!isValidSession(s, from)) return { kind: 'invalid', reason: 'session' };
     if (ids.has(s.i)) return { kind: 'invalid', reason: 'duplicated-id' };
     ids.add(s.i);
   }
   return {
     kind: 'ok',
-    doc: { schema: 1, sessions: (sessions as SessionRecord[]).map(normalizeSession) },
+    from,
+    doc: { schema: 2, sessions: (sessions as AnySession[]).map((s) => normalizeSession(s)) },
   };
 }
 

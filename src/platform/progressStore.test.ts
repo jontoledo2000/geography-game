@@ -214,11 +214,11 @@ describe('openProgressStore', () => {
 
   it('newer schema → read-only, never written', () => {
     const st = new FakeStorage();
-    st.data.set(PROGRESS_KEY, '{"schema":2,"sessions":[]}');
+    st.data.set(PROGRESS_KEY, '{"schema":3,"sessions":[]}');
     const store = openProgressStore(st, now);
-    expect(store.load()).toEqual({ kind: 'newer', schema: 2, doc: emptyProgress() });
+    expect(store.load()).toEqual({ kind: 'newer', schema: 3, doc: emptyProgress() });
     expect(store.save(emptyProgress())).toEqual({ kind: 'read-only' });
-    expect(st.data.get(PROGRESS_KEY)).toBe('{"schema":2,"sessions":[]}');
+    expect(st.data.get(PROGRESS_KEY)).toBe('{"schema":3,"sessions":[]}');
   });
 
   it('reports nearLimit above 70% of the budget', () => {

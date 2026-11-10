@@ -39,7 +39,7 @@ function at(
     a,
   };
 }
-const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 1, sessions });
+const doc = (...sessions: SessionRecord[]): ProgressDoc => ({ schema: 2, sessions });
 const ALL = EUROPE_GROUPS.groups.flatMap((g) => g.countryIds);
 const pools: Record<Skill, readonly string[]> = {
   location: ALL,
