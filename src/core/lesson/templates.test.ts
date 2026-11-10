@@ -10,7 +10,13 @@ import type { LessonSession, Outcome, ProgressDoc } from '../learning/progress.t
 import { SKILLS, skillPool, type Skill } from '../learning/skills.ts';
 import { answeredEntities, formatOf, plannedAnswers, type Exercise } from './exercise.ts';
 import { LESSON_RULES, pathNodes, type PathNode } from './path.ts';
-import { buildFix, buildNode, earlierPicks, type BuildContext } from './templates.ts';
+import {
+  buildFix,
+  buildNode,
+  buildPractice,
+  earlierPicks,
+  type BuildContext,
+} from './templates.ts';
 
 const DATA = { dataset: europe, flags: flagsData, capitals: capitalsData };
 const POOLS = Object.fromEntries(
@@ -379,5 +385,60 @@ describe('buildFix', () => {
 
   it('nothing to fix → no exercises', () => {
     expect(buildFix([], node('eu.anchors.c'), ctx())).toEqual([]);
+  });
+});
+
+describe('buildPractice', () => {
+  const seenFlags = () => itemsOf(answered(ANCHORS, 'fc', 1));
+
+  it('new countries are presented, asked with help, and then asked without it', () => {
+    const list = buildPractice(
+      'flag',
+      { review: ANCHORS, fresh: ['PRT', 'IRL'] },
+      ctx(seenFlags()),
+    );
+    expect(list[0]).toEqual({ kind: 'present', entities: ['PRT', 'IRL'], show: 'flag' });
+    expect(kinds(list).slice(1, 3)).toEqual(['fc2', 'fc2']);
+    expect(entitiesOf(list.slice(1, 3))).toEqual(['PRT', 'IRL']);
+    const rest = list.slice(3);
+    expect(rest.every((e) => skillOf(e) === 'flag' && !assisted(e))).toBe(true);
+    expect(entitiesOf(rest).sort()).toEqual([...ANCHORS, 'IRL', 'PRT'].sort());
+  });
+
+  it('review countries are never presented nor helped', () => {
+    const list = buildPractice('capital', { review: ANCHORS, fresh: [] }, ctx());
+    expect(list.every((e) => e.kind !== 'present' && !assisted(e))).toBe(true);
+    expect(list.every((e) => skillOf(e) === 'capital')).toBe(true);
+    expect(entitiesOf(list).sort()).toEqual([...ANCHORS].sort());
+  });
+
+  it('location: new countries are tapped among the highlighted new ones first', () => {
+    const list = buildPractice('location', { review: [], fresh: ['ESP', 'FRA', 'ITA'] }, ctx());
+    expect(kinds(list).slice(0, 4)).toEqual(['present:location', 'th', 'th', 'th']);
+    for (const e of list.slice(1, 4)) {
+      expect(e.kind === 'tap' && e.candidates).toEqual(['ESP', 'FRA', 'ITA']);
+    }
+    expect(list.slice(4).every((e) => !assisted(e))).toBe(true);
+  });
+
+  it('a single new country and nothing else still gives a practice without throwing', () => {
+    for (const skill of ['location', 'flag', 'capital'] as const) {
+      const list = buildPractice(skill, { review: [], fresh: ['ESP'] }, ctx());
+      expect(plannedAnswers(list)).toBeGreaterThan(0);
+    }
+  });
+
+  it('countries outside the skill pool are left out; nothing to ask → no exercises', () => {
+    const pools = { ...POOLS, capital: ['ESP'] };
+    const list = buildPractice('capital', { review: ['FRA'], fresh: ['ESP'] }, { ...ctx(), pools });
+    expect(new Set(entitiesOf(list))).toEqual(new Set(['ESP']));
+    expect(buildPractice('flag', { review: [], fresh: [] }, ctx())).toEqual([]);
+  });
+
+  it('same picks and seed → same practice', () => {
+    const picks = { review: ANCHORS, fresh: ['PRT'] };
+    expect(buildPractice('flag', picks, ctx(seenFlags(), 3))).toEqual(
+      buildPractice('flag', picks, ctx(seenFlags(), 3)),
+    );
   });
 });

@@ -22,8 +22,8 @@ export type AnswerTuple = readonly [
 ];
 
 /**
- * Schema 2 (S6 Rutas §5): `practice` (skill practices, classic modes) and the lesson contexts
- * `lesson`, `challenge` and `fix` (mixed sessions only).
+ * Schema 2 (S6 Rutas §5): `practice` (skill practices: classic modes or mixed sessions) and the
+ * lesson contexts `lesson`, `challenge` and `fix` (mixed sessions only).
  */
 export type SessionContext =
   | 'guided'
@@ -117,8 +117,8 @@ const V1_CONTEXTS: readonly string[] = ['guided', 'review', 'free', 'daily', 'da
 const V1_ORIGINS: readonly string[] = ['welcome', 'today', 'play', 'link'];
 const CLASSIC_CONTEXTS: readonly string[] = [...V1_CONTEXTS, 'practice'];
 const CLASSIC_ORIGINS: readonly string[] = [...V1_ORIGINS, 'skill'];
-const LESSON_CONTEXTS: readonly string[] = ['lesson', 'challenge', 'fix'];
-const LESSON_ORIGINS: readonly string[] = ['path', 'welcome'];
+const LESSON_CONTEXTS: readonly string[] = ['lesson', 'challenge', 'fix', 'practice'];
+const LESSON_ORIGINS: readonly string[] = ['path', 'welcome', 'skill'];
 const SESSION_KEYS: readonly string[] = ['i', 't', 'z', 'm', 'g', 's', 'v', 'x', 'o', 'a'];
 const LESSON_KEYS: readonly string[] = [...SESSION_KEYS, 'n', 'q'];
 const MAX_PLANNED = 500;

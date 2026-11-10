@@ -1,0 +1,274 @@
+/* S6 Rutas: lesson player. Functional layout; the final visual design comes later. */
+.lesson {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 100%;
+  height: 100dvh;
+}
+
+.lesson__bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+    max(12px, env(safe-area-inset-left));
+  background: var(--color-surface);
+  touch-action: manipulation;
+}
+
+.lesson__exit {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.lesson__exit:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.lesson__progress {
+  flex: 1 1 auto;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--map-land-context);
+}
+
+.lesson__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--map-correct-border);
+  transition: width 0.3s ease;
+}
+
+.lesson__confirm {
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.lesson__prompt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.lesson__question {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lesson__ask {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.lesson__again {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--map-selected-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.lesson__card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.lesson__name {
+  flex: 1 1 auto;
+  font-size: 1.4rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.lesson__card-flag,
+.lesson__prompt-flag {
+  --flag-h: 56px;
+  display: flex;
+  flex: 0 0 auto;
+  width: 96px;
+}
+
+.lesson__capital {
+  flex: 1 1 100%;
+  font-size: 1.05rem;
+}
+
+.lesson__stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+}
+
+.lesson__stage--options {
+  grid-template-rows: 1fr auto;
+}
+
+.lesson__map {
+  position: relative;
+  min-height: 0;
+}
+
+/* Hidden, not removed: the map keeps its size and its camera for the next exercise. */
+.lesson__map--hidden {
+  visibility: hidden;
+}
+
+.lesson__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  background: var(--color-bg);
+}
+
+.lesson__panel--game {
+  overflow: hidden;
+}
+
+/* The embedded Place game fills the stage instead of the screen. */
+.lesson__panel--game .game {
+  height: 100%;
+}
+
+.lesson__options {
+  z-index: 1;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.lesson__options-body {
+  max-width: 720px;
+  margin: 0 auto;
+  /* Room for the feedback strip. */
+  padding: 10px max(12px, env(safe-area-inset-right)) 76px max(12px, env(safe-area-inset-left));
+}
+
+.lesson__feedback {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 0;
+}
+
+.match {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px max(16px, env(safe-area-inset-right)) 96px max(16px, env(safe-area-inset-left));
+}
+
+.match__columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.match__column {
+  --flag-h: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.match__item:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.match__item--picked {
+  border-color: var(--map-selected-border);
+  background: color-mix(in srgb, var(--map-selected) 35%, var(--color-surface));
+}
+
+.match__item--matched {
+  border-color: var(--map-correct-border);
+  background: color-mix(in srgb, var(--map-correct) 30%, var(--color-surface));
+  cursor: default;
+}
+
+.match__item--wrong {
+  border-color: var(--map-wrong-border);
+  animation: match-shake 0.25s;
+}
+
+.match__status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+@keyframes match-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson__progress-fill {
+    transition: none;
+  }
+
+  .match__item--wrong {
+    animation: none;
+  }
+}

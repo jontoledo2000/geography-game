@@ -102,6 +102,8 @@ describe('schema 2: lesson sessions', () => {
     expect(isValidSession(lesson({ o: 'welcome' }))).toBe(true);
     expect(isValidSession(lesson({ x: 'challenge' }))).toBe(true);
     expect(isValidSession(lesson({ x: 'fix' }))).toBe(true);
+    // A skill practice played with the lesson engine.
+    expect(isValidSession(lesson({ x: 'practice', o: 'skill', n: 'eu.practice.flag' }))).toBe(true);
   });
 
   it.each([
@@ -116,7 +118,6 @@ describe('schema 2: lesson sessions', () => {
     ['q below the number of first-pass answers', lesson({ q: 1 })],
     ['a node id with spaces', lesson({ n: 'eu anchors' })],
     ['context lesson with mode locate', lesson({ m: 'locate' })],
-    ['context practice with mode mixed', lesson({ x: 'practice' })],
     ['context free with mode mixed', lesson({ x: 'free' })],
     ['origin play on a lesson', lesson({ o: 'play' })],
     ['an extra key on a lesson', lesson({ extra: 1 })],

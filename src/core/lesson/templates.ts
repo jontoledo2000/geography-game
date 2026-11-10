@@ -29,7 +29,8 @@ export interface BuildContext {
   readonly seed: number;
 }
 
-type Asked = Exclude<Skill, 'shape'>;
+/** Skills a lesson can ask about one question at a time (shapes are placed, not asked). */
+export type Asked = Exclude<Skill, 'shape'>;
 const ASKED: readonly Asked[] = ['location', 'flag', 'capital'];
 /** Unaided formats of each skill; the first is the plainest. */
 const UNAIDED: Readonly<Record<Asked, readonly (ChoiceFormat | TapFormat)[]>> = {
@@ -370,4 +371,37 @@ export function buildFix(
     out.push(unaided(s, entity, skill, seen, skill === 'flag' ? 'cf' : 'ck'));
   }
   return out;
+}
+
+/**
+ * A skill practice played with the lesson engine (design §7 and §13): the new countries are
+ * presented and asked once with help, then everything picked is asked without help. `picks` come
+ * from the mastery log (core/learning/practice.ts).
+ */
+export function buildPractice(
+  skill: Asked,
+  picks: { readonly review: readonly string[]; readonly fresh: readonly string[] },
+  ctx: BuildContext,
+): readonly Exercise[] {
+  const s: Scope = { ctx, rng: createRng(ctx.seed), unit: picks.fresh, earlier: picks.review };
+  const fresh = picks.fresh.filter((id) => can(s, id, skill));
+  const review = picks.review.filter((id) => can(s, id, skill) && !fresh.includes(id));
+  // Options come from what the user has met in this skill, plus what is being presented.
+  const met = ctx.pools[skill].filter((id) => ctx.items.has(itemKey(id, skill)));
+  const seen = [...new Set([...review, ...fresh, ...met])];
+  const out: Exercise[] = [];
+  if (fresh.length > 0) {
+    out.push({ kind: 'present', entities: fresh, show: skill });
+    for (const id of fresh) {
+      if (skill === 'location') {
+        const among = fresh.length >= 2 ? fresh : [id, ...review.slice(0, 2)];
+        if (among.length >= 2) out.push(tap(id, 'th', among));
+        continue;
+      }
+      const helped = ask(s, id, skill === 'flag' ? 'fc2' : 'kc2', seen);
+      if (helped) out.push(helped);
+    }
+  }
+  const questions = [...review, ...fresh].map((id) => unaided(s, id, skill, seen));
+  return [...out, ...spread(shuffled(s.rng, questions))];
 }
