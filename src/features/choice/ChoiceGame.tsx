@@ -23,9 +23,8 @@ import {
   optionState,
   showsNote,
 } from './choiceGame.ts';
-import { ChoiceOption } from './ChoiceOption.tsx';
+import { ChoiceQuestionView } from './ChoiceQuestionView.tsx';
 import { capitalNote, capitalPromptLabel, feedbackText, flagSrc, optionLabel } from './display.ts';
-import { FlagImage } from './FlagImage.tsx';
 import './Choice.css';
 
 export type ChoiceMode = 'flags' | 'capitals';
@@ -190,41 +189,12 @@ export function ChoiceGame({
 
       <div className="game__map choice__area">
         <main className="choice__body">
-          {question.kind === 'flag-to-country' && (
-            <div className="choice__prompt-flag">
-              {/* A new <img> per question: the previous flag never lingers while this one loads. */}
-              <FlagImage
-                key={question.countryId}
-                countryId={question.countryId}
-                alt={t.choice.flagAlt}
-              />
-            </div>
-          )}
-          <div
-            className={
-              question.kind === 'country-to-flag'
-                ? 'choice__grid choice__grid--flags'
-                : 'choice__grid'
-            }
-          >
-            {question.options.map((optionId, i) => {
-              const stateOf = optionState(state, optionId);
-              return (
-                <ChoiceOption
-                  key={optionId}
-                  position={i + 1}
-                  state={stateOf}
-                  disabled={answered || stateOf !== 'idle'}
-                  content={
-                    question.kind === 'country-to-flag'
-                      ? { flag: optionId, label: t.choice.option(i + 1) }
-                      : { text: name(optionId) }
-                  }
-                  onChoose={() => dispatch({ type: 'choose', optionId })}
-                />
-              );
-            })}
-          </div>
+          <ChoiceQuestionView
+            question={question}
+            stateOf={(optionId) => optionState(state, optionId)}
+            answered={answered}
+            onChoose={(optionId) => dispatch({ type: 'choose', optionId })}
+          />
           <p className="choice__hint">{t.choice.keysHint}</p>
           {note && <p className="choice__note">{note}</p>}
         </main>

@@ -18,6 +18,8 @@ export interface GameHudProps {
   readonly children: ReactNode;
   /** A restart/abandon confirmation opened or closed: game shortcuts must yield to it. */
   readonly onDialogChange?: (open: boolean) => void;
+  /** Inside a lesson: no restart/abandon menu (the lesson has its own way out). */
+  readonly embedded?: boolean;
 }
 
 /** Top bar of a game: question, progress, attempts, score and the restart/abandon menu. */
@@ -32,6 +34,7 @@ export function GameHud({
   onAbandon,
   children,
   onDialogChange,
+  embedded = false,
 }: GameHudProps) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState<'restart' | 'abandon' | null>(null);
@@ -70,15 +73,17 @@ export function GameHud({
           ))}
         </span>
         {score !== undefined && <span className="game__score">{t.game.score(score)}</span>}
-        <button
-          type="button"
-          className="game__menu-button"
-          aria-label={t.game.menu}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-        >
-          ⋯
-        </button>
+        {!embedded && (
+          <button
+            type="button"
+            className="game__menu-button"
+            aria-label={t.game.menu}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            ⋯
+          </button>
+        )}
       </div>
       {menuOpen && (
         <div className="game__menu">

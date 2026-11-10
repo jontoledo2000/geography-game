@@ -62,6 +62,8 @@ export interface PlaceGameProps {
   readonly onAbandon: () => void;
   /** false in guided sessions and reviews: the score and points are not shown. */
   readonly scored?: boolean;
+  /** Inside a lesson: no restart/abandon menu and no score. */
+  readonly embedded?: boolean;
 }
 
 export function PlaceGame({
@@ -74,8 +76,10 @@ export function PlaceGame({
   onAnswer,
   onRestart,
   onAbandon,
-  scored = true,
+  scored: scoredProp = true,
+  embedded = false,
 }: PlaceGameProps) {
+  const scored = scoredProp && !embedded;
   const { t, countryName } = useI18n();
   const reducer = useMemo(() => placeGameReducer(dataset, PLACE_RULES), [dataset]);
   const [state, dispatch] = useReducer(reducer, null, () =>
@@ -271,6 +275,7 @@ export function PlaceGame({
         onRestart={onRestart}
         onAbandon={onAbandon}
         onDialogChange={setDialogOpen}
+        embedded={embedded}
       >
         <div className="place__question">
           <PieceThumbnail
