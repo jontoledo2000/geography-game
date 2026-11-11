@@ -1,3 +1,36 @@
+/* S7 Identidad (Expedición): self-hosted fonts, latin subset, SIL OFL 1.1 (public/fonts/OFL-*.txt). */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/dm-mono-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/dm-mono-500-latin.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light dark;
   --color-bg: #f5f3ee;
@@ -28,6 +61,34 @@
   --piece-fill: #f2b35b;
   --piece-border: #8a4b00;
   --piece-halo: rgb(242 165 65 / 35%);
+  /* S7 Expedición tokens: used by the redesigned screens only (Ruta, tab bar), so the rest keep their look. */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-text: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  --exp-bg: #f1f5f3;
+  --exp-surface: #ffffff;
+  --exp-ink: #10222d;
+  --exp-muted: #4f6570;
+  --exp-line: #cbd8d3;
+  --exp-grat: #c9ddd8;
+  --exp-ocean: #0b3c5d;
+  --exp-ocean-deep: #06263b;
+  --exp-on-ocean: #ffffff;
+  --exp-sea-soft: #cde7ee;
+  --exp-amber: #ffb627;
+  --exp-amber-deep: #c27c00;
+  --exp-on-amber: #2b1700;
+  --exp-amber-halo: rgb(255 182 39 / 30%);
+  --exp-green: #1fa463;
+  --exp-green-deep: #0e6f40;
+  --exp-coral: #f05a47;
+  --exp-seal: #0e6f40;
+  --exp-locked: #dbe5e1;
+  --exp-locked-ink: #62777f;
+  --exp-gold: #8a6200;
+  --exp-gold-soft: #fff1c2;
+  --exp-tooltip: #10222d;
+  --exp-on-tooltip: #ffffff;
   font-family:
     system-ui,
     -apple-system,
@@ -65,6 +126,30 @@
     --piece-fill: #e39a35;
     --piece-border: #ffd08a;
     --piece-halo: rgb(227 154 53 / 35%);
+    --exp-bg: #0e1a22;
+    --exp-surface: #15262f;
+    --exp-ink: #e6eef1;
+    --exp-muted: #a3b6be;
+    --exp-line: #2a4452;
+    --exp-grat: #1d3441;
+    --exp-ocean: #1d6c99;
+    --exp-ocean-deep: #0b3c5d;
+    --exp-on-ocean: #ffffff;
+    --exp-sea-soft: #18405a;
+    --exp-amber: #ffb627;
+    --exp-amber-deep: #c27c00;
+    --exp-on-amber: #2b1700;
+    --exp-amber-halo: rgb(255 182 39 / 22%);
+    --exp-green: #2bb673;
+    --exp-green-deep: #13804a;
+    --exp-coral: #f26b59;
+    --exp-seal: #5fd497;
+    --exp-locked: #1e3340;
+    --exp-locked-ink: #8ba1ab;
+    --exp-gold: #f0c44f;
+    --exp-gold-soft: #3a2f10;
+    --exp-tooltip: #e6eef1;
+    --exp-on-tooltip: #10222d;
   }
 }
 
