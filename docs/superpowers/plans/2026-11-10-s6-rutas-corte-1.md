@@ -14,6 +14,17 @@
 
 **En ejecución** (2026-11-10). Diseño aprobado con los ajustes de DT §13, que prevalecen sobre este plan: formatos `fm` y `km` dentro; las prácticas presentan lo nuevo; revisiones independientes tras A1 (esquema y migración), tras A2 (dominio), al final de B, de C y de la rama.
 
+**Fases A–D técnicas terminadas** (2026-11-11), en `feat/s6-rutas` (21 commits locales sobre `7118c92`; sin push, sin merge, `main` intacto). Pendiente de decisión del usuario: integrar o no.
+
+- **Tests:** `npm run check` 1141/1141; `npm run build` correcto.
+- **Navegador (build actual):** check 36, locate 34, place 31, choice 99, seams 9, atlas 25 (adaptado: Hoy → Aprender), path 48 (nuevo). Sin errores de consola.
+- **Revisiones independientes:** esquema y dominio (1 importante), fase B (1 importante + 2 menores elevadas + 1 defecto de maquetación), fase C (2 importantes + 1 menor elevada), rama completa (1 crítica + 1 menor elevada). Todas corregidas con test de regresión; menores aplazadas en el registro de ejecución.
+- **Rendimiento y tamaño:** `docs/perf/2026-11-11-s6-lecciones.md`. Sin bloqueos entre ejercicios; abrir una lección, una tarea de 96–114 ms con CPU ×4; pan/zoom en lección 0,3–0,7 % de descartados (**umbral 0,2 % no cumplido**, causa sin aislar). JS principal +11,3 KB gzip.
+- **Migración:** ensayo automático (`migration.rehearsal.test.ts`) con documentos del esquema 1 generados; no había archivos reales exportados del corte 1.
+- **Desviaciones principales:** `UnitEnd` integrado en `LessonEnd`; prácticas de ubicación, bandera y capital con el motor de lecciones (Formas sigue en Place clásico); el repaso incluye un bloque de Colocar (3 países) para que las formas se repasen; prácticas con como mucho 3 países nuevos (DT §7), sin rellenar hasta 10; `buildReview`/`reviewCandidates` retirados con Hoy; comprobaciones de Hoy de `browser:atlas` retiradas.
+- **Limitaciones conocidas:** la copia `v1-backup` solo se escribe (restaurarla es manual) y no se reemplaza si ya existe; un documento del esquema 1 demasiado grande para copiarlo no se puede guardar; una versión que solo conoce el esquema 1 no importa archivos del esquema 2; una lección interrumpida no se reanuda (las respuestas se conservan y la lección empieza de nuevo).
+- **Pendiente del usuario:** Safari en iPhone (C11) y validación con 5–6 personas (D2), según `docs/superpowers/specs/2026-11-11-s6-rutas-validacion.md`.
+
 ## Global Constraints
 
 - Rama `feat/s6-rutas`, creada desde `feat/s6-atlas`. **No tocar `main`. Nunca push, merge ni despliegue.**
