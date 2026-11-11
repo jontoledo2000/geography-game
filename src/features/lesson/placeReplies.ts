@@ -1,4 +1,4 @@
-import { outcomeOf } from '../../core/learning/answers.ts';
+import { answeredResults, outcomeOf } from '../../core/learning/answers.ts';
 import type { SessionState } from '../../core/game/session.ts';
 import type { Reply } from '../../core/lesson/lesson.ts';
 
@@ -8,5 +8,9 @@ import type { Reply } from '../../core/lesson/lesson.ts';
  * there are no wrong answers to keep.
  */
 export function placeReplies(session: SessionState): readonly Reply[] {
-  return session.results.map((r) => ({ entity: r.questionId, outcome: outcomeOf(r), wrong: [] }));
+  return answeredResults(session).map((r) => ({
+    entity: r.questionId,
+    outcome: outcomeOf(r),
+    wrong: [],
+  }));
 }

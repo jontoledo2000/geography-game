@@ -28,4 +28,11 @@ describe('placeReplies', () => {
       { entity: 'ITA', outcome: 2, wrong: [] },
     ]);
   });
+
+  it('review B-2: a piece just placed counts before the game moves on', () => {
+    let s = createSession(['ESP', 'FRA'], 1);
+    s = submitAnswer(s, 'drop-1', true, PLACE_RULES).state;
+    expect(s.phase.kind).toBe('answered');
+    expect(placeReplies(s)).toEqual([{ entity: 'ESP', outcome: 0, wrong: [] }]);
+  });
 });
