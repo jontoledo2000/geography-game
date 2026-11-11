@@ -73,6 +73,7 @@ import { PlaceResults } from './features/place/PlaceResults.tsx';
 import { PracticeScreen } from './features/practice/PracticeScreen.tsx';
 import { Profile } from './features/profile/Profile.tsx';
 import { ScreenBoundary } from './features/shell/ScreenBoundary.tsx';
+import { ScreenView } from './features/shell/ScreenView.tsx';
 import { TabBar, type Tab } from './features/shell/TabBar.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
 import { browserSound } from './platform/sound.ts';
@@ -155,7 +156,7 @@ export type Screen =
 export function App() {
   return (
     <I18nProvider locale="es">
-      <ScreenBoundary resetKey={null} onHome={null}>
+      <ScreenBoundary resetKey={null} onHome={null} onData={null} saving={null}>
         <Screens />
       </ScreenBoundary>
     </I18nProvider>
@@ -363,12 +364,18 @@ function Screens() {
     </>
   );
 
+  const crashActions = { onHome: goLearn, onData: () => setScreen({ name: 'data' }), saving };
   const shell = (content: ReactNode) => {
     const tab = TAB_OF[screen.name];
     if (!tab) return content;
     return (
       <div className="shell">
-        <div className="shell__content">{content}</div>
+        <div className="shell__content">
+          {/* Inside the tabs: after an error the tab bar stays, so the rest of the app is reachable. */}
+          <ScreenBoundary resetKey={screen} {...crashActions}>
+            {content}
+          </ScreenBoundary>
+        </div>
         <TabBar
           current={tab}
           onChange={(next) =>
@@ -828,9 +835,10 @@ function Screens() {
     );
   };
 
+  // view() runs inside the boundary (ScreenView), so errors in computing a screen are caught too.
   return (
-    <ScreenBoundary resetKey={screen} onHome={goLearn}>
-      {view()}
+    <ScreenBoundary resetKey={screen} {...crashActions}>
+      <ScreenView render={view} />
     </ScreenBoundary>
   );
 }

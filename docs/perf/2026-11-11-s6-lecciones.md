@@ -38,7 +38,9 @@ Referencia, explorador en los mismos minutos: 59,8–59,9 actualizaciones/s, **0
 
 **Corrección aplicada:** contorno de 1 px en los resaltados de candidatos y presentaciones **solo dentro de la lección** (`.lesson__map .map__hl--selected`). El explorador, Localizar y los demás modos no cambian.
 
-**Resultado tras la corrección** (dos ejecuciones completas, mismos minutos):
+**Evidencia de la corrección:** solo el A/B intercalado de arriba (medianas, misma configuración y mismos minutos): raster 3,58 → 3,07 s y descartados 2,3 → 0,3 % en escritorio ×1.
+
+**Ejecuciones completas tras la corrección** (dos, mismos minutos). Con el ruido de la máquina **no muestran una mejora medible de extremo a extremo** frente a las de antes: la suma de descartados es parecida (en móvil ×1 aparece un 1,7 % aislado) y la tarea larga al abrir llegó una vez a 153 ms. El explorador y Localizar de esta tabla están medidos tras «Acercar» (zoom ≈ 2); con zoom ≈ 1, como la lección, en escritorio ×1 dieron 1 / 0,9 % (explorador) y 0,3 / 0,6 % (Localizar).
 
 | Configuración | Explorador | Localizar | Lección (antes) | Lección (después) | Tarea larga al abrir |
 | ------------- | ---------- | --------- | --------------- | ----------------- | -------------------- |
@@ -49,7 +51,7 @@ Referencia, explorador en los mismos minutos: 59,8–59,9 actualizaciones/s, **0
 
 Entre ejercicios, ninguna tarea larga en ninguna configuración.
 
-**Conclusión: el umbral (≤ 0,2 %) sigue sin cumplirse de forma estable en la lección**, aunque baja. Causa probable de lo que queda: la lección encuadra candidatos repartidos por el continente, con Europa entera en pantalla; a ese zoom todos los modos rasterizan toda la geometría en cada fotograma (el explorador y Localizar también descartan 0,3–1 % con zoom ≈ 1). Reducirlo más exigiría cambios en el motor del mapa (p. ej. geometría simplificada a poco zoom), fuera de una corrección acotada. Además, abrir una lección produce una tarea de 82–153 ms con CPU ×4 (una sola vez, al entrar). La máquina tuvo ruido alto y variable durante las medidas (una misma variante dio 0,3 % y 7 %), por eso se usan medianas. **Queda pendiente la validación en un iPhone real.**
+**Conclusión: el umbral (≤ 0,2 %) sigue sin cumplirse en la lección.** La corrección reduce el raster de los resaltados (A/B), pero no se ve de extremo a extremo con este ruido. Causa probable de lo que queda: la lección encuadra candidatos repartidos por el continente, con Europa entera en pantalla; a ese zoom todos los modos rasterizan toda la geometría en cada fotograma (el explorador y Localizar también descartan 0,3–1 % con zoom ≈ 1). Reducirlo más exigiría cambios en el motor del mapa (p. ej. geometría simplificada a poco zoom), fuera de una corrección acotada. Además, abrir una lección produce una tarea de 82–153 ms con CPU ×4 (una sola vez, al entrar). La máquina tuvo ruido alto y variable durante las medidas (una misma variante dio 0,3 % y 7 %), por eso se usan medianas. **Queda pendiente la validación en un iPhone real.**
 
 ## Tamaño del build
 

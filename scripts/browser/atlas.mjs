@@ -492,9 +492,35 @@ check(
   crashText.slice(0, 80),
 );
 check('18. the stored progress is untouched', JSON.stringify(await stored()) === storedBefore);
+check(
+  '18. the tab bar and the backup button stay reachable',
+  (await has('nav.tabs')) &&
+    (await js(
+      `[...document.querySelectorAll('.crash button')].some((b) => b.innerText.trim() === 'Copia de seguridad')`,
+    )),
+);
 await js(`window.ResizeObserver = window.__RealRO`);
 await clickButton('Volver a Aprender');
 check('18. «Volver a Aprender» recovers the app', await waitFor('.path', 3000));
+
+// 19. An error while computing a screen (in App's own render, e.g. the profile's stamps) is caught
+// too: the user can go back to Aprender or open the backup, not only reload.
+await js(
+  `window.__realFlatMap = Array.prototype.flatMap; Array.prototype.flatMap = function () { throw new Error('browser check: broken flatMap'); };`,
+);
+await clickButton('Perfil');
+await sleep(500);
+const computeCrash = (await text('.crash')) ?? '';
+await js(`Array.prototype.flatMap = window.__realFlatMap`);
+check(
+  '19. an error computing a screen shows the recovery message with «Volver a Aprender»',
+  /Algo ha fallado/.test(computeCrash) && /Volver a Aprender/.test(computeCrash),
+  computeCrash.slice(0, 80),
+);
+await clickButton('Copia de seguridad');
+check('19. «Copia de seguridad» opens the backup screen', await waitFor('input[type=file]', 3000));
+await clickButton('Aprender');
+check('19. the app is back on Aprender', await waitFor('.path', 3000));
 // The errors provoked on purpose are not console errors of the app.
 errors.length = errorsBefore;
 

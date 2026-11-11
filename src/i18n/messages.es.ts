@@ -11,6 +11,10 @@ export const es = {
       title: 'Algo ha fallado en esta pantalla',
       text: 'Tu progreso está guardado. Vuelve a Aprender o recarga la página.',
       home: 'Volver a Aprender',
+      textNotSaving:
+        'El progreso no se está guardando en este navegador: haz una copia de seguridad antes de recargar.',
+      textUnknown: 'Recarga la página. Si vuelve a pasar, haz una copia de seguridad desde Perfil.',
+      data: 'Copia de seguridad',
       reload: 'Recargar',
     },
   },

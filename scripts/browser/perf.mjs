@@ -217,7 +217,7 @@ async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_
       );
     if (HIDE)
       await b.evaluate(
-        `document.head.insertAdjacentHTML('beforeend', '<style>${HIDE.replace(/'/g, "\'")} { display: none !important }</style>')`,
+        `document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${HIDE} { display: none !important }</style>`)})`,
       );
     await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
     let n = 0;

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { ScreenCrash } from './ScreenCrash.tsx';
+import { ScreenCrash, type CrashActions } from './ScreenCrash.tsx';
 
 /**
  * Error boundary of a screen: an unexpected error while rendering it (or in its effects) shows a
@@ -9,30 +9,32 @@ import { ScreenCrash } from './ScreenCrash.tsx';
  * A class: React has no hook for error boundaries. The only class component of the app.
  */
 export class ScreenBoundary extends Component<
-  {
-    readonly resetKey: unknown;
-    /** Leaves the broken screen (null: only reloading is offered, e.g. at the top level). */
-    readonly onHome: (() => void) | null;
-    readonly children: ReactNode;
-  },
-  { readonly failed: boolean }
+  CrashActions & { readonly resetKey: unknown; readonly children: ReactNode },
+  { readonly failedKey: { readonly key: unknown } | null }
 > {
-  state = { failed: false };
+  state: { readonly failedKey: { readonly key: unknown } | null } = { failedKey: null };
 
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
+  static getDerivedStateFromError(): { failedKey: { key: unknown } } {
+    // The key is filled in componentDidCatch (getDerivedStateFromError has no access to props).
+    return { failedKey: { key: undefined } };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
     console.error('Screen failed', error, info.componentStack);
+    // Remember on which screen it failed: only leaving that screen resets the boundary. Resetting
+    // on the update that brought the failing screen would render it (and run its effects) twice.
+    this.setState({ failedKey: { key: this.props.resetKey } });
   }
 
-  componentDidUpdate(previous: { readonly resetKey: unknown }): void {
-    if (this.state.failed && previous.resetKey !== this.props.resetKey)
-      this.setState({ failed: false });
+  componentDidUpdate(): void {
+    const failed = this.state.failedKey;
+    if (failed && failed.key !== undefined && failed.key !== this.props.resetKey)
+      this.setState({ failedKey: null });
   }
 
   render(): ReactNode {
-    return this.state.failed ? <ScreenCrash onHome={this.props.onHome} /> : this.props.children;
+    const { resetKey: _key, children, ...actions } = this.props;
+    void _key;
+    return this.state.failedKey ? <ScreenCrash {...actions} /> : children;
   }
 }
