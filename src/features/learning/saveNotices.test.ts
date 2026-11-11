@@ -12,6 +12,10 @@ const base = {
 } as const;
 
 describe('saveNotices', () => {
+  it('a refused answer that is not the clock says it was not saved, without blaming the clock', () => {
+    expect(saveNotices({ ...base, refused: true }, t)).toEqual([t.refused]);
+  });
+
   it('nothing when saving works', () => {
     expect(saveNotices(base, t)).toEqual([]);
     expect(saveNotices({ ...base, status: 'ok' }, t)).toEqual([]);

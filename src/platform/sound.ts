@@ -121,3 +121,30 @@ export function createSound(
     },
   };
 }
+
+/** The app's sound in this browser: settings in localStorage, Web Audio when there is one. */
+export function browserSound(): Sound {
+  let storage: KeyValueStorage | null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = null;
+  }
+  const quiet =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return createSound(
+    storage,
+    () => {
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      try {
+        return Ctor ? (new Ctor() as unknown as AudioLike) : null;
+      } catch {
+        return null;
+      }
+    },
+    quiet,
+  );
+}

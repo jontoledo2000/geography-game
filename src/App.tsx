@@ -14,26 +14,25 @@ import {
 } from './core/learning/answers.ts';
 import { localDay } from './core/learning/day.ts';
 import { groupGameSet } from './core/learning/groups.ts';
-import {
-  deriveItems,
-  itemKey,
-  levelOf,
-  MASTERY_RULES,
-  type Level,
-} from './core/learning/mastery.ts';
-import {
-  isLessonSession,
-  type ProgressDoc,
-  type SessionContext,
-  type SessionMeta,
-  type SessionOrigin,
+import { deriveItems, MASTERY_RULES, type Level } from './core/learning/mastery.ts';
+import { practicePicks } from './core/learning/practice.ts';
+import type {
+  LessonAnswer,
+  LessonMeta,
+  ProgressDoc,
+  SessionContext,
+  SessionMeta,
+  SessionOrigin,
 } from './core/learning/progress.ts';
-import { modeOfSkill, SKILLS, skillOfMode, skillPool, type Skill } from './core/learning/skills.ts';
-import { groupQuestions, recommend, type Recommendation } from './core/learning/today.ts';
+import { SKILLS, skillOfMode, skillPool, type Skill } from './core/learning/skills.ts';
+import { answeredEntities, plannedAnswers, type Exercise } from './core/lesson/exercise.ts';
+import { pathNodes, pathProgress, type PathNode } from './core/lesson/path.ts';
+import { buildFix, buildNode, buildPractice, type BuildContext } from './core/lesson/templates.ts';
 import { formatSeed, randomSeed } from './core/seed.ts';
 import { capitalsData, flagsData } from './data/choiceData.ts';
 import { EUROPE_GROUPS } from './data/didacticGroups.ts';
 import { DEFAULT_GAME_SET, GAME_SETS } from './data/gameSets.ts';
+import { EUROPE_PATH } from './data/paths.ts';
 import { ChoiceGame, type ChoiceMode, type ChoiceResult } from './features/choice/ChoiceGame.tsx';
 import { ChoiceResults } from './features/choice/ChoiceResults.tsx';
 import { GameSetup } from './features/game/GameSetup.tsx';
@@ -41,29 +40,67 @@ import { readLaunchParams, type GameMode, type LaunchNotice } from './features/g
 import { Home } from './features/home/Home.tsx';
 import { initialScreenKind } from './features/learning/copy.ts';
 import { DataScreen } from './features/learning/DataScreen.tsx';
-import { GroupIntro } from './features/learning/GroupIntro.tsx';
 import { LearningLine } from './features/learning/LearningLine.tsx';
-import { LearningSummary } from './features/learning/LearningSummary.tsx';
-import { atlasSummary } from './features/learning/levels.ts';
+import { atlasSummary, type AtlasSummary } from './features/learning/levels.ts';
 import { sessionMeta } from './features/learning/recording.ts';
 import { SaveNotice } from './features/learning/SaveNotice.tsx';
-import { Today } from './features/learning/Today.tsx';
 import { useProgress } from './features/learning/useProgress.ts';
 import { Welcome } from './features/learning/Welcome.tsx';
+import { LessonPlayer } from './features/lesson/LessonPlayer.tsx';
 import { LocateGame } from './features/locate/LocateGame.tsx';
 import { LocateResults } from './features/locate/LocateResults.tsx';
 import { MapExplorer } from './features/map-explorer/MapExplorer.tsx';
+import {
+  contextOfNode,
+  lessonMeta,
+  lessonOutcome,
+  practiceNodeId,
+  type LessonContext,
+  type LessonOutcome,
+} from './features/path/flow.ts';
+import { LessonEnd, type EndAction } from './features/path/LessonEnd.tsx';
+import { PathScreen } from './features/path/PathScreen.tsx';
+import { allLevelChanges, skillCounts, stamps, topConfusion } from './features/path/pathView.ts';
 import { PlaceGame, type PlaceResult } from './features/place/PlaceGame.tsx';
 import { PlaceResults } from './features/place/PlaceResults.tsx';
+import { PracticeScreen } from './features/practice/PracticeScreen.tsx';
+import { Profile } from './features/profile/Profile.tsx';
+import { TabBar, type Tab } from './features/shell/TabBar.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
+import { browserSound } from './platform/sound.ts';
 
 export type Screen =
   | { readonly name: 'welcome' }
-  | { readonly name: 'today' }
-  | { readonly name: 'home' }
+  | { readonly name: 'learn' }
+  | { readonly name: 'arcade' }
+  | { readonly name: 'profile' }
   | { readonly name: 'explorer' }
   | { readonly name: 'data' }
-  | { readonly name: 'intro'; readonly groupId: string; readonly origin: SessionOrigin }
+  | { readonly name: 'practice'; readonly skill: Skill }
+  | {
+      readonly name: 'lesson';
+      /** The path node (null for a skill practice). */
+      readonly node: PathNode | null;
+      readonly skill: Skill | null;
+      readonly exercises: readonly Exercise[];
+      readonly meta: LessonMeta;
+      readonly seed: number;
+    }
+  | {
+      readonly name: 'lesson-end';
+      readonly node: PathNode | null;
+      readonly skill: Skill | null;
+      readonly meta: LessonMeta;
+      readonly answers: readonly LessonAnswer[];
+      readonly entities: readonly string[];
+      readonly outcome: LessonOutcome;
+    }
+  | {
+      /** End of a shape practice (a classic Place game without score). */
+      readonly name: 'practice-end';
+      readonly meta: SessionMeta;
+      readonly entities: readonly string[];
+    }
   | {
       readonly name: 'setup';
       readonly mode: GameMode;
@@ -83,13 +120,8 @@ export type Screen =
       readonly gameKey: number;
       /** Progress-log metadata of this game, created when it starts. */
       readonly meta: SessionMeta;
-      /** Explicit, ordered questions (guided sessions, reviews). */
+      /** Explicit, ordered questions (skill practices). */
       readonly questions?: readonly string[];
-    }
-  | {
-      readonly name: 'learning-summary';
-      readonly meta: SessionMeta;
-      readonly entities: readonly string[];
     }
   | {
       readonly name: 'locate-results';
@@ -129,6 +161,13 @@ const RULES_VERSION: Record<GameMode, number> = {
   capitals: CAPITALS_RULES.version,
 };
 const SKILL_DATA = { flags: flagsData, capitals: capitalsData };
+const NODES = pathNodes(EUROPE_PATH);
+const MODE_OF_SKILL: Readonly<Record<Skill, GameMode>> = {
+  location: 'locate',
+  flag: 'flags',
+  capital: 'capitals',
+  shape: 'place',
+};
 
 interface StartOptions {
   readonly origin: SessionOrigin;
@@ -136,12 +175,10 @@ interface StartOptions {
   readonly questions?: readonly string[];
 }
 
-const groupById = (id: string) => EUROPE_GROUPS.groups.find((g) => g.id === id);
-
-/** GameSets by id, didactic groups (`group:<id>`) included. */
+/** GameSets by id, didactic groups (`group:<id>`) included (old shared links). */
 function gameSetById(id: string) {
   if (id.startsWith('group:')) {
-    const group = groupById(id.slice('group:'.length));
+    const group = EUROPE_GROUPS.groups.find((g) => g.id === id.slice('group:'.length));
     if (group) return groupGameSet(group, DEFAULT_GAME_SET);
   }
   return GAME_SETS.find((s) => s.id === id) ?? DEFAULT_GAME_SET;
@@ -154,13 +191,13 @@ const today = () => {
   return localDay(now.getTime(), now.getTimezoneOffset());
 };
 
-/** The progress without one session: the "before" of that session's learning summary. */
+/** The progress without one session: the "before" of that session's end screen. */
 const without = (doc: ProgressDoc, sessionId: string): ProgressDoc => ({
   ...doc,
   sessions: doc.sessions.filter((s) => s.i !== sessionId),
 });
 
-/** Screen at start-up: a shared game link opens its setup; no progress → welcome; else Hoy. */
+/** Screen at start-up: a shared game link opens its setup; no progress → welcome; else Aprender. */
 function initialScreen(sessions: number): Screen {
   const launch = readLaunchParams(location.search);
   const kind = initialScreenKind(launch.mode !== null, sessions);
@@ -175,8 +212,16 @@ function initialScreen(sessions: number): Screen {
       origin: 'link',
     };
   }
-  return { name: kind === 'welcome' ? 'welcome' : 'today' };
+  return kind === 'welcome' ? { name: 'welcome' } : { name: 'learn' };
 }
+
+const TAB_OF: Partial<Record<Screen['name'], Tab>> = {
+  learn: 'learn',
+  practice: 'learn',
+  arcade: 'arcade',
+  profile: 'profile',
+  data: 'profile',
+};
 
 /** The dataset is a separate JS chunk (≈ 516 KB gzip) so the shell renders before it arrives. */
 function Screens() {
@@ -186,6 +231,8 @@ function Screens() {
   const learning = useProgress();
   const { record, progress } = learning;
   const [screen, setScreen] = useState<Screen>(() => initialScreen(progress.sessions.length));
+  const [sound] = useState(browserSound);
+  const [muted, setMuted] = useState(() => sound.muted());
 
   useEffect(() => {
     let cancelled = false;
@@ -198,7 +245,7 @@ function Screens() {
   }, []);
 
   // Today's local day: refreshed when the tab becomes visible or focused again and every minute,
-  // so a tab left open overnight (or a resumed app) recommends for the right day.
+  // so a tab left open overnight (or a resumed app) counts answers for the right day.
   const [day, setDay] = useState(today);
   useEffect(() => {
     const refresh = () => setDay(today());
@@ -213,7 +260,7 @@ function Screens() {
   }, []);
 
   const items = useMemo(() => deriveItems(progress, MASTERY_RULES, day), [progress, day]);
-  /** Items as they were before one session (the "before" of its summary or learning line). */
+  /** Items as they were before one session (the "before" of its end screen). */
   const itemsWithout = (sessionId: string) =>
     deriveItems(without(progress, sessionId), MASTERY_RULES, day);
   const pools = useMemo(() => {
@@ -223,23 +270,30 @@ function Screens() {
       out[skill] = skillPool(skill, DEFAULT_GAME_SET, dataset, SKILL_DATA);
     return out;
   }, [dataset]);
-  const atlas = useMemo(
-    () => (pools ? atlasSummary(items, pools.location, 'location', day) : undefined),
-    [items, pools, day],
-  );
-  const recommendation = useMemo<Recommendation | null>(
-    () => (pools ? recommend({ doc: progress, items, day, pools, groups: EUROPE_GROUPS }) : null),
-    [progress, items, pools, day],
+  const summaries = useMemo(() => {
+    if (!pools) return null;
+    const out = {} as Record<Skill, AtlasSummary>;
+    for (const skill of SKILLS) out[skill] = atlasSummary(items, pools[skill], skill, day);
+    return out;
+  }, [items, pools, day]);
+  const path = useMemo(
+    () => (pools ? pathProgress(EUROPE_PATH, EUROPE_GROUPS, progress, items, pools) : null),
+    [progress, items, pools],
   );
 
   const gameCounter = useRef(0);
-  // Hoy replaces the old home; without any progress yet, the welcome screen.
-  const noProgress = progress.sessions.length === 0;
-  const goToday = useCallback(
-    () => setScreen(noProgress ? { name: 'welcome' } : { name: 'today' }),
-    [noProgress],
+  const goLearn = useCallback(
+    () => setScreen(progress.sessions.length === 0 ? { name: 'welcome' } : { name: 'learn' }),
+    [progress.sessions.length],
   );
-  const goPlay = useCallback(() => setScreen({ name: 'home' }), []);
+  const goArcade = useCallback(() => setScreen({ name: 'arcade' }), []);
+  const play = useCallback(
+    (kind: 'right' | 'wrong' | 'done' | 'stamp') => {
+      if (!muted) sound.play(kind);
+    },
+    [muted, sound],
+  );
+
   // Called from event handlers only: each call is a new game session with a new random id.
   const startGame = useCallback(
     (mode: GameMode, setId: string, seed: number, direction: Direction, options: StartOptions) => {
@@ -270,32 +324,6 @@ function Screens() {
     },
     [],
   );
-  const play = (rec: Recommendation, origin: SessionOrigin) => {
-    const set = DEFAULT_GAME_SET.id;
-    if (rec.kind === 'group') setScreen({ name: 'intro', groupId: rec.group.id, origin });
-    else if (rec.kind === 'review') {
-      startGame(modeOfSkill(rec.skill), set, newSeed(), 'mix', {
-        origin,
-        context: 'review',
-        questions: rec.questions,
-      });
-    } else if (rec.kind === 'try-skill') {
-      startGame(modeOfSkill(rec.skill), set, newSeed(), 'mix', { origin });
-    } else startGame(rec.mode, set, newSeed(), 'mix', { origin });
-  };
-  const startGroup = (groupId: string, origin: SessionOrigin) => {
-    const group = groupById(groupId);
-    if (!group) return goToday();
-    const seed = newSeed();
-    startGame('locate', `group:${group.id}`, seed, 'mix', {
-      origin,
-      context: 'guided',
-      questions: groupQuestions(group, seed),
-    });
-  };
-  /** Guided sessions and reviews end in the learning summary; free games in their results. */
-  const finish = (meta: SessionMeta, entities: readonly string[], free: () => void) =>
-    meta.x === 'free' ? free() : setScreen({ name: 'learning-summary', meta, entities });
   const setup = (mode: GameMode) =>
     setScreen({
       name: 'setup',
@@ -310,7 +338,9 @@ function Screens() {
   const notice = <SaveNotice flags={learning} />;
   /** Progress is being stored (no failure, no refused answer): only then may a screen speak of tomorrow. */
   const saving =
-    !learning.clockWrong && ['ok', 'fresh', 'saved', 'invalid'].includes(learning.status);
+    !learning.clockWrong &&
+    !learning.refused &&
+    ['ok', 'fresh', 'saved', 'invalid'].includes(learning.status);
   /** Learning line + save notices under the results of a free game. */
   const resultsExtra = (meta: SessionMeta, entities: readonly string[]): ReactNode => (
     <>
@@ -321,102 +351,321 @@ function Screens() {
     </>
   );
 
-  if (screen.name === 'home') {
+  const shell = (content: ReactNode) => {
+    const tab = TAB_OF[screen.name];
+    if (!tab) return content;
     return (
+      <div className="shell">
+        <div className="shell__content">{content}</div>
+        <TabBar
+          current={tab}
+          onChange={(next) =>
+            next === 'learn'
+              ? goLearn()
+              : setScreen(next === 'arcade' ? { name: 'arcade' } : { name: 'profile' })
+          }
+        />
+      </div>
+    );
+  };
+
+  if (screen.name === 'arcade') {
+    return shell(
       <Home
         notice={notice}
-        onToday={goToday}
         onExplore={() => setScreen({ name: 'explorer' })}
         onLocate={() => setup('locate')}
         onPlace={() => setup('place')}
         onFlags={() => setup('flags')}
         onCapitals={() => setup('capitals')}
-      />
+      />,
     );
   }
-  if (!dataset || !pools || !recommendation) {
+  if (!dataset || !pools || !summaries || !path) {
     return (
       <main className="app-status" aria-busy={!failed}>
         {failed ? t.app.loadFailed : t.app.loading}
       </main>
     );
   }
+
+  const buildContext = (seed: number): BuildContext => ({
+    path: EUROPE_PATH,
+    groups: EUROPE_GROUPS,
+    base: gameSetById(EUROPE_PATH.setId),
+    data: { dataset, flags: flagsData, capitals: capitalsData },
+    pools,
+    items,
+    day,
+    seed,
+  });
+  /** Starts a path node, a practice of a challenge's failures, or a skill practice. */
+  const startLesson = (
+    node: PathNode | null,
+    origin: 'path' | 'welcome' | 'skill',
+    options: {
+      readonly context?: LessonContext;
+      readonly skill?: Skill;
+      readonly failed?: readonly { readonly entity: string; readonly skill: Skill }[];
+    } = {},
+  ) => {
+    const seed = newSeed();
+    const ctx = buildContext(seed);
+    const context = options.context ?? (node ? contextOfNode(node) : 'practice');
+    let exercises: readonly Exercise[] = [];
+    let nodeId = node?.id ?? '';
+    if (context === 'fix' && node) exercises = buildFix(options.failed ?? [], node, ctx);
+    else if (context === 'practice' && options.skill && options.skill !== 'shape') {
+      const learningCtx = { doc: progress, items, day, pools, groups: EUROPE_GROUPS };
+      exercises = buildPractice(options.skill, practicePicks(learningCtx, options.skill), ctx);
+      nodeId = practiceNodeId(options.skill);
+    } else if (node) exercises = buildNode(node, ctx);
+    const planned = plannedAnswers(exercises);
+    // Nothing to ask (e.g. every country of a fix was a shape): stay where we are.
+    if (planned === 0) return;
+    const now = new Date();
+    const meta = lessonMeta(
+      {
+        nodeId,
+        context,
+        origin,
+        seed,
+        planned,
+        now: now.getTime(),
+        offset: now.getTimezoneOffset(),
+      },
+      randomUint32,
+    );
+    setScreen({ name: 'lesson', node, skill: options.skill ?? null, exercises, meta, seed });
+  };
+  const startPractice = (skill: Skill) => {
+    if (skill !== 'shape') return startLesson(null, 'skill', { context: 'practice', skill });
+    const picks = practicePicks({ doc: progress, items, day, pools, groups: EUROPE_GROUPS }, skill);
+    const questions = [...picks.review, ...picks.fresh];
+    if (questions.length === 0) return;
+    startGame('place', EUROPE_PATH.setId, newSeed(), 'mix', {
+      origin: 'skill',
+      context: 'practice',
+      questions,
+    });
+  };
+  const levelsOf = (entities: readonly string[], skills: readonly Skill[]) => {
+    const out = new Map<string, Level>();
+    const rank: Readonly<Record<Level, number>> = { new: 0, learning: 1, known: 2, mastered: 3 };
+    // A country asked in several skills shows its best level among them.
+    for (const id of entities) {
+      for (const skill of skills) {
+        const level = summaries[skill].levels.get(id);
+        if (!level) continue;
+        const current = out.get(id);
+        if (!current || rank[level] > rank[current]) out.set(id, level);
+      }
+    }
+    return out;
+  };
+
   if (screen.name === 'welcome') {
+    const first = NODES[0]!;
+    const exam = NODES.find((n) => n.kind === 'exam')!;
     return (
       <Welcome
-        onStart={() =>
-          setScreen({ name: 'intro', groupId: EUROPE_GROUPS.groups[0]!.id, origin: 'welcome' })
-        }
-        onExpert={() =>
-          startGame('locate', DEFAULT_GAME_SET.id, newSeed(), 'mix', { origin: 'welcome' })
-        }
+        onStart={() => startLesson(first, 'welcome')}
+        onExpert={() => startLesson(exam, 'welcome')}
         onRestore={() => setScreen({ name: 'data' })}
         notice={notice}
       />
     );
   }
-  if (screen.name === 'intro') {
-    const group = groupById(screen.groupId);
-    if (!group) return null;
-    return (
-      <GroupIntro
-        key={group.id}
-        dataset={dataset}
-        group={group}
-        onDone={() => startGroup(group.id, screen.origin)}
-        onExit={goToday}
-      />
+  if (screen.name === 'learn') {
+    const counts = {} as Record<Skill, ReturnType<typeof skillCounts>>;
+    for (const skill of SKILLS) counts[skill] = skillCounts(summaries[skill]);
+    return shell(
+      <PathScreen
+        path={EUROPE_PATH}
+        groups={EUROPE_GROUPS}
+        progress={path}
+        counts={counts}
+        notice={notice}
+        onStart={(node) => startLesson(node, 'path')}
+        onSkill={(skill) => setScreen({ name: 'practice', skill })}
+      />,
     );
   }
-  if (screen.name === 'today') {
-    return (
-      <Today
-        recommendation={recommendation}
+  if (screen.name === 'practice') {
+    const { skill } = screen;
+    return shell(
+      <PracticeScreen
+        dataset={dataset}
+        skill={skill}
+        summary={summaries[skill]}
+        onPractice={() => startPractice(skill)}
+        onArcade={() => setup(MODE_OF_SKILL[skill])}
+        onBack={goLearn}
+      />,
+    );
+  }
+  if (screen.name === 'profile') {
+    return shell(
+      <Profile
+        dataset={dataset}
+        stamps={stamps(EUROPE_PATH, path)}
+        summaries={summaries}
+        muted={muted}
         notice={notice}
-        onPlay={() => play(recommendation, 'today')}
-        onAtlas={() => setScreen({ name: 'explorer' })}
-        onFreePlay={goPlay}
+        onMuted={(m) => {
+          sound.setMuted(m);
+          setMuted(m);
+        }}
         onData={() => setScreen({ name: 'data' })}
-      />
+        onExplore={() => setScreen({ name: 'explorer' })}
+      />,
     );
   }
   if (screen.name === 'data') {
-    return (
+    return shell(
       <DataScreen
         progress={progress}
         notice={notice}
         onImport={learning.importDoc}
         day={day}
-        onBack={goToday}
+        onBack={() => (progress.sessions.length === 0 ? goLearn() : setScreen({ name: 'profile' }))}
+      />,
+    );
+  }
+  if (screen.name === 'explorer') {
+    return (
+      <MapExplorer
+        dataset={dataset}
+        atlas={summaries.location}
+        onBack={() => setScreen({ name: 'profile' })}
       />
     );
   }
-  if (screen.name === 'explorer')
-    return <MapExplorer dataset={dataset} atlas={atlas} onBack={goToday} />;
-  if (screen.name === 'learning-summary') {
-    const { meta, entities } = screen;
-    const skill = skillOfMode(meta.m);
-    const session = progress.sessions.find((s) => s.i === meta.i);
-    const levels = new Map<string, Level>(
-      entities.map((e) => [e, levelOf(items.get(itemKey(e, skill)), skill)]),
-    );
-    const next = recommendation;
+  if (screen.name === 'lesson') {
+    const { node, skill, exercises, meta, seed } = screen;
+    const back = () => (skill ? setScreen({ name: 'practice', skill }) : goLearn());
     return (
-      <LearningSummary
+      <LessonPlayer
+        key={meta.i}
         dataset={dataset}
-        answers={session && !isLessonSession(session) ? session.a : []}
-        changes={levelChanges(itemsWithout(meta.i), items, entities, skill)}
+        base={gameSetById(EUROPE_PATH.setId)}
+        exercises={exercises}
+        requeue={meta.x !== 'challenge'}
+        seed={seed}
+        onAnswer={(answers) => record(meta, answers)}
+        onFinish={(answers) => {
+          record(meta, answers);
+          const outcome = lessonOutcome(node, meta.x as LessonContext, answers, meta.q);
+          play(outcome.kind === 'passed' ? 'stamp' : outcome.kind === 'failed' ? 'wrong' : 'done');
+          const entities = [...new Set(exercises.flatMap(answeredEntities))];
+          setScreen({ name: 'lesson-end', node, skill, meta, answers, entities, outcome });
+        }}
+        onExit={back}
+        onSound={(kind) => play(kind)}
+      />
+    );
+  }
+  if (screen.name === 'lesson-end') {
+    const { node, skill, meta, answers, entities, outcome } = screen;
+    const e = t.routes.end;
+    const toPath: EndAction = { label: e.toPath, onClick: goLearn };
+    const next = path.next;
+    const onwards: EndAction = next
+      ? { label: e.next, primary: true, onClick: () => startLesson(next, 'path') }
+      : { ...toPath, primary: true };
+    const asked = [...new Set(answers.map((a) => a[0]))];
+    const levels = levelsOf(entities, SKILLS);
+    const changes = allLevelChanges(itemsWithout(meta.i), items, asked);
+    const unitName = (id: string) => t.learning.groups[id] ?? id;
+    const sectionName = (id: string) => t.routes.path.sections[id] ?? id;
+    const perfect = answers.length > 0 && answers.every((a) => a[1] === 0);
+    if (outcome.kind === 'passed') {
+      const title = outcome.unitId
+        ? e.unitTitle(unitName(outcome.unitId))
+        : e.sectionTitle(sectionName(outcome.sectionId));
+      return (
+        <LessonEnd
+          dataset={dataset}
+          title={title}
+          stamp={e.stamp(
+            outcome.unitId ? unitName(outcome.unitId) : sectionName(outcome.sectionId),
+          )}
+          levels={levels}
+          changes={changes}
+          confusion={topConfusion(answers)}
+          saving={saving}
+          notice={notice}
+          actions={next ? [onwards, toPath] : [onwards]}
+        />
+      );
+    }
+    if (outcome.kind === 'failed' && node) {
+      const { result } = outcome;
+      const actions: EndAction[] = [];
+      // A unit challenge offers to practise what failed; the exam goes back to the path (DT §6.5).
+      if (node.kind === 'challenge' && result.failed.some((f) => f.skill !== 'shape')) {
+        actions.push({
+          label: e.fix,
+          primary: true,
+          onClick: () => startLesson(node, 'path', { context: 'fix', failed: result.failed }),
+        });
+      }
+      actions.push({ label: e.retry, onClick: () => startLesson(node, 'path') }, toPath);
+      return (
+        <LessonEnd
+          dataset={dataset}
+          title={e.failedTitle}
+          levels={levels}
+          changes={changes}
+          score={e.score(result.firstTry, result.total, result.needed)}
+          failed={result.failed}
+          saving={saving}
+          notice={notice}
+          actions={actions}
+        />
+      );
+    }
+    const title = meta.x === 'fix' ? e.fixTitle : perfect ? e.perfect : e.lessonTitle;
+    const actions: EndAction[] = skill
+      ? [
+          { label: t.routes.practice.practise, primary: true, onClick: () => startPractice(skill) },
+          toPath,
+        ]
+      : meta.x === 'fix' && node
+        ? [{ label: e.retry, primary: true, onClick: () => startLesson(node, 'path') }, toPath]
+        : next
+          ? [onwards, toPath]
+          : [onwards];
+    return (
+      <LessonEnd
+        dataset={dataset}
+        title={title}
         levels={levels}
-        firstSession={progress.sessions.length === 1}
+        changes={changes}
         saving={saving}
         notice={notice}
-        nextLabel={
-          next.kind === 'group'
-            ? t.learning.summary.next(t.learning.groups[next.group.id] ?? next.group.id)
-            : t.learning.summary.continue
-        }
-        onNext={() => play(next, 'today')}
-        onToday={goToday}
+        actions={actions}
+      />
+    );
+  }
+  if (screen.name === 'practice-end') {
+    const { meta, entities } = screen;
+    return (
+      <LessonEnd
+        dataset={dataset}
+        title={t.routes.end.lessonTitle}
+        levels={levelsOf(entities, ['shape'])}
+        changes={levelChanges(itemsWithout(meta.i), items, entities, 'shape')}
+        saving={saving}
+        notice={notice}
+        actions={[
+          {
+            label: t.routes.practice.practise,
+            primary: true,
+            onClick: () => startPractice('shape'),
+          },
+          { label: t.routes.end.toPath, onClick: goLearn },
+        ]}
       />
     );
   }
@@ -442,7 +691,7 @@ function Screens() {
         onStart={(setId, seed) =>
           startGame(mode, setId, seed ?? newSeed(), direction, { origin: screen.origin })
         }
-        onBack={screen.origin === 'link' ? goToday : goPlay}
+        onBack={screen.origin === 'link' ? goLearn : goArcade}
       >
         {isChoice && (
           <label className="game-setup__field">
@@ -469,6 +718,7 @@ function Screens() {
   }
   if (screen.name === 'game') {
     const { mode, setId, seed, direction, gameKey, meta, questions } = screen;
+    const practice = meta.x === 'practice';
     const common = {
       key: gameKey,
       dataset,
@@ -476,15 +726,15 @@ function Screens() {
       seed,
       gameKey,
       questions,
-      // Learning sessions show no score; every other game (free, shared links, future daily) does.
-      scored: meta.x !== 'guided' && meta.x !== 'review',
+      // Learning sessions show no score; every other game (free, shared links) does.
+      scored: meta.x !== 'guided' && meta.x !== 'review' && !practice,
       onRestart: () =>
         startGame(mode, setId, questions ? seed : newSeed(), direction, {
           origin: meta.o,
           context: meta.x,
           questions,
         }),
-      onAbandon: goToday,
+      onAbandon: practice ? () => setScreen({ name: 'practice', skill: 'shape' }) : goArcade,
     };
     if (mode === 'flags' || mode === 'capitals') {
       return (
@@ -493,9 +743,7 @@ function Screens() {
           mode={mode}
           direction={direction}
           onFinish={(result) =>
-            finish(meta, result.session.questions, () =>
-              setScreen({ name: 'choice-results', mode, setId, direction, result, meta }),
-            )
+            setScreen({ name: 'choice-results', mode, setId, direction, result, meta })
           }
           onAnswer={(r) => record(meta, answersFromChoice(r.questions, r.session))}
         />
@@ -504,21 +752,17 @@ function Screens() {
     return mode === 'locate' ? (
       <LocateGame
         {...common}
-        onFinish={(session) =>
-          finish(meta, session.questions, () =>
-            setScreen({ name: 'locate-results', setId, session, meta }),
-          )
-        }
+        onFinish={(session) => setScreen({ name: 'locate-results', setId, session, meta })}
         onAnswer={(session) => record(meta, answersFromLocate(session))}
       />
     ) : (
       <PlaceGame
         {...common}
-        onFinish={(result) =>
-          finish(meta, result.session.questions, () =>
-            setScreen({ name: 'place-results', setId, result, meta }),
-          )
-        }
+        onFinish={(result) => {
+          if (!practice) return setScreen({ name: 'place-results', setId, result, meta });
+          play('done');
+          setScreen({ name: 'practice-end', meta, entities: result.session.questions });
+        }}
         onAnswer={(r) => record(meta, answersFromPlace(r.session))}
       />
     );
@@ -535,7 +779,7 @@ function Screens() {
         extra={resultsExtra(meta, result.session.questions)}
         onPlayAgain={() => startGame(mode, setId, newSeed(), direction, { origin: 'play' })}
         onReplay={() => startGame(mode, setId, result.session.seed, direction, { origin: 'play' })}
-        onHome={goToday}
+        onHome={goArcade}
       />
     );
   }
@@ -550,7 +794,7 @@ function Screens() {
         onReplay={() =>
           startGame('place', screen.setId, screen.result.session.seed, 'mix', { origin: 'play' })
         }
-        onHome={goToday}
+        onHome={goArcade}
       />
     );
   }
@@ -564,7 +808,7 @@ function Screens() {
       onReplay={() =>
         startGame('locate', screen.setId, screen.session.seed, 'mix', { origin: 'play' })
       }
-      onHome={goToday}
+      onHome={goArcade}
     />
   );
 }

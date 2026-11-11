@@ -85,8 +85,8 @@ export async function openPlay(b, base) {
     { i: 'browsercheck01', t: Date.now(), z: new Date().getTimezoneOffset(), m: 'locate',
       g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['test:browsercheck', 0, 0]] }] }))`);
   await b.send('Page.reload');
-  // Hoy appears once the map dataset has loaded: wait for its button (up to 15 s).
-  const find = `[...document.querySelectorAll('button')].find((el) => el.innerText.trim() === 'Jugar libre')`;
+  // Aprender appears once the map dataset has loaded; Arcade is its tab (wait up to 15 s).
+  const find = `[...document.querySelectorAll('nav.tabs button')].find((el) => el.innerText.trim() === 'Arcade')`;
   for (let i = 0; i < 75 && !(await b.evaluate(`!!${find}`)); i++) await sleep(200);
   await b.evaluate(`${find}.click()`);
   await sleep(500);

@@ -4,6 +4,7 @@ import type { LessonAnswer, Outcome } from '../../core/learning/progress.ts';
 import type { PathProgress, UnitState } from '../../core/lesson/path.ts';
 import { EUROPE_PATH } from '../../data/paths.ts';
 import { challengeResult, skillCounts, stamps } from './pathView.ts';
+import { topConfusion } from './pathView.ts';
 
 const a = (
   entity: string,
@@ -85,5 +86,19 @@ describe('skillCounts', () => {
       mastered: 2,
       total: 46,
     });
+  });
+});
+
+describe('topConfusion', () => {
+  it('the pair confused most often, first asked on a tie; null without confusions', () => {
+    expect(
+      topConfusion([
+        ['LUX', 1, ['BEL'], 'tf', 0],
+        ['AUT', 1, ['CHE'], 'tf', 0],
+        ['LUX', 1, ['BEL'], 'tf', 1],
+        ['ESP', 0, 0, 'tf', 0],
+      ]),
+    ).toEqual({ entity: 'LUX', wrong: 'BEL' });
+    expect(topConfusion([['ESP', 0, 0, 'tf', 0]])).toBeNull();
   });
 });

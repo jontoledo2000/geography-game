@@ -96,3 +96,20 @@ export function skillCounts(summary: AtlasSummary): {
     total: summary.total,
   };
 }
+
+/** The confusion repeated most in a session (first asked on a tie), e.g. LUX taken for BEL. */
+export function topConfusion(
+  answers: readonly LessonAnswer[],
+): { readonly entity: string; readonly wrong: string } | null {
+  const counts = new Map<string, { entity: string; wrong: string; n: number }>();
+  for (const [entity, outcome, wrong] of answers) {
+    if (outcome === 0 || wrong === 0 || wrong.length === 0) continue;
+    const key = `${entity}>${wrong[0]}`;
+    const c = counts.get(key) ?? { entity, wrong: wrong[0]!, n: 0 };
+    c.n += 1;
+    counts.set(key, c);
+  }
+  let best: { entity: string; wrong: string; n: number } | null = null;
+  for (const c of counts.values()) if (!best || c.n > best.n) best = c;
+  return best && { entity: best.entity, wrong: best.wrong };
+}

@@ -3,13 +3,13 @@ import type { Level } from '../../core/learning/mastery.ts';
 import type { Recommendation } from '../../core/learning/today.ts';
 import type { Messages } from '../../i18n/messages.es.ts';
 
-/** First screen: a shared game link opens its game; no progress → welcome; otherwise Hoy. */
+/** First screen: a shared game link opens its game; no progress → welcome; otherwise Aprender. */
 export function initialScreenKind(
   hasLink: boolean,
   sessions: number,
-): 'link' | 'welcome' | 'today' {
+): 'link' | 'welcome' | 'learn' {
   if (hasLink) return 'link';
-  return sessions === 0 ? 'welcome' : 'today';
+  return sessions === 0 ? 'welcome' : 'learn';
 }
 
 const MODE_NAME = {

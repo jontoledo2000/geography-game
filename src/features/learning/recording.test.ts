@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgress, type AnswerTuple } from '../../core/learning/progress.ts';
-import { recordAnswers, sessionMeta } from './recording.ts';
+import { recordAnswers, refusalReason, sessionMeta } from './recording.ts';
 
 const T0 = Date.UTC(2026, 10, 7, 10);
 let n = 0;
@@ -57,5 +57,29 @@ describe('recording', () => {
       change: 'rejected',
       doc: emptyProgress(),
     });
+  });
+
+  it('records a lesson session with its node and planned answers', () => {
+    const m = sessionMeta(
+      { ...base, m: 'mixed', x: 'lesson', o: 'path', n: 'eu.anchors.1', q: 4 },
+      random,
+    );
+    const r = recordAnswers(emptyProgress(), m, [['ESP', 0, 0, 'th', 0]]);
+    expect(r.change).toBe('inserted');
+    expect(r.doc.sessions[0]).toMatchObject({ m: 'mixed', n: 'eu.anchors.1', q: 4 });
+  });
+
+  it('a refused session says whether the clock is to blame', () => {
+    const bad = sessionMeta({ ...base, t: Date.UTC(2010, 0, 1) }, random);
+    expect(recordAnswers(emptyProgress(), bad, [X]).change).toBe('rejected');
+    expect(refusalReason(bad)).toBe('clock');
+    const broken = sessionMeta(
+      { ...base, m: 'mixed', x: 'lesson', o: 'path', n: 'Not A Node!', q: 4 },
+      random,
+    );
+    expect(recordAnswers(emptyProgress(), broken, [['ESP', 0, 0, 'th', 0]]).change).toBe(
+      'rejected',
+    );
+    expect(refusalReason(broken)).toBe('invalid');
   });
 });

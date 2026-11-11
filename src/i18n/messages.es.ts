@@ -270,6 +270,7 @@ export const es = {
       nearLimit: 'El progreso ocupa casi todo el espacio del navegador. Haz una copia.',
       otherTab: 'La app está abierta en otra pestaña: el progreso se combina.',
       clock: 'La fecha del dispositivo parece incorrecta: las respuestas no se guardan.',
+      refused: 'Una respuesta no se ha podido guardar. El resto del progreso está a salvo.',
     },
     groups: {
       anchors: 'Anclas',

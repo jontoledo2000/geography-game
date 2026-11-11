@@ -6,11 +6,11 @@ import { initialScreenKind, learningLineCounts, recommendationCopy } from './cop
 const t = getMessages('es');
 
 describe('initialScreenKind', () => {
-  it('link → game; fresh or no sessions → welcome; otherwise today', () => {
+  it('link → game; fresh or no sessions → welcome; otherwise learn', () => {
     expect(initialScreenKind(true, 0)).toBe('link');
     expect(initialScreenKind(true, 5)).toBe('link');
     expect(initialScreenKind(false, 0)).toBe('welcome');
-    expect(initialScreenKind(false, 1)).toBe('today');
+    expect(initialScreenKind(false, 1)).toBe('learn');
   });
 });
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   emptyProgress,
   type AnswerTuple,
+  type LessonAnswer,
+  type LessonMeta,
   type ProgressDoc,
   type SessionMeta,
 } from '../../core/learning/progress.ts';
@@ -13,7 +15,13 @@ import {
   type SaveResult,
 } from '../../platform/progressStore.ts';
 import { mergeProgress } from '../../core/learning/merge.ts';
-import { recordAnswers } from './recording.ts';
+import { recordAnswers, refusalReason } from './recording.ts';
+
+/** Records a classic or a lesson session (the whole answer list so far). */
+export interface Recorder {
+  (meta: SessionMeta, answers: readonly AnswerTuple[]): void;
+  (meta: LessonMeta, answers: readonly LessonAnswer[]): void;
+}
 
 export type SaveStatus = LoadResult['kind'] | SaveResult['kind'] | 'too-large';
 
@@ -29,7 +37,9 @@ export interface ProgressState {
   readonly otherTab: boolean;
   /** An answer was refused because the device clock is outside 2017–2100. */
   readonly clockWrong: boolean;
-  record(meta: SessionMeta, answers: readonly AnswerTuple[]): void;
+  /** An answer was refused for another reason than the clock (a bug): nothing silent. */
+  readonly refused: boolean;
+  record: Recorder;
   /** Replaces the in-memory document (import); saving merges it with the stored one. */
   replace(doc: ProgressDoc): void;
   /**
@@ -57,6 +67,7 @@ export function useProgress(): ProgressState {
   const [nearLimit, setNearLimit] = useState(false);
   const [otherTab, setOtherTab] = useState(false);
   const [clockWrong, setClockWrong] = useState(false);
+  const [refused, setRefused] = useState(false);
   const progressRef = useRef(progress);
   const savedRef = useRef(loaded.doc);
 
@@ -93,10 +104,20 @@ export function useProgress(): ProgressState {
     return () => window.removeEventListener('storage', onStorage);
   }, [store, save]);
 
-  const record = useCallback((meta: SessionMeta, answers: readonly AnswerTuple[]) => {
-    if (recordAnswers(emptyProgress(), meta, answers).change === 'rejected') setClockWrong(true);
-    setProgress((doc) => recordAnswers(doc, meta, answers).doc);
-  }, []);
+  const record = useCallback(
+    (meta: SessionMeta | LessonMeta, answers: readonly (AnswerTuple | LessonAnswer)[]) => {
+      const apply = (doc: ProgressDoc) =>
+        meta.m === 'mixed'
+          ? recordAnswers(doc, meta, answers as readonly LessonAnswer[])
+          : recordAnswers(doc, meta, answers as readonly AnswerTuple[]);
+      if (apply(emptyProgress()).change === 'rejected') {
+        if (refusalReason(meta) === 'clock') setClockWrong(true);
+        else setRefused(true);
+      }
+      setProgress((doc) => apply(doc).doc);
+    },
+    [],
+  ) as Recorder;
 
   const replace = useCallback((doc: ProgressDoc) => setProgress(doc), []);
 
@@ -123,6 +144,7 @@ export function useProgress(): ProgressState {
     nearLimit,
     otherTab,
     clockWrong,
+    refused,
     record,
     replace,
     importDoc,

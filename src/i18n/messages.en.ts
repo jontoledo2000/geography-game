@@ -265,6 +265,7 @@ export const en: Messages = {
       nearLimit: 'Progress is using almost all of the browser storage. Make a copy.',
       otherTab: 'The app is open in another tab: progress is being combined.',
       clock: 'The device date looks wrong: answers are not being saved.',
+      refused: 'An answer could not be saved. The rest of your progress is safe.',
     },
     groups: {
       anchors: 'Anchors',
