@@ -1,4 +1,4 @@
-// Summarises exported progress files of the cut 1 user test (spec S6 §12.3), one block per axis.
+// Summarises exported progress files of the S6 user tests (cut 1 and S6 Rutas), one block per axis.
 //   node scripts/validation/summarize.ts <file.json>...
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -36,7 +36,12 @@ for (const file of files) {
   console.log('  3. Volver (actividad, no aprendizaje)');
   const o = s.returning.byOrigin;
   console.log(
-    `     ${s.returning.days} días con sesiones · ${s.returning.answers} respuestas · sesiones por origen: hoy ${o.today}, jugar ${o.play}, enlace ${o.link}, bienvenida ${o.welcome}`,
+    `     ${s.returning.days} días con sesiones · ${s.returning.answers} respuestas · sesiones por origen: ruta ${o.path}, ficha ${o.skill}, jugar ${o.play}, enlace ${o.link}, bienvenida ${o.welcome}, hoy (corte 1) ${o.today}`,
+  );
+  const r = s.path;
+  console.log('  4. Ruta (S6 Rutas)');
+  console.log(
+    `     nodos completados por día con lecciones: ${r.completedByDay.join(', ') || 'ninguno'} · lecciones sin terminar ${r.abandoned} · sesiones en Aprender ${r.use.learn}, Prácticas ${r.use.practice}, Arcade ${r.use.arcade}`,
   );
 }
 process.exit(failed ? 1 : 0);

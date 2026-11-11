@@ -89,13 +89,21 @@ export function closes(answer: LessonAnswer, context: SessionContext): boolean {
 
 const isTest = (node: PathNode) => node.kind === 'challenge' || node.kind === 'exam';
 
-function sessionCompletes(s: LessonSession, node: PathNode): boolean {
-  if (isTest(node)) {
-    if (s.x !== 'challenge' || s.a.length < s.q) return false;
+/**
+ * Whether a session completes the node it was played for: a lesson with every planned exercise
+ * closed, or a challenge (or exam) passed. Fixes and practices never complete a node.
+ */
+export function completesNode(s: LessonSession): boolean {
+  if (s.x === 'challenge') {
+    if (s.a.length < s.q) return false;
     const firstTry = s.a.filter((a) => a[1] === 0 && a[4] === 0).length;
     return firstTry >= Math.ceil(LESSON_RULES.passRatio * s.q);
   }
   return s.x === 'lesson' && s.a.filter((a) => closes(a, s.x)).length >= s.q;
+}
+
+function sessionCompletes(s: LessonSession, node: PathNode): boolean {
+  return completesNode(s) && isTest(node) === (s.x === 'challenge');
 }
 
 /** Sessions of practising failures (`fix`) never complete a node. */

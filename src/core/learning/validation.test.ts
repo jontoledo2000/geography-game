@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EUROPE_GROUPS } from '../../data/didacticGroups.ts';
-import type { AnswerTuple, ProgressDoc, SessionRecord } from './progress.ts';
+import type {
+  AnswerTuple,
+  LessonAnswer,
+  LessonSession,
+  ProgressDoc,
+  SessionRecord,
+} from './progress.ts';
 import { validationSummary } from './validation.ts';
 
 const BASE = Date.UTC(2026, 10, 7, 10);
@@ -83,6 +89,76 @@ describe('validationSummary', () => {
         answers: 0,
         byOrigin: { welcome: 0, today: 0, play: 0, link: 0, skill: 0, path: 0 },
       },
+      path: { completedByDay: [], abandoned: 0, use: { learn: 0, practice: 0, arcade: 0 } },
     });
+  });
+});
+
+describe('validationSummary: lesson sessions (S6 Rutas)', () => {
+  const lesson = (
+    day: number,
+    n: string,
+    q: number,
+    a: readonly LessonAnswer[],
+    over: Partial<LessonSession> = {},
+  ): LessonSession => ({
+    ...(at(day, {}, []) as unknown as LessonSession),
+    m: 'mixed',
+    x: 'lesson',
+    o: 'path',
+    n,
+    q,
+    a,
+    ...over,
+  });
+  const ok = (e: string, f: LessonAnswer[3] = 'tf'): LessonAnswer => [e, 0, 0, f, 0];
+  const docOf = (...s: (SessionRecord | LessonSession)[]): ProgressDoc => ({
+    schema: 2,
+    sessions: s,
+  });
+
+  it('a first lesson is completed when its closing answers reach q, not 10', () => {
+    const s = validationSummary(
+      docOf(lesson(0, 'eu.anchors.1', 2, [ok('ESP'), ok('FRA')])),
+      EUROPE_GROUPS,
+    );
+    expect(s.start).toMatchObject({
+      firstContext: 'lesson',
+      firstOrigin: 'path',
+      firstCompleted: true,
+    });
+    const half = validationSummary(docOf(lesson(0, 'eu.anchors.1', 3, [ok('ESP')])), EUROPE_GROUPS);
+    expect(half.start?.firstCompleted).toBe(false);
+  });
+
+  it('path: nodes completed per day, abandoned lessons, and use of Aprender / Prácticas / Arcade', () => {
+    const s = validationSummary(
+      docOf(
+        lesson(0, 'eu.anchors.1', 1, [ok('ESP')]),
+        lesson(0, 'eu.anchors.2', 2, [ok('ESP', 'fc')]),
+        lesson(1, 'eu.anchors.2', 1, [ok('ESP', 'fc')]),
+        lesson(1, 'eu.practice.flag', 1, [ok('FRA', 'fc')], { x: 'practice', o: 'skill' }),
+        at(1, { x: 'practice', o: 'skill', m: 'place' }, ids(['ITA'])),
+        at(2, {}, ids(['DEU'])),
+      ),
+      EUROPE_GROUPS,
+    );
+    expect(s.path.completedByDay).toEqual([1, 1]);
+    expect(s.path.abandoned).toBe(1);
+    expect(s.path.use).toEqual({ learn: 3, practice: 2, arcade: 1 });
+  });
+
+  it('learning: independent lesson answers on a later day count; assisted ones never do', () => {
+    const s = validationSummary(
+      docOf(
+        lesson(0, 'eu.anchors.1', 2, [ok('ESP', 'th'), ok('ESP')]),
+        lesson(1, 'eu.anchors.2', 1, [['ESP', 1, ['FRA'], 'tf', 0]]),
+        lesson(1, 'eu.anchors.2', 1, [ok('FRA', 'th')]),
+        lesson(2, 'eu.anchors.3', 1, [ok('FRA', 'tf')]),
+      ),
+      EUROPE_GROUPS,
+    );
+    // ESP: seen day 0, re-asked day 1 (wrong). FRA: only assisted on day 1, so day 2 is not a re-ask.
+    expect(s.learning).toEqual({ measured: 1, firstTry: 0 });
   });
 });

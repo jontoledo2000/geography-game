@@ -7,6 +7,8 @@ import {
   type SessionContext,
   type SessionOrigin,
 } from './progress.ts';
+import { closes, completesNode } from '../lesson/path.ts';
+import { FORMATS } from './formats.ts';
 import { skillOfMode } from './skills.ts';
 
 /**
@@ -30,6 +32,13 @@ export interface ValidationSummary {
     readonly answers: number;
     readonly byOrigin: Readonly<Record<SessionOrigin, number>>;
   };
+  /** The path (S6 Rutas): nodes first completed on each day with lessons, lessons left unfinished,
+   * and sessions in Aprender (lessons, challenges, fixes), Prácticas and Arcade. */
+  readonly path: {
+    readonly completedByDay: readonly number[];
+    readonly abandoned: number;
+    readonly use: { readonly learn: number; readonly practice: number; readonly arcade: number };
+  };
 }
 
 /** Questions a free game asks (Clásico 10). */
@@ -37,6 +46,12 @@ const FREE_QUESTIONS = 10;
 
 function bySession(a: AnySession, b: AnySession): number {
   return a.t - b.t || (a.i < b.i ? -1 : a.i > b.i ? 1 : 0);
+}
+
+/** Whether a session was played to its end. */
+function completed(s: AnySession, groups: GroupList): boolean {
+  if (isLessonSession(s)) return s.a.filter((a) => closes(a, s.x)).length >= s.q;
+  return s.a.length >= expectedAnswers(s, groups);
 }
 
 function expectedAnswers(s: AnySession, groups: GroupList): number {
@@ -56,7 +71,7 @@ export function validationSummary(doc: ProgressDoc, groups: GroupList): Validati
         firstContext: first.x,
         firstOrigin: first.o,
         firstAnswers: first.a.length,
-        firstCompleted: first.a.length >= expectedAnswers(first, groups),
+        firstCompleted: completed(first, groups),
       }
     : null;
 
@@ -74,14 +89,33 @@ export function validationSummary(doc: ProgressDoc, groups: GroupList): Validati
     path: 0,
   };
   let answers = 0;
+  const done = new Set<string>();
+  const completedOn = new Map<number, number>();
+  let abandoned = 0;
+  const use = { learn: 0, practice: 0, arcade: 0 };
   for (const s of sessions) {
     const day = localDay(s.t, s.z);
     days.add(day);
     byOrigin[s.o] += 1;
     answers += s.a.length;
-    if (isLessonSession(s)) continue;
-    const skill = skillOfMode(s.m);
-    for (const [entity, outcome] of s.a) {
+    if (s.x === 'practice') use.practice += 1;
+    else if (isLessonSession(s)) use.learn += 1;
+    else use.arcade += 1;
+    if (isLessonSession(s) && s.x !== 'practice') {
+      if (!completedOn.has(day)) completedOn.set(day, 0);
+      if (!completed(s, groups)) abandoned += 1;
+      if (completesNode(s) && !done.has(s.n)) {
+        done.add(s.n);
+        completedOn.set(day, completedOn.get(day)! + 1);
+      }
+    }
+    // Lessons count only unaided answers: help is not recall (design §4).
+    const asked = isLessonSession(s)
+      ? s.a.flatMap(([entity, outcome, , format]) =>
+          FORMATS[format].assisted ? [] : [[entity, outcome, FORMATS[format].skill] as const],
+        )
+      : s.a.map(([entity, outcome]) => [entity, outcome, skillOfMode(s.m)] as const);
+    for (const [entity, outcome, skill] of asked) {
       const key = `${entity}|${skill}`;
       const seen = firstDay.get(key);
       if (seen === undefined) firstDay.set(key, day);
@@ -96,5 +130,10 @@ export function validationSummary(doc: ProgressDoc, groups: GroupList): Validati
     start,
     learning: { measured, firstTry },
     returning: { days: days.size, answers, byOrigin },
+    path: {
+      completedByDay: [...completedOn].sort((a, b) => a[0] - b[0]).map(([, n]) => n),
+      abandoned,
+      use,
+    },
   };
 }
