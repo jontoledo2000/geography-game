@@ -1,12 +1,24 @@
 import { isDue, isRecentError, itemKey, type ItemState } from './mastery.ts';
 import type { Skill } from './skills.ts';
-import type { LearningContext } from './today.ts';
+import type { GroupList } from './groups.ts';
+import type { ProgressDoc } from './progress.ts';
 
 /**
  * What a skill practice asks (design S6 Rutas §7): the mastery log chooses. First what the user
  * got wrong, then what is due, then the weakest of what they have seen; a few new countries at
  * most, in the teaching order of the didactic groups.
  */
+/** What a practice is chosen from. */
+export interface LearningContext {
+  readonly doc: ProgressDoc;
+  readonly items: ReadonlyMap<string, ItemState>;
+  /** Today's local day number. */
+  readonly day: number;
+  /** Entities each skill can ask about (skillPool); anything else is ignored. */
+  readonly pools: Readonly<Record<Skill, readonly string[]>>;
+  readonly groups: GroupList;
+}
+
 export const PRACTICE_RULES = {
   version: 1,
   /** Countries per practice. */

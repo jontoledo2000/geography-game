@@ -24,22 +24,6 @@
   font-size: 1.1rem;
 }
 
-.learning__card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-}
-
-.learning__card-title {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.learning__card-detail,
 .learning__hint,
 .learning__line {
   margin: 0;
@@ -63,43 +47,6 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.learning__changes {
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-.intro {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100dvh;
-}
-
-.intro__map {
-  min-height: 0;
-}
-
-.intro__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-  touch-action: pan-y;
-}
-
-.intro__progress {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
-.intro__name {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 /* File input styled as a button (still keyboard-reachable through the visually hidden input). */

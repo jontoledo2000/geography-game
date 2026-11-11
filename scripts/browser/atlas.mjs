@@ -1,8 +1,9 @@
-// Browser checks of the S6 Atlas cut 1 journey on the built app (see README.md): welcome on a fresh
-// profile, game links skip it, group presentation at the user's pace, guided practice restricted
-// to the group, learning summary, progress kept across reloads, abandoned games keep their
-// answers, no duplicated answers, failing storage warns, import of a backup, phone layout and
-// basic accessibility, console errors.
+// Browser checks of the S6 learning journey around storage on the built app (see README.md):
+// welcome on a fresh profile, game links skip it, the first lesson presents at the user's pace,
+// a tap outside the highlighted countries is a notice, answers are saved at once and kept across
+// reloads (Aprender opens), abandoned games keep their answers, no duplicated answers, failing
+// storage warns, import of a backup (and from the welcome screen), phone layout, keyboard focus,
+// leaving a lesson before answering, console errors.
 //
 //   npm run build && npm run preview   (other terminal)
 //   node scripts/browser/atlas.mjs [outDir] [url]
@@ -90,6 +91,24 @@ const tapCountry = async (id) => {
   const [px, py] = get(id).labelPoint;
   await click(px * c.k + c.x + 2, py * c.k + c.y);
 };
+/** A country on screen that is not highlighted (a tap outside the candidates). */
+const onScreenOther = async () => {
+  const c = await camera();
+  const [box, hl] = await js(`(() => {
+    const r = document.querySelector('.map__svg').getBoundingClientRect();
+    const all = [...document.querySelectorAll('.map__country')].map((x) => x.getAttribute('d'));
+    const hl = [...document.querySelectorAll('.map__hl')].map((x) => all.indexOf(x.getAttribute('d')));
+    return [[r.left, r.top, r.right, r.bottom], hl];
+  })()`);
+  const skip = new Set(hl.map((n) => d.countries[n]?.id));
+  return d.countries.find((x) => {
+    if (skip.has(x.id) || x.status === 'territory') return false;
+    const [px, py] = x.labelPoint;
+    const sx = px * c.k + c.x;
+    const sy = py * c.k + c.y;
+    return sx > box[0] + 40 && sx < box[2] - 90 && sy > box[1] + 40 && sy < box[3] - 60;
+  })?.id;
+};
 const key = async (k) => {
   for (const type of ['keyDown', 'keyUp']) {
     await b.send('Input.dispatchKeyEvent', {
@@ -125,63 +144,65 @@ check(
   (await has('.game-setup')) && !(await has('.learning--welcome')),
 );
 
-// 3. Presentation at the user's pace (A2).
+let doc;
+const seedProgress = () =>
+  js(
+    `localStorage.setItem('${KEY}', JSON.stringify({ schema: 1, sessions: [{ i: 'seedcheck00001', t: Date.now(), z: 0, m: 'locate', g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['test:browsercheck', 0, 0]] }] }))`,
+  );
+// 3. The first lesson presents at the user's pace (A2, now inside the lesson).
 await fresh();
 await waitFor('.learning--welcome');
 await clickButton('Empezar');
-await waitFor('.intro');
-const p0 = await text('.intro__progress');
+await waitFor('.lesson__ask');
+const p0 = await text('.lesson__ask');
 await sleep(5000);
-check('3. the presentation never advances by itself', (await text('.intro__progress')) === p0, p0);
+check('3. the presentation never advances by itself', (await text('.lesson__ask')) === p0, p0);
 await clickButton('Siguiente');
-const p1 = await text('.intro__progress');
+const p1 = await text('.lesson__ask');
 await key('Enter');
-const p2 = await text('.intro__progress');
+await sleep(300);
+const p2 = (await text('.lesson__question')) ?? '';
 check(
-  '3. Next and Enter advance one country each',
-  p0 === '1 de 5' && p1 === '2 de 5' && p2 === '3 de 5',
+  '3. Next and Enter advance one country each, then the first question',
+  p0 === 'Conoce · 1 de 2' && p1 === 'Conoce · 2 de 2' && p2.startsWith('Toca '),
   `${p0} → ${p1} → ${p2}`,
 );
-await shot('intro');
-await clickButton('Saltar');
-await waitFor('.game');
-await sleep(1200);
+await shot('present');
 
-// 4. Practice restricted to the group; learning summary (A2, A3).
-const q1 = await question();
-check('4. the practice asks about a country of the group', ANCHORS.includes(q1), q1);
-const before = await attempts();
-await tapCountry('PRT');
+// 4. A helped tap: tapping outside the highlighted countries is a notice, not an answer.
+const asked = idByName[p2.slice(5)];
+const progressNow = () =>
+  js(`document.querySelector('.lesson__progress').getAttribute('aria-valuenow')`);
+const bar0 = await progressNow();
+await sleep(1200); // framing animation
+const outside = await onScreenOther();
+await tapCountry(outside);
 await sleep(300);
 check(
-  '4. tapping outside the group is a notice, not an attempt',
-  (await attempts()) === before && /no está|fuera/i.test((await text('.game__feedback')) ?? ''),
-  (await text('.game__feedback')) ?? '',
+  '4. tapping outside the highlighted countries is a notice, not an answer',
+  (await progressNow()) === bar0 &&
+    /resaltados/.test((await text('.lesson__feedback')) ?? '') &&
+    (await stored()) === null,
+  `${outside}: ${(await text('.lesson__feedback')) ?? ''}`,
 );
-for (let n = 0; n < 5; n++) {
-  const q = await question();
-  await tapCountry(q);
-  await sleep(1500);
-}
-check('4. the session ends in the learning summary', await waitFor('.learning__changes', 5000));
-const summary = (await text('.results__panel')) ?? '';
+check('4. the lesson shows no score', !(await has('.game__score')));
+await tapCountry(asked);
+await sleep(400);
 check(
-  '4. the summary shows the five countries learning',
-  ANCHORS.every((id) => summary.includes(`${names[id]}: Aprendiendo`)),
+  '4. the right answer is saved at once (schema 2, a lesson session)',
+  (await stored())?.sessions?.[0]?.n === 'eu.anchors.1',
 );
-await shot('summary');
 
-// 5. Reload keeps progress and opens Hoy (A4).
+// 5. Reload keeps progress and opens Aprender (A4).
 await b.send('Page.reload');
-check('5. after reload the app opens on Hoy', await waitFor('.learning__card'));
-let doc = await stored();
-const guided = doc?.sessions.filter((s) => s.x === 'guided') ?? [];
+check('5. after reload the app opens on Aprender', await waitFor('.path'));
+doc = await stored();
 check(
-  '5. one guided session with 5 answers is stored',
-  guided.length === 1 && guided[0].a.length === 5 && guided[0].g === 'group:anchors',
-  JSON.stringify(guided.map((s) => s.a.length)),
+  '5. the lesson session is kept after the reload',
+  doc?.schema === 2 && doc.sessions.length === 1 && doc.sessions[0].a.length === 1,
+  JSON.stringify(doc?.sessions?.map((x) => x.a.length)),
 );
-await shot('today');
+await shot('learn');
 
 // 6. An abandoned free game keeps its answers (A5).
 await b.send('Page.navigate', { url: `${base}?mode=flags&set=europe-extended&seed=abd` });
@@ -246,7 +267,9 @@ writeFileSync(
   }),
 );
 await b.send('Page.navigate', { url: base });
-await waitFor('.learning__card');
+await waitFor('.path');
+await clickButton('Perfil');
+await waitFor('.profile');
 await clickButton('Copia de seguridad');
 await waitFor('input[type=file]');
 const { root } = await b.send('DOM.getDocument');
@@ -290,7 +313,7 @@ check(
 );
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 
-// 9. Phone: no horizontal overflow, 44 px buttons, accessible names (welcome, intro, Hoy).
+// 9. Phone: no horizontal overflow, 44 px buttons, accessible names (welcome, lesson, Aprender).
 await b.send('Emulation.setDeviceMetricsOverride', {
   width: 390,
   height: 844,
@@ -300,7 +323,8 @@ await b.send('Emulation.setDeviceMetricsOverride', {
 const layoutOk = () =>
   js(`(() => {
     const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
-    const buttons = [...document.querySelectorAll('main button, .intro button')];
+    const buttons = [...document.querySelectorAll('main button, .lesson button, nav button')]
+      .filter((x) => x.getBoundingClientRect().width > 0);
     const small = buttons.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.innerText);
     const unnamed = buttons.filter((x) => !(x.innerText.trim() || x.getAttribute('aria-label')));
     return { overflow, small, unnamed: unnamed.length };
@@ -315,28 +339,26 @@ check(
 );
 await shot('phone-welcome');
 await clickButton('Empezar');
-await waitFor('.intro');
+await waitFor('.lesson__ask');
 l = await layoutOk();
 check(
-  '9. phone presentation: no overflow, ≥ 44 px, named buttons',
+  '9. phone lesson: no overflow, ≥ 44 px, named buttons',
   !l.overflow && l.small.length === 0 && l.unnamed === 0,
   JSON.stringify(l),
 );
-await shot('phone-intro');
+await shot('phone-lesson');
 await b.send('Page.navigate', { url: base });
 await sleep(500);
-await js(
-  `localStorage.setItem('${KEY}', JSON.stringify({ schema: 1, sessions: [{ i: 'phonecheck0001', t: Date.now(), z: 0, m: 'locate', g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['ESP', 0, 0]] }] }))`,
-);
+await seedProgress();
 await b.send('Page.reload');
-await waitFor('.learning__card');
+await waitFor('.path');
 l = await layoutOk();
 check(
-  '9. phone Hoy: no overflow, ≥ 44 px, named buttons',
+  '9. phone Aprender: no overflow, ≥ 44 px, named buttons',
   !l.overflow && l.small.length === 0 && l.unnamed === 0,
   JSON.stringify(l),
 );
-await shot('phone-today');
+await shot('phone-learn');
 // Keyboard navigation (Tab), as a keyboard user would: the focused button shows its outline.
 for (const type of ['keyDown', 'keyUp']) {
   await b.send('Input.dispatchKeyEvent', {
@@ -348,28 +370,25 @@ for (const type of ['keyDown', 'keyUp']) {
 }
 await sleep(200);
 const focusVisible = await js(`(() => { const el = document.activeElement;
-  return !!el && el.tagName === 'BUTTON' && el.matches(':focus-visible') &&
+  // The first stop may be the scrollable continent strip (focusable in Chromium); it shows an outline too.
+  return !!el && el !== document.body && el.matches(':focus-visible') &&
     getComputedStyle(el).outlineStyle !== 'none'; })()`);
-check('9. keyboard focus is visible on Hoy', focusVisible);
+check('9. keyboard focus is visible on Aprender', focusVisible);
 
-// ---------- Final review fixes ----------
 await b.send('Emulation.setDeviceMetricsOverride', {
   width: 1280,
   height: 800,
   deviceScaleFactor: 1,
   mobile: false,
 });
-/** Plays the guided practice on screen (every question right at the first attempt). */
-const playGuided = async () => {
-  await waitFor('.intro');
-  await clickButton('Saltar');
-  await waitFor('.game');
-  await sleep(1200);
-  for (let n = 0; n < 6 && !(await has('.learning__changes')); n++) {
-    await tapCountry(await question());
-    await sleep(1500);
-  }
-  return waitFor('.learning__changes', 5000);
+const setBackup = async () => {
+  const r = await b.send('DOM.getDocument');
+  const q = await b.send('DOM.querySelector', {
+    nodeId: r.root.nodeId,
+    selector: 'input[type=file]',
+  });
+  await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [join(process.cwd(), backup)] });
+  await sleep(800);
 };
 
 // 12. Restore a backup from the welcome screen, without playing first (review I2).
@@ -378,48 +397,42 @@ await waitFor('.learning--welcome');
 await clickButton('Restaurar una copia');
 const restoreOpen = await waitFor('input[type=file]', 3000);
 if (restoreOpen) {
-  const r = await b.send('DOM.getDocument');
-  const q = await b.send('DOM.querySelector', {
-    nodeId: r.root.nodeId,
-    selector: 'input[type=file]',
-  });
-  await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [join(process.cwd(), backup)] });
-  await sleep(800);
-  await clickButton('Volver a Hoy');
+  await setBackup();
+  await clickButton('Volver');
 }
 check(
-  '12. a fresh browser can restore a backup from the welcome screen and land on Hoy',
-  restoreOpen && (await waitFor('.learning__card', 3000)),
+  '12. a fresh browser can restore a backup from the welcome screen and lands in the app',
+  restoreOpen && (await waitFor('.profile, .path', 3000)),
 );
 
-// 13. With storage failing, the first-run summary warns and promises nothing (review I3).
+// 13. With storage failing, a lesson keeps working and Aprender warns (review I3).
 const failing = await b.send('Page.addScriptToEvaluateOnNewDocument', {
   source: `Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };`,
 });
 await fresh();
 await waitFor('.learning--welcome');
 await clickButton('Empezar');
-await playGuided();
-const panel = (await text('.results__panel')) ?? '';
+await waitFor('.lesson__ask');
+await clickButton('Siguiente');
+await clickButton('Siguiente');
+await sleep(1500);
+await tapCountry(idByName[((await text('.lesson__question')) ?? '').slice(5)]);
+await sleep(400);
+await clickButton('Salir');
+await sleep(150);
+await clickButton('Sí');
+await waitFor('.path', 3000);
 check(
-  '13. first-run summary warns when nothing is saved and does not promise tomorrow',
-  /no se está guardando/.test(panel) && !/Mañana comprobaremos/.test(panel),
-  panel.slice(0, 120),
+  '13. with storage failing, the answer stays in the tab and Aprender warns it is not saved',
+  (await has('.path')) && /no se está guardando/.test((await text('.save-notice')) ?? ''),
+  (await text('.save-notice')) ?? 'no notice',
 );
 // 13b. Importing while storage fails never claims the progress was saved.
-await clickButton('Ir a Hoy');
-await waitFor('.learning__card');
+await clickButton('Perfil');
+await waitFor('.profile');
 await clickButton('Copia de seguridad');
 await waitFor('input[type=file]');
-{
-  const r = await b.send('DOM.getDocument');
-  const q = await b.send('DOM.querySelector', {
-    nodeId: r.root.nodeId,
-    selector: 'input[type=file]',
-  });
-  await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [join(process.cwd(), backup)] });
-  await sleep(800);
-}
+await setBackup();
 const failedImport = (await text('.learning__import-status')) ?? '';
 check(
   '13b. an import whose save fails says so and never claims it was saved',
@@ -430,92 +443,33 @@ check(
 );
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: failing.identifier });
 
-// 14–15. Sessions chained from the first summary are 'today' (review M1); Hoy follows the clock (I1).
-const clock = await b.send('Page.addScriptToEvaluateOnNewDocument', {
-  source: `(() => { const Real = Date; let shift = 0;
-    window.__shiftDays = (d) => { shift = d * 86400000; };
-    class FakeDate extends Real {
-      constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); }
-      static now() { return Real.now() + shift; }
-    }
-    window.Date = FakeDate; })();`,
-});
+// 16. Leaving a lesson before answering asks nothing and records nothing.
 await fresh();
 await waitFor('.learning--welcome');
 await clickButton('Empezar');
-await playGuided();
-await js(`document.querySelector('.results__actions .button--primary').click()`);
-await waitFor('.intro');
-await clickButton('Saltar');
-await waitFor('.game');
-await sleep(1200);
-await tapCountry(await question());
-await sleep(800);
-doc = await stored();
-const chained = doc?.sessions.find((s) => s.g === 'group:atlantic');
-check(
-  '14. a session chained from the first summary is recorded with origin today',
-  chained?.o === 'today',
-  chained?.o ?? 'none',
-);
-await b.send('Page.navigate', { url: base });
-await waitFor('.learning__card');
-const beforeShift = await text('.learning__card-title');
-await js(
-  `window.__shiftDays(1); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'));`,
-);
-await sleep(500);
-const afterShift = await text('.learning__card-title');
-check(
-  '15. a tab left open overnight shows the next day’s review when it becomes visible again',
-  beforeShift !== 'Comprueba lo que has visto' && afterShift === 'Comprueba lo que has visto',
-  `${beforeShift} → ${afterShift}`,
-);
-await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock.identifier });
-
-// 16. Leave the presentation without practising, from the welcome screen and from Hoy.
-await fresh();
-await waitFor('.learning--welcome');
-await clickButton('Empezar');
-await waitFor('.intro');
+await waitFor('.lesson__ask');
 await clickButton('Salir');
 const backToWelcome = await waitFor('.learning--welcome', 3000);
-await js(
-  `localStorage.setItem('${KEY}', JSON.stringify({ schema: 1, sessions: [{ i: 'introcheck0001', t: Date.now(), z: 0, m: 'locate', g: 'europe-extended', s: '1', v: 1, x: 'free', o: 'play', a: [['test:browsercheck', 0, 0]] }] }))`,
-);
+await seedProgress();
 await b.send('Page.reload');
-await waitFor('.learning__card');
-await clickButton('Jugar');
-await waitFor('.intro');
+await waitFor('.path');
+await js(`document.querySelector('.path__node--available').click()`);
+await waitFor('.lesson');
 await clickButton('Salir');
-const backToToday = await waitFor('.learning__card', 3000);
+const backToLearn = await waitFor('.path', 3000);
 doc = await stored();
 check(
-  '16. the presentation can be left to Welcome or Hoy without starting the practice',
-  backToWelcome && backToToday && doc.sessions.length === 1,
-  `welcome ${backToWelcome}, hoy ${backToToday}, sessions ${doc.sessions.length}`,
+  '16. a lesson left before any answer goes back without asking and records nothing',
+  backToWelcome && backToLearn && doc.sessions.length === 1,
+  `welcome ${backToWelcome}, aprender ${backToLearn}, sessions ${doc.sessions.length}`,
 );
 
-// 17. Guided practice shows no score and no points; free games keep them.
-await clickButton('Jugar');
-await waitFor('.intro');
-await clickButton('Saltar');
-await waitFor('.game');
-await sleep(1200);
-const guidedScore = await has('.game__score');
-await tapCountry(await question());
-await sleep(300);
-const guidedFeedback = (await text('.game__feedback')) ?? '';
+// 17. Free games keep their score.
 await b.send('Page.navigate', { url: `${base}?mode=locate&set=europe-extended&seed=1x9k2q` });
 await waitFor('.game-setup');
 await clickButton('Empezar');
 await waitFor('.game');
-const freeScore = await has('.game__score');
-check(
-  '17. guided practice hides the score and points; free games keep their score',
-  !guidedScore && /Correcto/.test(guidedFeedback) && !/\+\d/.test(guidedFeedback) && freeScore,
-  `guided score ${guidedScore}, feedback «${guidedFeedback}», free score ${freeScore}`,
-);
+check('17. free games keep their score', await has('.game__score'));
 
 // 10. No console errors.
 check('10. no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

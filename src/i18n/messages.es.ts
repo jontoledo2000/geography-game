@@ -169,12 +169,6 @@ export const es = {
     atSea: 'en el mar',
   },
   learning: {
-    nouns: {
-      location: 'países',
-      shape: 'siluetas',
-      flag: 'banderas',
-      capital: 'capitales',
-    },
     welcome: {
       title: 'Geografía',
       tagline: 'Aprende los países de Europa jugando.',
@@ -182,44 +176,9 @@ export const es = {
       expert: 'Ya sé geografía: ponme a prueba',
       restore: 'Restaurar una copia',
     },
-    today: {
-      title: 'Hoy',
-      reviewTitle: 'Comprueba lo que has visto',
-      reviewDetail: (n: number, noun: string) =>
-        `${n} ${noun}, incluidos los que se te resistieron · 1 min`,
-      groupTitle: (group: string) => `Conoce: ${group}`,
-      groupDetail: (n: number) => `${n} países · unos 2 min`,
-      tryTitle: {
-        location: '¿Dónde está cada país de Europa?',
-        shape: '¿Sabes colocar las siluetas de Europa?',
-        flag: '¿Cuántas banderas europeas reconoces?',
-        capital: '¿Cuántas capitales europeas sabes?',
-      } as Record<string, string>,
-      tryDetail: '10 preguntas · aún no lo has jugado',
-      quickTitle: (mode: string) => `Partida rápida: ${mode}`,
-      quickDetail: '10 preguntas',
-      play: 'Jugar',
-      atlas: 'Mi atlas',
-      free: 'Jugar libre',
-      data: 'Copia de seguridad',
-    },
-    intro: {
-      progress: (n: number, total: number) => `${n} de ${total}`,
-      hint: 'Toca el país resaltado o pulsa Siguiente.',
-      next: 'Siguiente',
-      skip: 'Saltar',
-      back: 'Salir',
-    },
     summary: {
-      title: 'Lo que has aprendido',
-      started: 'Has empezado tu atlas. Mañana comprobaremos si lo recuerdas.',
       change: (name: string, level: string) => `${name}: ${level}`,
-      noChanges: 'Esta vez no ha cambiado ningún nivel.',
-      tomorrow: (names: string) => `Vuelven mañana: ${names}`,
       confused: (name: string, other: string) => `${name}: lo confundiste con ${other}`,
-      next: (group: string) => `Siguiente: ${group}`,
-      continue: 'Seguir',
-      today: 'Ir a Hoy',
     },
     line: (up: number, down: number) =>
       up === 0 && down === 0
@@ -259,7 +218,7 @@ export const es = {
       invalid: 'Ese archivo no es una copia válida del progreso. No se ha cambiado nada.',
       newer: 'Ese archivo es de una versión más reciente de la app. No se ha cambiado nada.',
       tooLarge: 'Ese archivo es demasiado grande. No se ha cambiado nada.',
-      back: 'Volver a Hoy',
+      back: 'Volver',
     },
     save: {
       notSaving: 'El progreso no se está guardando en este navegador.',

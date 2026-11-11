@@ -5,7 +5,7 @@ import { deriveItems } from './mastery.ts';
 import { practicePicks, PRACTICE_RULES } from './practice.ts';
 import type { LessonSession, Outcome, ProgressDoc } from './progress.ts';
 import type { Skill } from './skills.ts';
-import type { LearningContext } from './today.ts';
+import type { LearningContext } from './practice.ts';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 0, 1, 9);
