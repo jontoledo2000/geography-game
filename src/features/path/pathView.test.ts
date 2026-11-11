@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { Format } from '../../core/learning/formats.ts';
-import type { LessonAnswer, Outcome } from '../../core/learning/progress.ts';
-import type { PathProgress, UnitState } from '../../core/lesson/path.ts';
+import type { Level } from '../../core/learning/mastery.ts';
+import type { LessonAnswer, LessonSession, Outcome } from '../../core/learning/progress.ts';
+import {
+  challengeScore,
+  completesNode,
+  pathNodes,
+  type PathProgress,
+  type UnitState,
+} from '../../core/lesson/path.ts';
 import { EUROPE_PATH } from '../../data/paths.ts';
-import { challengeResult, skillCounts, stamps } from './pathView.ts';
-import { topConfusion } from './pathView.ts';
+import { getMessages } from '../../i18n/i18n.ts';
+import {
+  challengeResult,
+  endLevels,
+  pathLabels,
+  skillCounts,
+  stamps,
+  topConfusion,
+} from './pathView.ts';
 
 const a = (
   entity: string,
@@ -113,5 +127,78 @@ describe('final review 1: confusions only between countries', () => {
       ]),
     ).toEqual({ entity: 'ESP', wrong: 'PRT' });
     expect(topConfusion([['FRA', 1, ['cap:ITA'], 'ck', 0]])).toBeNull();
+  });
+});
+
+describe('endLevels (review C-5)', () => {
+  const levels = (entries: [string, Level][]) => ({ levels: new Map(entries) });
+  const summaries = {
+    location: levels([
+      ['ESP', 'mastered'],
+      ['FRA', 'known'],
+    ]),
+    flag: levels([
+      ['ESP', 'learning'],
+      ['FRA', 'learning'],
+    ]),
+    capital: levels([
+      ['ESP', 'new'],
+      ['FRA', 'known'],
+    ]),
+    shape: levels([]),
+  };
+  it('a practice tints the map with the practised skill only', () => {
+    expect(endLevels(summaries, ['ESP', 'FRA'], 'flag')).toEqual(
+      new Map([
+        ['ESP', 'learning'],
+        ['FRA', 'learning'],
+      ]),
+    );
+  });
+  it('a lesson shows the best level of each country among all skills', () => {
+    expect(endLevels(summaries, ['ESP', 'FRA'], null)).toEqual(
+      new Map([
+        ['ESP', 'mastered'],
+        ['FRA', 'known'],
+      ]),
+    );
+  });
+});
+
+describe('one pass rule (review B-5)', () => {
+  it('the end screen and the path agree on every challenge, from the same predicate', () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let n = 0; n < 300; n++) {
+      const q = 1 + Math.floor(rnd() * 24);
+      const a: LessonAnswer[] = Array.from({ length: Math.floor(rnd() * (q + 2)) }, (_, i) => [
+        `C${i}`,
+        rnd() < 0.75 ? 0 : 2,
+        0,
+        'tf',
+        rnd() < 0.1 ? 1 : 0,
+      ]);
+      const session = { x: 'challenge', q, a } as unknown as LessonSession;
+      expect(challengeResult(a, q).passed).toBe(completesNode(session));
+      expect(challengeResult(a, q).passed).toBe(challengeScore(a, q).passed);
+    }
+  });
+});
+
+describe('pathLabels (review B-6)', () => {
+  it('every node and every «Ya me lo sé» of the path has its own accessible name', () => {
+    const t = getMessages('es');
+    const nodes = pathNodes(EUROPE_PATH);
+    const progress: PathProgress = {
+      nodes: new Map(nodes.map((n) => [n.id, 'available'])),
+      units: new Map(),
+      next: null,
+    };
+    const labels = pathLabels(EUROPE_PATH, progress, t);
+    const all = [...labels.nodes.values(), ...labels.skips.values()];
+    expect(all.length).toBe(nodes.length + EUROPE_PATH.sections[0]!.unitIds.length + 1);
+    expect(new Set(all).size).toBe(all.length);
+    expect(labels.nodes.get('eu.anchors.1')).toBe('Anclas, Dónde están: disponible');
+    expect(labels.skips.get('anchors')).toBe('Ya me lo sé: Anclas');
   });
 });

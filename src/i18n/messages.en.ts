@@ -6,6 +6,12 @@ export const en: Messages = {
     loading: 'Loading map…',
     loadFailed: 'The map could not be loaded. Reload the page.',
     back: 'Home',
+    crash: {
+      title: 'Something went wrong on this screen',
+      text: 'Your progress is saved. Go back to Learn or reload the page.',
+      home: 'Back to Learn',
+      reload: 'Reload',
+    },
   },
   home: {
     title: 'Geography',
@@ -284,13 +290,15 @@ export const en: Messages = {
         exam: 'Section exam',
       },
       nodeState: { done: 'done', available: 'available', locked: 'locked' },
-      nodeLabel: (name: string, state: string) => `${name}: ${state}`,
+      nodeLabel: (unit: string, name: string, state: string) => `${unit}, ${name}: ${state}`,
+      skipLabel: (unit: string) => `I know this: ${unit}`,
       skillChip: (skill: string, known: number, total: number) =>
         `${skill}: ${known} of ${total}. Practise`,
     },
     lesson: {
       exit: 'Exit',
-      confirmExit: 'Exit? The lesson will start again next time.',
+      confirmExit:
+        'Leave the lesson? Your answers are saved, but the lesson will start again from the beginning.',
       progress: (done: number, total: number) => `${done} of ${total}`,
       tap: (country: string) => `Tap ${country}`,
       flagToMap: 'Tap the country of this flag',

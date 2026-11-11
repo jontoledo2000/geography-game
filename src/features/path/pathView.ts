@@ -4,11 +4,13 @@ import { itemKey, type ItemState, type Level } from '../../core/learning/mastery
 import type { LessonAnswer } from '../../core/learning/progress.ts';
 import { SKILLS, type Skill } from '../../core/learning/skills.ts';
 import {
-  LESSON_RULES,
+  challengeScore,
+  pathNodes,
   type ContinentPath,
   type PathProgress,
   type UnitState,
 } from '../../core/lesson/path.ts';
+import type { Messages } from '../../i18n/messages.es.ts';
 import type { AtlasSummary } from '../learning/levels.ts';
 
 /** What the path, its end screens and the profile show. Pure. */
@@ -23,13 +25,12 @@ export interface ChallengeResult {
   readonly failed: readonly { readonly entity: string; readonly skill: Skill }[];
 }
 
-/** Same rule as the path (core/lesson/path.ts): every planned answer given, 80 % right at once. */
+/** The challenge's result on its end screen: the path's own pass rule (core/lesson/path.ts). */
 export function challengeResult(
   answers: readonly LessonAnswer[],
   planned: number,
 ): ChallengeResult {
-  const needed = Math.ceil(LESSON_RULES.passRatio * planned);
-  const firstTry = answers.filter((a) => a[1] === 0 && a[4] === 0).length;
+  const { firstTry, needed, passed } = challengeScore(answers, planned);
   const failed: { entity: string; skill: Skill }[] = [];
   const seen = new Set<string>();
   for (const [entity, outcome, , format] of answers) {
@@ -40,7 +41,7 @@ export function challengeResult(
     failed.push({ entity, skill });
   }
   return {
-    passed: answers.length >= planned && firstTry >= needed,
+    passed,
     firstTry,
     needed,
     total: planned,
@@ -113,4 +114,49 @@ export function topConfusion(
   let best: { entity: string; wrong: string; n: number } | null = null;
   for (const c of counts.values()) if (!best || c.n > best.n) best = c;
   return best && { entity: best.entity, wrong: best.wrong };
+}
+
+const RANK: Readonly<Record<Level, number>> = { new: 0, learning: 1, known: 2, mastered: 3 };
+
+/**
+ * The map of an end screen: a practice shows the practised skill; a lesson, which asks several,
+ * the best level of each country among all skills.
+ */
+export function endLevels(
+  summaries: Readonly<Record<Skill, { readonly levels: ReadonlyMap<string, Level> }>>,
+  entities: readonly string[],
+  skill: Skill | null,
+): ReadonlyMap<string, Level> {
+  const out = new Map<string, Level>();
+  for (const id of entities) {
+    for (const s of skill ? [skill] : SKILLS) {
+      const level = summaries[s].levels.get(id);
+      const current = out.get(id);
+      if (level && (!current || RANK[level] > RANK[current])) out.set(id, level);
+    }
+  }
+  return out;
+}
+
+/** Accessible names of the path: every node and every «Ya me lo sé» says which unit it belongs to. */
+export function pathLabels(
+  path: ContinentPath,
+  progress: PathProgress,
+  t: Messages,
+): { readonly nodes: ReadonlyMap<string, string>; readonly skips: ReadonlyMap<string, string> } {
+  const p = t.routes.path;
+  const nodes = new Map<string, string>();
+  const skips = new Map<string, string>();
+  for (const section of path.sections) {
+    const sectionName = p.sections[section.id] ?? section.id;
+    for (const unitId of section.unitIds)
+      skips.set(unitId, p.skipLabel(t.learning.groups[unitId] ?? unitId));
+    skips.set(section.id, p.skipLabel(p.nodes.exam));
+    for (const node of pathNodes(path).filter((n) => n.sectionId === section.id)) {
+      const owner = node.unitId ? (t.learning.groups[node.unitId] ?? node.unitId) : sectionName;
+      const state = p.nodeState[progress.nodes.get(node.id) ?? 'locked'];
+      nodes.set(node.id, p.nodeLabel(owner, p.nodes[node.kind], state));
+    }
+  }
+  return { nodes, skips };
 }

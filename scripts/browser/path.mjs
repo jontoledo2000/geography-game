@@ -415,7 +415,15 @@ await reload();
 check('3. after a reload the app opens on Aprender', await waitFor('.path'));
 check(
   '3. lesson 1 shows as done',
-  await js(`!!document.querySelector('.path__node[aria-label="Dónde están: hecha"]')`),
+  await js(`!!document.querySelector('.path__node[aria-label="Anclas, Dónde están: hecha"]')`),
+);
+const buttonNames = await js(
+  `[...document.querySelectorAll('.path button')].map((b) => b.getAttribute('aria-label') || b.innerText.trim())`,
+);
+check(
+  '3. review B-6: no two buttons of the path share an accessible name',
+  new Set(buttonNames).size === buttonNames.length,
+  buttonNames.filter((n, i) => buttonNames.indexOf(n) !== i).join(' | '),
 );
 let log = await stored();
 const s1 = log?.sessions?.filter((s) => s.n === 'eu.anchors.1') ?? [];
@@ -522,6 +530,12 @@ for (let i = 0; i < 3; i++) await playExercise();
 await clickButton('Salir');
 await sleep(150);
 check('5. leaving with answers asks first', await has('.lesson__confirm'));
+check(
+  '5. the confirmation says the answers are kept and the lesson starts again',
+  /queda guardado/.test((await text('.lesson__confirm')) ?? '') &&
+    /desde el principio/.test((await text('.lesson__confirm')) ?? ''),
+  (await text('.lesson__confirm')) ?? '',
+);
 await clickButton('Sí');
 await waitFor('.path');
 log = await stored();
@@ -530,7 +544,9 @@ check(
   '5. the abandoned lesson kept its answers and the node is not done',
   atl.length === 1 &&
     atl[0].a.length > 0 &&
-    (await js(`!!document.querySelector('.path__node[aria-label="Dónde están: disponible"]')`)),
+    (await js(
+      `!!document.querySelector('.path__node[aria-label="Atlántico, Dónde están: disponible"]')`,
+    )),
   `answers=${atl[0]?.a.length}`,
 );
 // Double Enter on the feedback never skips an exercise.

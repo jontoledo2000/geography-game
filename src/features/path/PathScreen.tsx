@@ -9,6 +9,7 @@ import {
   type PathProgress,
 } from '../../core/lesson/path.ts';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
+import { pathLabels } from './pathView.ts';
 import { SkillChips, type SkillCount } from './SkillChips.tsx';
 import './Path.css';
 
@@ -51,6 +52,7 @@ export function PathScreen({
   const nodes = pathNodes(path);
   const next = progress.next;
   const started = [...progress.nodes.values()].some((s) => s === 'done');
+  const labels = pathLabels(path, progress, t);
 
   const nodeButton = (node: PathNode, offset: number) => {
     const state = progress.nodes.get(node.id) ?? 'locked';
@@ -62,7 +64,7 @@ export function PathScreen({
           type="button"
           className={`path__node path__node--${state}${current ? ' path__node--current' : ''}`}
           disabled={state === 'locked'}
-          aria-label={p.nodeLabel(name, p.nodeState[state])}
+          aria-label={labels.nodes.get(node.id)}
           aria-current={current ? 'step' : undefined}
           onClick={() => onStart(node)}
         >
@@ -119,6 +121,7 @@ export function PathScreen({
                       <button
                         type="button"
                         className="path__skip"
+                        aria-label={labels.skips.get(unitId)}
                         onClick={() => onStart(challenge)}
                       >
                         {p.skip}
@@ -136,7 +139,12 @@ export function PathScreen({
                   <p className="path__unit-meta">{p.nodeState[examState]}</p>
                 </div>
                 {examState !== 'done' && (
-                  <button type="button" className="path__skip" onClick={() => onStart(exam)}>
+                  <button
+                    type="button"
+                    className="path__skip"
+                    aria-label={labels.skips.get(section.id)}
+                    onClick={() => onStart(exam)}
+                  >
                     {p.skip}
                   </button>
                 )}

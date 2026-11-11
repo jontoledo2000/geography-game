@@ -471,6 +471,33 @@ await clickButton('Empezar');
 await waitFor('.game');
 check('17. free games keep their score', await has('.game__score'));
 
+// 18. An unexpected error on a screen shows a recovery message, not a blank page; nothing is lost.
+await b.send('Page.navigate', { url: base });
+await sleep(500);
+await seedProgress();
+await b.send('Page.reload');
+await waitFor('.path');
+const errorsBefore = errors.length;
+const storedBefore = JSON.stringify(await stored());
+// The profile's map creates a ResizeObserver in an effect: make that throw.
+await js(
+  `window.__RealRO = window.ResizeObserver; window.ResizeObserver = class { constructor() { throw new Error('browser check: broken ResizeObserver'); } };`,
+);
+await clickButton('Perfil');
+await sleep(800);
+const crashText = (await text('.crash')) ?? '';
+check(
+  '18. a failing screen shows the recovery message instead of a blank page',
+  /Algo ha fallado/.test(crashText) && /progreso está guardado/.test(crashText),
+  crashText.slice(0, 80),
+);
+check('18. the stored progress is untouched', JSON.stringify(await stored()) === storedBefore);
+await js(`window.ResizeObserver = window.__RealRO`);
+await clickButton('Volver a Aprender');
+check('18. «Volver a Aprender» recovers the app', await waitFor('.path', 3000));
+// The errors provoked on purpose are not console errors of the app.
+errors.length = errorsBefore;
+
 // 10. No console errors.
 check('10. no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 

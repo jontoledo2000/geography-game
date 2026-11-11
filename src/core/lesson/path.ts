@@ -90,15 +90,24 @@ export function closes(answer: LessonAnswer, context: SessionContext): boolean {
 const isTest = (node: PathNode) => node.kind === 'challenge' || node.kind === 'exam';
 
 /**
+ * The one pass rule of challenges and exams: every planned answer given and at least
+ * `passRatio` of them right at the first try.
+ */
+export function challengeScore(
+  answers: readonly LessonAnswer[],
+  planned: number,
+): { readonly firstTry: number; readonly needed: number; readonly passed: boolean } {
+  const needed = Math.ceil(LESSON_RULES.passRatio * planned);
+  const firstTry = answers.filter((a) => a[1] === 0 && a[4] === 0).length;
+  return { firstTry, needed, passed: answers.length >= planned && firstTry >= needed };
+}
+
+/**
  * Whether a session completes the node it was played for: a lesson with every planned exercise
  * closed, or a challenge (or exam) passed. Fixes and practices never complete a node.
  */
 export function completesNode(s: LessonSession): boolean {
-  if (s.x === 'challenge') {
-    if (s.a.length < s.q) return false;
-    const firstTry = s.a.filter((a) => a[1] === 0 && a[4] === 0).length;
-    return firstTry >= Math.ceil(LESSON_RULES.passRatio * s.q);
-  }
+  if (s.x === 'challenge') return challengeScore(s.a, s.q).passed;
   return s.x === 'lesson' && s.a.filter((a) => closes(a, s.x)).length >= s.q;
 }
 

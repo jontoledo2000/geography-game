@@ -7,6 +7,12 @@ export const es = {
     loading: 'Cargando mapa…',
     loadFailed: 'No se pudo cargar el mapa. Recarga la página.',
     back: 'Inicio',
+    crash: {
+      title: 'Algo ha fallado en esta pantalla',
+      text: 'Tu progreso está guardado. Vuelve a Aprender o recarga la página.',
+      home: 'Volver a Aprender',
+      reload: 'Recargar',
+    },
   },
   home: {
     title: 'Geografía',
@@ -289,13 +295,15 @@ export const es = {
         exam: 'Examen de sección',
       },
       nodeState: { done: 'hecha', available: 'disponible', locked: 'bloqueada' },
-      nodeLabel: (name: string, state: string) => `${name}: ${state}`,
+      nodeLabel: (unit: string, name: string, state: string) => `${unit}, ${name}: ${state}`,
+      skipLabel: (unit: string) => `Ya me lo sé: ${unit}`,
       skillChip: (skill: string, known: number, total: number) =>
         `${skill}: ${known} de ${total}. Practicar`,
     },
     lesson: {
       exit: 'Salir',
-      confirmExit: '¿Salir? La lección empezará de nuevo la próxima vez.',
+      confirmExit:
+        '¿Salir de la lección? Lo que has respondido queda guardado, pero la lección empezará desde el principio.',
       progress: (done: number, total: number) => `${done} de ${total}`,
       tap: (country: string) => `Toca ${country}`,
       flagToMap: 'Toca el país de esta bandera',
