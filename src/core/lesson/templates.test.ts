@@ -465,3 +465,39 @@ describe('buildPractice', () => {
     );
   });
 });
+
+describe('review B-1: flag/capital → map only after the location was asked', () => {
+  const mapFormats = (list: readonly Exercise[], located: ReadonlySet<string>) =>
+    list.filter((e) => {
+      const f = formatOf(e);
+      return (f === 'fm' || f === 'km') && !located.has(answeredEntities(e)[0]!);
+    });
+  it('a flag practice and a capital practice for a new user never use fm/km', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const skill of ['flag', 'capital'] as const) {
+        const list = buildPractice(
+          skill,
+          { review: [], fresh: ['ESP', 'FRA', 'ITA'] },
+          ctx(new Map(), seed),
+        );
+        expect(mapFormats(list, new Set())).toEqual([]);
+      }
+    }
+  });
+  it('the exam and a skipped challenge for a new user never use fm/km', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      expect(mapFormats(buildNode(node('eu.s1.x'), ctx(new Map(), seed)), new Set())).toEqual([]);
+      expect(mapFormats(buildNode(node('eu.anchors.c'), ctx(new Map(), seed)), new Set())).toEqual(
+        [],
+      );
+    }
+  });
+  it('after Anclas the challenge may still ask flag → map about Anclas countries', () => {
+    const lists = [1, 2, 3, 4, 5, 6].map((seed) =>
+      buildNode(node('eu.anchors.c'), ctx(afterAnchors(), seed)),
+    );
+    expect(lists.some((l) => l.some((e) => formatOf(e) === 'fm' || formatOf(e) === 'km'))).toBe(
+      true,
+    );
+  });
+});

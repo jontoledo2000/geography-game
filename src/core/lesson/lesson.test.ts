@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plannedAnswers, type Exercise } from './exercise.ts';
 import {
+  pendingAnswers,
   advance,
   createLesson,
   currentExercise,
@@ -184,5 +185,25 @@ describe('lesson state', () => {
     s = answer(s, right('ESP'));
     expect(lessonProgress(s)).toEqual({ closed: 7, planned: 7 });
     expect(s.phase).toBe('finished');
+  });
+});
+
+describe('review B-2: partial answers of a place block', () => {
+  const place: Exercise = { kind: 'place', entities: ['ESP', 'FRA', 'ITA'] };
+  it('the pieces placed so far give the answers the block will record, as a prefix', () => {
+    const s = createLesson([place], true);
+    const partial = pendingAnswers(s, 0, [{ entity: 'ESP', outcome: 0, wrong: [] }]);
+    expect(partial).toEqual([['ESP', 0, 0, 'pl', 0]]);
+    const done = replyTo(s, 0, [
+      { entity: 'ESP', outcome: 0, wrong: [] },
+      { entity: 'FRA', outcome: 1, wrong: [] },
+      { entity: 'ITA', outcome: 0, wrong: [] },
+    ]);
+    expect(done.answers.slice(0, 1)).toEqual(partial);
+  });
+  it('nothing for another step, a reply out of order or a finished exercise', () => {
+    const s = createLesson([place], true);
+    expect(pendingAnswers(s, 1, [{ entity: 'ESP', outcome: 0, wrong: [] }])).toEqual([]);
+    expect(pendingAnswers(s, 0, [{ entity: 'FRA', outcome: 0, wrong: [] }])).toEqual([]);
   });
 });

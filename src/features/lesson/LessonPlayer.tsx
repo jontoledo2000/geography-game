@@ -9,6 +9,7 @@ import {
   createLesson,
   currentExercise,
   lessonProgress,
+  pendingAnswers,
   replyTo,
   type Reply,
 } from '../../core/lesson/lesson.ts';
@@ -82,6 +83,8 @@ export function LessonPlayer({
   const [presentIndex, setPresentIndex] = useState(0);
   const [notice, setNotice] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  /** Pieces placed so far in a place block (its answers are saved before the block ends). */
+  const [partial, setPartial] = useState<{ step: number; replies: readonly Reply[] } | null>(null);
   const noRef = useRef<HTMLButtonElement>(null);
 
   const current = currentExercise(lesson);
@@ -113,13 +116,18 @@ export function LessonPlayer({
   }, [exercise, phase, presentIndex, goOn, step]);
 
   // Every answer is recorded as soon as it is given: leaving right after it keeps it.
+  const pending = useMemo(
+    () => (partial ? pendingAnswers(lesson, partial.step, partial.replies) : []),
+    [lesson, partial],
+  );
   const reported = useRef(0);
   useEffect(() => {
-    if (lesson.answers.length > reported.current) {
-      reported.current = lesson.answers.length;
-      onAnswer(lesson.answers);
+    const all = pending.length > 0 ? [...lesson.answers, ...pending] : lesson.answers;
+    if (all.length > reported.current) {
+      reported.current = all.length;
+      onAnswer(all);
     }
-  }, [lesson.answers, onAnswer]);
+  }, [lesson.answers, pending, onAnswer]);
 
   const finished = useRef(false);
   useEffect(() => {
@@ -199,7 +207,8 @@ export function LessonPlayer({
   };
 
   const { closed, planned } = lessonProgress(lesson);
-  const requestExit = () => (lesson.answers.length > 0 ? setConfirmExit(true) : onExit());
+  const requestExit = () =>
+    lesson.answers.length + pending.length > 0 ? setConfirmExit(true) : onExit();
 
   const presented = exercise?.kind === 'present' ? exercise.entities[presentIndex]! : null;
   const capitalOf = (id: string) => optionLabel(`cap:${id}`, locale);
@@ -367,6 +376,7 @@ export function LessonPlayer({
               entities={exercise.entities}
               seed={seed + step}
               onDone={submit}
+              onProgress={(replies) => setPartial({ step, replies })}
             />
           </div>
         )}

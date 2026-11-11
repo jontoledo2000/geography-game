@@ -14,16 +14,23 @@ export function PlaceBlock({
   entities,
   seed,
   onDone,
+  onProgress,
 }: {
   dataset: MapDataset;
   base: GameSet;
   entities: readonly string[];
   seed: number;
   onDone: (replies: readonly Reply[]) => void;
+  /** After every piece placed: the replies so far (saved before the block ends). */
+  onProgress: (replies: readonly Reply[]) => void;
 }) {
   const finish = useCallback(
     (result: PlaceResult) => onDone(placeReplies(result.session)),
     [onDone],
+  );
+  const progress = useCallback(
+    (result: PlaceResult) => onProgress(placeReplies(result.session)),
+    [onProgress],
   );
   return (
     <PlaceGame
@@ -33,6 +40,7 @@ export function PlaceBlock({
       gameKey={seed}
       questions={entities}
       onFinish={finish}
+      onAnswer={progress}
       onRestart={NOTHING}
       onAbandon={NOTHING}
       embedded

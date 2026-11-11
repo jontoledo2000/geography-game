@@ -352,6 +352,11 @@ await b.send('Emulation.setDeviceMetricsOverride', {
 // 1. Fresh profile → welcome → «Empezar» opens the first lesson of Anclas.
 await fresh();
 check('1. fresh profile opens on the welcome screen', await waitFor('.learning--welcome'));
+check('1. review B-3: the welcome shows the tabs', await has('nav.tabs'));
+await clickButton('Arcade');
+check('1. review B-3: a new user reaches Arcade from the welcome', await waitFor('.home', 3000));
+await clickButton('Aprender');
+await waitFor('.learning--welcome');
 await clickButton('Empezar');
 check('1. «Empezar» opens a lesson', await waitFor('.lesson'));
 await shot('lesson-1');
@@ -410,7 +415,36 @@ check(
 // 4. Lessons 2–4 and the challenge through «Continuar».
 await clickButton('Continuar · Sus banderas');
 for (const id of ['eu.anchors.2', 'eu.anchors.3', 'eu.anchors.4']) {
-  const ok = await waitFor('.lesson', 4000);
+  let ok = await waitFor('.lesson', 4000);
+  if (id === 'eu.anchors.4') {
+    // Review B-2: one piece placed, then leave: it asks first and the piece is saved.
+    await waitFor('.lesson__panel--game .game__country', 4000);
+    await placePiece(idByName[await text('.lesson__panel--game .game__country')]);
+    const placeHeight = await js(
+      `document.querySelector('${PLACE_MAP}').getBoundingClientRect().height / innerHeight`,
+    );
+    check(
+      '4. review B: the place block fills the lesson (map ≥ 70 % of the height)',
+      placeHeight >= 0.7,
+      placeHeight.toFixed(2),
+    );
+    await clickButton('Comprobar');
+    // The piece's result is committed when the game moves on (about a second after the feedback).
+    await sleep(2200);
+    await clickButton('Salir');
+    await sleep(150);
+    const asked = await has('.lesson__confirm');
+    await clickButton('Sí');
+    await waitFor('.path');
+    const saved = (await stored()).sessions.filter((s) => s.n === id);
+    check(
+      '4. review B-2: leaving after one piece asks first and keeps the piece',
+      asked && saved.length === 1 && saved[0].a.length === 1 && saved[0].a[0][3] === 'pl',
+      JSON.stringify(saved.map((s) => s.a)) + ` asked=${asked}`,
+    );
+    await clickButton('Continuar · Todo junto');
+    ok = await waitFor('.lesson', 4000);
+  }
   await playLesson();
   check(`4. ${id} played to its end`, ok && (await has('.ending')));
   await clickButton('Continuar');
@@ -427,9 +461,12 @@ log = await stored();
 writeFileSync(`${outDir}/path-anchors-log.json`, JSON.stringify(log));
 const anchors = ['1', '2', '3', '4', 'c'].map((k) => `eu.anchors.${k}`);
 check(
-  '4. log: five mixed sessions, one per node of Anclas',
-  anchors.every((n) => log.sessions.filter((s) => s.m === 'mixed' && s.n === n).length === 1) &&
-    log.sessions.length === 5,
+  '4. log: one completed mixed session per node of Anclas (plus the abandoned lesson 4)',
+  anchors.every(
+    (n) =>
+      log.sessions.filter((s) => s.m === 'mixed' && s.n === n).length ===
+      (n === 'eu.anchors.4' ? 2 : 1),
+  ) && log.sessions.length === 6,
   log.sessions.map((s) => s.n).join(','),
 );
 // Mastery after one day (DT C2): every Anclas item at most "Aprendiendo" — checked through the

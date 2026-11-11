@@ -51,36 +51,54 @@ export function currentExercise(s: LessonState): Queued | null {
   return s.phase === 'finished' ? null : (s.queue[0] ?? null);
 }
 
-/**
- * Records the answer(s) to the current exercise and shows them (`feedback`). Ignored unless the
- * lesson is waiting for that exercise's answer and the replies are exactly its entities, in order.
- */
-export function replyTo(s: LessonState, step: number, replies: readonly Reply[]): LessonState {
+/** The answers `replies` give to the current exercise, or null when they do not fit it. */
+function answersOf(
+  s: LessonState,
+  step: number,
+  replies: readonly Reply[],
+  partial: boolean,
+): readonly LessonAnswer[] | null {
   const current = currentExercise(s);
-  if (s.phase !== 'active' || step !== s.step || !current) return s;
+  if (s.phase !== 'active' || step !== s.step || !current) return null;
   const format = formatOf(current.exercise);
   const expected = answeredEntities(current.exercise);
-  if (
-    !format ||
-    replies.length !== expected.length ||
-    replies.some((r, n) => r.entity !== expected[n])
-  ) {
-    return s;
-  }
+  const fits = partial ? replies.length <= expected.length : replies.length === expected.length;
+  if (!format || !fits || replies.some((r, n) => r.entity !== expected[n])) return null;
   const retry = current.retry ? 1 : 0;
-  const answers = replies.map((r): LessonAnswer => [
+  return replies.map((r): LessonAnswer => [
     r.entity,
     r.outcome,
     r.outcome !== 0 && r.wrong.length > 0 ? r.wrong : 0,
     format,
     retry,
   ]);
+}
+
+/**
+ * Records the answer(s) to the current exercise and shows them (`feedback`). Ignored unless the
+ * lesson is waiting for that exercise's answer and the replies are exactly its entities, in order.
+ */
+export function replyTo(s: LessonState, step: number, replies: readonly Reply[]): LessonState {
+  const answers = answersOf(s, step, replies, false);
+  if (!answers) return s;
   return {
     ...s,
     answers: [...s.answers, ...answers],
     phase: 'feedback',
     lastCorrect: replies.every((r) => r.outcome === 0),
   };
+}
+
+/**
+ * The answers a multi-answer exercise (a place block) has so far: a prefix of what `replyTo` will
+ * record, so the screen can save them before the block ends. Empty when they do not fit.
+ */
+export function pendingAnswers(
+  s: LessonState,
+  step: number,
+  replies: readonly Reply[],
+): readonly LessonAnswer[] {
+  return answersOf(s, step, replies, true) ?? [];
 }
 
 /** Leaves the current exercise behind: after its feedback, or at once when it is a presentation. */

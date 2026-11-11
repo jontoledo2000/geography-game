@@ -126,7 +126,9 @@
   font-size: 1.05rem;
 }
 
+/* Always the third row: the place block has no prompt row above it. */
 .lesson__stage {
+  grid-row: 3;
   position: relative;
   display: grid;
   grid-template-rows: 1fr;

@@ -103,10 +103,19 @@ function unaided(
   entity: string,
   skill: Asked,
   seen: readonly string[],
-  format: ChoiceFormat | TapFormat = pick(s.rng, UNAIDED[skill]),
+  format?: ChoiceFormat | TapFormat,
 ): Exercise {
+  // "Flag/capital → map" also asks where the country is: only once its location has been asked
+  // in an earlier session (DT §13, P5). Otherwise a known flag would fail as a flag.
+  const located = s.ctx.items.has(itemKey(entity, 'location'));
+  const allowed = UNAIDED[skill].filter((f) => located || (f !== 'fm' && f !== 'km'));
+  const chosen = format && allowed.includes(format) ? format : pick(s.rng, allowed);
+  for (const f of [chosen, ...allowed.filter((f) => f !== chosen)]) {
+    const built = ask(s, entity, f, seen);
+    if (built) return built;
+  }
   const fallback: TapFormat = skill === 'location' ? 'tf' : skill === 'flag' ? 'fm' : 'km';
-  return ask(s, entity, format, seen) ?? tap(entity, fallback, null);
+  return tap(entity, fallback, null);
 }
 
 /**

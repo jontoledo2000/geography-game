@@ -216,6 +216,8 @@ function initialScreen(sessions: number): Screen {
 }
 
 const TAB_OF: Partial<Record<Screen['name'], Tab>> = {
+  // A new user can reach Arcade and the profile without starting a lesson.
+  welcome: 'learn',
   learn: 'learn',
   practice: 'learn',
   arcade: 'arcade',
@@ -467,13 +469,13 @@ function Screens() {
   if (screen.name === 'welcome') {
     const first = NODES[0]!;
     const exam = NODES.find((n) => n.kind === 'exam')!;
-    return (
+    return shell(
       <Welcome
         onStart={() => startLesson(first, 'welcome')}
         onExpert={() => startLesson(exam, 'welcome')}
         onRestore={() => setScreen({ name: 'data' })}
         notice={notice}
-      />
+      />,
     );
   }
   if (screen.name === 'learn') {
