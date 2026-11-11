@@ -16,6 +16,17 @@ const URL_ = process.argv[2] ?? 'http://localhost:4173/';
 /** Screen to measure: the explorer, a Locate game, or a Place game (piece drag and auto-pan). */
 const SCREEN = process.argv[3] ?? 'explorer';
 const DURATION_MS = 5000;
+// Diagnostics: PERF_HIDE='<css selector>' hides it before measuring (A/B per layer), PERF_CSS='<rules>'
+// adds raw CSS;
+// PERF_ONLY='<label part>' measures only the matching configurations.
+const HIDE = process.env.PERF_HIDE ?? '';
+const EXTRA_CSS = process.env.PERF_CSS ?? '';
+const ONLY = process.env.PERF_ONLY ?? '';
+// PERF_TRACE='<file>': also writes the raw trace events of the last configuration (for profiling).
+const TRACE_FILE = process.env.PERF_TRACE ?? '';
+// PERF_ZOOM=0: no "Acercar" before measuring (the whole continent in view); PERF_ZOOM=1 in a lesson:
+// zoom in once like the other screens.
+const ZOOM = process.env.PERF_ZOOM;
 const b = await launch({ port: 9341 });
 await b.send('Page.enable');
 
@@ -36,6 +47,9 @@ async function trace(fn) {
         'benchmark',
         'devtools.timeline',
         'disabled-by-default-devtools.timeline.frame',
+        ...(process.env.PERF_TRACE
+          ? ['blink', 'gpu', 'viz', 'disabled-by-default-devtools.timeline']
+          : []),
       ],
     },
   });
@@ -43,6 +57,7 @@ async function trace(fn) {
   const done = new Promise((r) => (traceDone = r));
   await b.send('Tracing.end');
   await done;
+  if (TRACE_FILE) (await import('node:fs')).writeFileSync(TRACE_FILE, JSON.stringify(traceEvents));
   return [...traceEvents];
 }
 
@@ -192,6 +207,18 @@ async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_
   if (SCREEN === 'lesson') {
     await b.send('Emulation.setDeviceMetricsOverride', viewport);
     const t = await openLesson(cpuRate);
+    if (ZOOM === '1') {
+      await b.evaluate(`document.querySelector('.lesson__map [aria-label="Acercar"]').click()`);
+      await sleep(800);
+    }
+    if (EXTRA_CSS)
+      await b.evaluate(
+        `document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${EXTRA_CSS}</style>`)})`,
+      );
+    if (HIDE)
+      await b.evaluate(
+        `document.head.insertAdjacentHTML('beforeend', '<style>${HIDE.replace(/'/g, "\'")} { display: none !important }</style>')`,
+      );
     await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
     let n = 0;
     const events = await trace(async () => {
@@ -219,8 +246,10 @@ async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_
       : `[...document.querySelectorAll('.home__mode')].find((el) => el.textContent.includes('Explorar')).click()`,
   );
   await sleep(1500);
-  await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
-  await sleep(600);
+  if (ZOOM !== '0') {
+    await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
+    await sleep(600);
+  }
   // Place: more zoom, so edge auto-pan has room before the camera reaches the map bounds.
   for (let i = 0; SCREEN === 'place' && i < 2; i++) {
     await b.evaluate(`document.querySelector('[aria-label="Acercar"]').click()`);
@@ -248,7 +277,7 @@ const configs = [
   ['phone emulation 390×844 @3x, CPU ×4', phone, 4],
 ];
 const results = [];
-for (const [label, viewport, cpu] of configs) {
+for (const [label, viewport, cpu] of configs.filter(([l]) => l.includes(ONLY))) {
   if (SCREEN === 'place') {
     results.push(await run(`drag: ${label}`, viewport, cpu, dragPiece, 5000));
     results.push(await run(`auto-pan: ${label}`, viewport, cpu, edgePan, 3000));

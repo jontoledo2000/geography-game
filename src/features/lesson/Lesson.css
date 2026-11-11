@@ -274,3 +274,12 @@
     animation: none;
   }
 }
+
+/*
+ * Candidates and presented countries stay highlighted while the user pans and zooms. Their outline
+ * is re-rasterised on every camera frame along long coastlines: at 1 px instead of 1.5 px that costs
+ * about 15 % less GPU raster, which is what dropped frames (docs/perf/2026-11-11-s6-lecciones.md).
+ */
+.lesson__map .map__hl--selected {
+  stroke-width: 1px;
+}
