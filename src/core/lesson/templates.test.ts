@@ -5,7 +5,7 @@ import { europe } from '../../data/europe.ts';
 import { europeExtended } from '../../data/gameSets.ts';
 import { EUROPE_PATH } from '../../data/paths.ts';
 import { FORMATS, type Format } from '../learning/formats.ts';
-import { deriveItems, type ItemState } from '../learning/mastery.ts';
+import { deriveItems, itemKey, levelOf, type ItemState } from '../learning/mastery.ts';
 import type { LessonSession, Outcome, ProgressDoc } from '../learning/progress.ts';
 import { SKILLS, skillPool, type Skill } from '../learning/skills.ts';
 import { answeredEntities, formatOf, plannedAnswers, type Exercise } from './exercise.ts';
@@ -86,12 +86,13 @@ const assisted = (e: Exercise) => {
 const entitiesOf = (list: readonly Exercise[]) => list.flatMap(answeredEntities);
 
 describe('unit templates: Anclas for a new user', () => {
-  it('lesson 1: 2 presentations, 3 th, 1 mn2, then tf of the five; 9 planned answers', () => {
+  it('lesson 1: 2 presentations, 4 th, 1 mn2, then tf of the five; 10 planned answers', () => {
     const list = buildNode(node('eu.anchors.1'), ctx());
     expect(kinds(list)).toEqual([
       'present:location',
       'th',
       'present:location',
+      'th',
       'th',
       'th',
       'mn2',
@@ -101,8 +102,30 @@ describe('unit templates: Anclas for a new user', () => {
       'tf',
       'tf',
     ]);
-    expect(plannedAnswers(list)).toBe(9);
-    expect(entitiesOf(list.slice(6)).sort()).toEqual([...ANCHORS].sort());
+    expect(plannedAnswers(list)).toBe(10);
+    expect(entitiesOf(list.slice(7)).sort()).toEqual([...ANCHORS].sort());
+  });
+
+  it('review B: every new country gets a helped answer before its unaided tap (none Sabido on day 1)', () => {
+    const list = buildNode(node('eu.anchors.1'), ctx());
+    const firstTf = list.findIndex((e) => formatOf(e) === 'tf');
+    const helped = new Set(entitiesOf(list.slice(0, firstTf).filter(assisted)));
+    expect([...helped].sort()).toEqual([...ANCHORS].sort());
+    // Answering the whole lesson right on day 1 leaves every country learning, none known.
+    const a = list.flatMap((e) => {
+      const f = formatOf(e);
+      return f ? answeredEntities(e).map((id) => [id, 0, 0, f, 0] as const) : [];
+    });
+    const session = {
+      ...answered([], 'tf', 1),
+      x: 'lesson' as const,
+      n: 'eu.anchors.1',
+      q: a.length,
+      a,
+    };
+    const items = itemsOf(session);
+    for (const id of ANCHORS)
+      expect(levelOf(items.get(itemKey(id, 'location')), 'location')).toBe('learning');
   });
 
   it('lesson 1 presents every country before asking about it', () => {

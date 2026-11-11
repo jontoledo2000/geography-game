@@ -189,8 +189,14 @@ function locationLesson(s: Scope): Exercise[] {
       among(rest.length >= 2 ? rest : fresh, rest[0]!);
       among(fresh, first[0]!);
     }
-    const named = ask(s, fresh[fresh.length - 1]!, 'mn2', all);
+    // Every new country gets help once before its unaided tap: a first answer that is unaided and
+    // right counts as "already known" (mastery), which a country just presented is not.
+    const last = fresh[fresh.length - 1]!;
+    const helped = new Set(out.flatMap((e) => (e.kind === 'tap' ? [e.entity] : [])));
+    for (const id of fresh) if (id !== last && !helped.has(id)) among(fresh, id);
+    const named = ask(s, last, 'mn2', all);
     if (named) out.push(named);
+    else if (!helped.has(last)) among(fresh, last);
   }
   out.push(...shuffled(s.rng, unit).map((id) => tap(id, 'tf', null)));
   return out;
