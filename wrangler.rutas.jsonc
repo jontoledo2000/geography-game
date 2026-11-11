@@ -1,0 +1,16 @@
+// Private beta of S6 Rutas: a separate Worker, "geo-app-rutas", that serves the Vite build (dist/)
+// on its own workers.dev URL. It never touches the Worker "geo-app" (wrangler.jsonc), which keeps
+// the previous test version. No routes, custom domains, triggers or bindings: nothing else is
+// affected. Deployed by hand only (see docs/deploy.md, "Beta S6 Rutas"):
+//   npm run build && npx wrangler@4.150.0 deploy --config wrangler.rutas.jsonc
+{
+  "name": "geo-app-rutas",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    // Single-page app without client-side routes: unknown paths get a plain 404.
+    "not_found_handling": "none",
+  },
+}
