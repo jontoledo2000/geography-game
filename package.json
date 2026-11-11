@@ -30,7 +30,8 @@
     "browser:place": "node scripts/browser/place.mjs",
     "browser:choice": "node scripts/browser/choice.mjs",
     "browser:atlas": "node scripts/browser/atlas.mjs",
-    "browser:path": "node scripts/browser/path.mjs"
+    "browser:path": "node scripts/browser/path.mjs",
+    "browser:route": "node scripts/browser/route.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

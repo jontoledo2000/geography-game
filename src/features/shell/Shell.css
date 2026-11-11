@@ -19,27 +19,46 @@
 
 .tabs {
   display: flex;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border-top: 1.5px solid var(--exp-line);
+  background: var(--exp-surface);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font-family: var(--font-text);
   touch-action: manipulation;
 }
 
 .tabs__tab {
+  display: flex;
   flex: 1 1 0;
-  min-height: 52px;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
   border: 0;
-  border-top: 3px solid transparent;
   background: none;
-  color: var(--color-muted);
+  color: var(--exp-muted);
   font: inherit;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
+.tabs__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
+  border-radius: 999px;
+}
+
 .tabs__tab--current {
-  border-top-color: var(--map-selected-border);
-  color: var(--color-text);
+  color: var(--exp-ink);
+  font-weight: 800;
+}
+
+.tabs__tab--current .tabs__icon {
+  background: var(--exp-sea-soft);
+  color: var(--exp-ocean);
 }
 
 .tabs__tab:focus-visible {
@@ -60,21 +79,26 @@
     gap: 4px;
     padding: 16px 8px;
     border-top: 0;
-    border-right: 1px solid var(--color-border);
+    border-right: 1.5px solid var(--exp-line);
   }
 
   .tabs__tab {
     flex: 0 0 auto;
-    padding: 0 12px;
-    border-top: 0;
-    border-left: 3px solid transparent;
-    border-radius: 8px;
-    text-align: left;
+    flex-direction: row;
+    gap: 8px;
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 0 8px;
+    border-radius: 12px;
+    font-size: 0.92rem;
+  }
+
+  .tabs__icon {
+    width: 40px;
   }
 
   .tabs__tab--current {
-    border-left-color: var(--map-selected-border);
-    background: var(--color-bg);
+    background: var(--exp-bg);
   }
 
   .shell__content {

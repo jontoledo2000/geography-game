@@ -295,6 +295,13 @@ export const en: Messages = {
       nodeState: { done: 'done', available: 'available', locked: 'locked' },
       nodeLabel: (unit: string, name: string, state: string) => `${unit}, ${name}: ${state}`,
       skipLabel: (unit: string) => `I know this: ${unit}`,
+      stageEyebrow: (n: number, countries: number) => `Stage ${n} · ${countries} countries`,
+      stageMeta: (state: string, done: number, total: number) => `${state} · ${done}/${total}`,
+      sectionEyebrow: (section: number, stage: number, stages: number) =>
+        `Section ${section} · stage ${stage} of ${stages}`,
+      lessonOf: (n: number, total: number) => `lesson ${n} of ${total}`,
+      sealed: 'Stamped',
+      journey: (unit: string, state: string) => `${unit}: ${state}`,
       skillChip: (skill: string, known: number, total: number) =>
         `${skill}: ${known} of ${total}. Practise`,
     },

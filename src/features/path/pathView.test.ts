@@ -15,6 +15,9 @@ import {
   challengeResult,
   endLevels,
   pathLabels,
+  trailLayout,
+  trailPath,
+  walkedUntil,
   skillCounts,
   stamps,
   topConfusion,
@@ -200,5 +203,36 @@ describe('pathLabels (review B-6)', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(labels.nodes.get('eu.anchors.1')).toBe('Anclas, Dónde están: disponible');
     expect(labels.skips.get('anchors')).toBe('Ya me lo sé: Anclas');
+  });
+});
+
+describe('trail geometry (S7 Ruta)', () => {
+  it('one point per node, top to bottom at a fixed step, zigzagging inside the column', () => {
+    const t = trailLayout(6, 92, 46);
+    expect(t.points).toHaveLength(6);
+    expect(t.points.map((p) => p.y)).toEqual([46, 138, 230, 322, 414, 506]);
+    expect(t.height).toBe(552);
+    for (const p of t.points) {
+      expect(p.x).toBeGreaterThanOrEqual(0.2);
+      expect(p.x).toBeLessThanOrEqual(0.8);
+    }
+    // Consecutive nodes never stand on the same x: the trail always bends.
+    for (let i = 1; i < t.points.length; i++) expect(t.points[i]!.x).not.toBe(t.points[i - 1]!.x);
+  });
+  it('the same count gives the same layout (stable between renders)', () => {
+    expect(trailLayout(4, 92, 46)).toEqual(trailLayout(4, 92, 46));
+  });
+  it('the walked part ends at the first node that is not done', () => {
+    expect(walkedUntil(['done', 'done', 'available', 'locked'])).toBe(2);
+    expect(walkedUntil(['available', 'locked'])).toBe(0);
+    expect(walkedUntil(['done', 'done'])).toBe(1);
+    expect(walkedUntil([])).toBe(0);
+  });
+  it('trailPath draws curves through the points, in a 100-wide box', () => {
+    const t = trailLayout(3, 92, 46);
+    const d = trailPath(t.points, 0, 2);
+    expect(d.startsWith(`M${t.points[0]!.x * 100} 46`)).toBe(true);
+    expect(d.match(/C/g)).toHaveLength(2);
+    expect(trailPath(t.points, 1, 1)).toBe('');
   });
 });

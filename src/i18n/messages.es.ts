@@ -301,6 +301,13 @@ export const es = {
       nodeState: { done: 'hecha', available: 'disponible', locked: 'bloqueada' },
       nodeLabel: (unit: string, name: string, state: string) => `${unit}, ${name}: ${state}`,
       skipLabel: (unit: string) => `Ya me lo sé: ${unit}`,
+      stageEyebrow: (n: number, countries: number) => `Etapa ${n} · ${countries} países`,
+      stageMeta: (state: string, done: number, total: number) => `${state} · ${done}/${total}`,
+      sectionEyebrow: (section: number, stage: number, stages: number) =>
+        `Sección ${section} · etapa ${stage} de ${stages}`,
+      lessonOf: (n: number, total: number) => `lección ${n} de ${total}`,
+      sealed: 'Sellada',
+      journey: (unit: string, state: string) => `${unit}: ${state}`,
       skillChip: (skill: string, known: number, total: number) =>
         `${skill}: ${known} de ${total}. Practicar`,
     },

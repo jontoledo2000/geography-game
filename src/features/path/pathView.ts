@@ -160,3 +160,46 @@ export function pathLabels(
   }
   return { nodes, skips };
 }
+
+/** Horizontal positions of the trail's nodes, as a fraction of the column width (repeating). */
+const ZIGZAG = [0.3, 0.6, 0.76, 0.52, 0.24, 0.44] as const;
+
+/** Where each node of a stage sits on its trail: `step` px apart, starting `top` px down. */
+export function trailLayout(
+  count: number,
+  step: number,
+  top: number,
+): {
+  readonly points: readonly { readonly x: number; readonly y: number }[];
+  readonly height: number;
+} {
+  const points = Array.from({ length: count }, (_, i) => ({
+    x: ZIGZAG[i % ZIGZAG.length]!,
+    y: top + i * step,
+  }));
+  return { points, height: count === 0 ? 0 : top * 2 + (count - 1) * step };
+}
+
+/** Index of the node where the walked (solid) part of a trail ends: the first one not done. */
+export function walkedUntil(states: readonly string[]): number {
+  const n = states.findIndex((s) => s !== 'done');
+  return n < 0 ? Math.max(0, states.length - 1) : n;
+}
+
+/** SVG path through points `from`..`to` (inclusive), smooth vertical curves, in a 100-wide box. */
+export function trailPath(
+  points: readonly { readonly x: number; readonly y: number }[],
+  from: number,
+  to: number,
+): string {
+  if (to <= from) return '';
+  const p = points.map((q) => [Math.round(q.x * 1000) / 10, q.y] as const);
+  let d = `M${p[from]![0]} ${p[from]![1]}`;
+  for (let i = from + 1; i <= to; i++) {
+    const [x0, y0] = p[i - 1]!;
+    const [x1, y1] = p[i]!;
+    const mid = (y0 + y1) / 2;
+    d += ` C${x0} ${mid} ${x1} ${mid} ${x1} ${y1}`;
+  }
+  return d;
+}

@@ -1,18 +1,29 @@
-/* S6 Rutas: learning path, skill chips, end screens, practice and profile. */
-.path {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 96px
-    max(12px, env(safe-area-inset-left));
+/* S7 Expedición: Aprender as a journey (path, stages, trail, nodes), skill chips. End screens,
+   practice and profile follow below and keep the S6 look until their own phase. */
+.shell__content:has(> .path) {
+  background: var(--exp-bg);
 }
 
-.path__header {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.path {
+  position: relative;
+  max-width: 620px;
+  margin: 0 auto;
+  background: var(--exp-bg);
+  color: var(--exp-ink);
+  font-family: var(--font-text);
+}
+
+/* Continents and practices stay on top while the journey scrolls under them. */
+.path__top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
+    max(16px, env(safe-area-inset-left));
+  border-bottom: 1.5px solid var(--exp-line);
+  background: var(--exp-bg);
 }
 
 .path__continents {
@@ -20,261 +31,514 @@
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
 .path__continent {
-  display: flex;
+  display: inline-flex;
   flex: 0 0 auto;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 36px;
-  padding: 2px 12px;
-  border: 1px solid var(--color-border);
+  gap: 6px;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-weight: 600;
-  line-height: 1.1;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .path__continent--current {
-  border-color: var(--map-selected-border);
-  background: var(--map-selected);
-  color: #1c1f24;
+  padding-left: 9px;
+  background: var(--exp-ocean);
+  color: var(--exp-on-ocean);
+  box-shadow: 0 3px 0 var(--exp-ocean-deep);
+}
+
+.path__continent--current svg {
+  color: var(--exp-amber);
 }
 
 .path__continent--soon {
-  color: var(--color-muted);
-  font-weight: 500;
+  border: 1.5px dashed var(--exp-line);
+  color: var(--exp-muted);
+  font-weight: 600;
 }
 
 .path__continent--soon small {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 500;
 }
 
-/* Four chips on one row, also at 320 px: name over count, 44 px tall. */
+/* Four practices on one row, also at 320 px: icon and count over the name, 50 px tall. */
 .chips {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .chips__chip {
   display: grid;
-  grid-template-rows: auto auto 4px;
-  gap: 2px;
-  min-height: 48px;
-  padding: 5px 6px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
+  grid-template-areas:
+    'icon count'
+    'name name';
+  grid-template-columns: auto 1fr;
+  gap: 2px 4px;
+  align-items: center;
+  min-height: 50px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 14px;
+  background: var(--exp-surface);
+  box-shadow: 0 3px 0 var(--exp-line);
+  color: var(--exp-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.chips__chip:focus-visible,
-.path__node:focus-visible,
-.path__skip:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+.chips__chip:active {
+  box-shadow: 0 1px 0 var(--exp-line);
+  transform: translateY(2px);
+}
+
+.chips__icon {
+  display: grid;
+  grid-area: icon;
+  color: var(--exp-ocean);
+}
+
+.chips__count {
+  grid-area: count;
+  justify-self: end;
+  color: var(--exp-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
 }
 
 .chips__name {
+  grid-area: name;
   overflow: hidden;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.74rem;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.chips__count {
-  color: var(--color-muted);
-  font-size: 0.72rem;
-}
-
-.chips__bar {
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--map-land-context);
-}
-
-.chips__bar span {
-  display: block;
-  height: 100%;
-  background: var(--map-correct-border);
+.chips__chip:focus-visible,
+.path__node:focus-visible,
+.path__skip:focus-visible,
+.path__cta:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .path__section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  padding: 18px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+
+.path__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+.path__eyebrow {
+  color: var(--exp-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .path__section-title {
-  margin: 4px 0 0;
-  font-size: 1.15rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
-.path__unit {
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface);
-}
-
-.path__unit--locked {
-  opacity: 0.7;
-}
-
-.path__unit--completed {
-  border-color: var(--map-correct-border);
-}
-
-.path__unit--gold {
-  border-color: #b8860b;
-  box-shadow: inset 0 0 0 2px #e6b422;
-}
-
-.path__unit-header {
+/* The section at a glance: one emblem and one bar per stage. */
+.path__journey {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path__journey-stage {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
   align-items: center;
-  justify-content: space-between;
+}
+
+.path__journey-bar {
+  flex: 1 1 auto;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--exp-locked);
+}
+
+.path__journey-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--exp-green);
+}
+
+/* A stage: its header, then its trail. No card: the trail is the protagonist. */
+.path__unit {
+  padding-top: 14px;
+  scroll-margin-top: 130px;
+}
+
+.path__unit + .path__unit {
+  border-top: 2px dotted var(--exp-line);
+}
+
+.path__stage {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.path__stage-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .path__unit-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 
 .path__unit-meta {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.85rem;
+  color: var(--exp-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .path__skip {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: none;
-  color: var(--color-focus);
+  color: var(--exp-ink);
   font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
+.path__seal {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border: 2px solid var(--exp-seal);
+  border-radius: 6px;
+  color: var(--exp-seal);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+.path__seal--gold {
+  border-color: var(--exp-gold);
+  background: var(--exp-gold-soft);
+  color: var(--exp-gold);
+}
+
+/* The trail: solid where walked, dotted ahead. Nodes sit on its points. */
+.path__trail {
+  position: relative;
+  margin: 2px 0 6px;
+}
+
+.path__trail-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.path__trail-line path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.path__trail-ahead {
+  stroke: var(--exp-line);
+  stroke-width: 5px;
+  stroke-dasharray: 0.5 12;
+}
+
+.path__trail-walked {
+  stroke: var(--exp-green);
+  stroke-width: 6px;
+}
+
 .path__steps {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 12px 0 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The winding trail: each step shifts sideways. */
+/* Each step is a point; its node is centred on it and its name sits beside it. */
 .path__step {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
-.path__step--0 {
-  margin-left: 8%;
+.path__anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
-.path__step--1 {
-  margin-left: 26%;
-}
-
-.path__step--2 {
-  margin-left: 40%;
-}
-
-.path__step--3 {
-  margin-left: 22%;
+.path__halo {
+  position: absolute;
+  top: -48px;
+  left: -48px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--exp-amber-halo);
 }
 
 .path__node {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
   width: 60px;
   height: 60px;
-  border: 3px solid var(--color-border);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--color-bg);
-  color: var(--color-text);
   font: inherit;
-  font-size: 1.3rem;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+
+.path__halo .path__node {
+  top: 50%;
+  left: 50%;
+}
+
+.path__node-icon {
+  display: grid;
+}
+
+.path__node:active:not(:disabled) {
+  transform: translate(-50%, calc(-50% + 4px));
+}
+
+.path__node--done {
+  background: var(--exp-green);
+  box-shadow: 0 5px 0 var(--exp-green-deep);
+  color: #ffffff;
+}
+
+.path__node--available {
+  border: 2.5px solid var(--exp-ink);
+  background: var(--exp-surface);
+  box-shadow: 0 5px 0 var(--exp-line);
+  color: var(--exp-ink);
+}
+
+.path__node--current {
+  width: 76px;
+  height: 76px;
+  border: 0;
+  background: var(--exp-amber);
+  box-shadow: 0 6px 0 var(--exp-amber-deep);
+  color: var(--exp-on-amber);
+}
+
+.path__node--locked {
+  width: 54px;
+  height: 54px;
+  background: var(--exp-locked);
+  color: var(--exp-locked-ink);
+  cursor: default;
+}
+
+/* Challenges and the exam are tests: a diamond instead of a circle. */
+.path__node--test {
+  border-radius: 18px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.path__node--test .path__node-icon {
+  transform: rotate(-45deg);
+}
+
+.path__node--test:active:not(:disabled) {
+  transform: translate(-50%, calc(-50% + 4px)) rotate(45deg);
+}
+
+.path__node-name {
+  position: absolute;
+  top: 0;
+  color: var(--exp-muted);
+  font-size: 0.82rem;
   font-weight: 700;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.path__step--label-right .path__node-name {
+  left: 44px;
+}
+
+.path__step--label-left .path__node-name {
+  right: 44px;
+}
+
+/* The current node says what it is, beside it (where the other names go). */
+.path__bubble {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 11px;
+  border-radius: 12px;
+  background: var(--exp-tooltip);
+  color: var(--exp-on-tooltip);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.path__step--label-right .path__bubble {
+  left: 60px;
+}
+
+.path__step--label-left .path__bubble {
+  right: 60px;
+  align-items: flex-end;
+}
+
+.path__bubble strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.path__bubble span {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+}
+
+.path__bubble::after {
+  position: absolute;
+  top: 50%;
+  border: 7px solid transparent;
+  content: '';
+  transform: translateY(-50%);
+}
+
+.path__step--label-right .path__bubble::after {
+  right: 100%;
+  border-right-color: var(--exp-tooltip);
+  border-left: 0;
+}
+
+.path__step--label-left .path__bubble::after {
+  left: 100%;
+  border-left-color: var(--exp-tooltip);
+  border-right: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .path__halo {
+    animation: path-bob 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes path-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.path__soon {
+  margin: 8px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  padding: 14px;
+  border: 1.5px dashed var(--exp-line);
+  border-radius: 16px;
+  color: var(--exp-muted);
+  text-align: center;
+}
+
+/* Continue: always reachable, above the tab bar. */
+.path__continue {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 22px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  background: linear-gradient(to bottom, transparent, var(--exp-bg) 45%);
+}
+
+.path__cta {
+  width: min(100%, 420px);
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--exp-amber);
+  box-shadow: 0 5px 0 var(--exp-amber-deep);
+  color: var(--exp-on-amber);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.path__node--available {
-  border-color: var(--map-selected-border);
-}
-
-.path__node--current {
-  background: var(--map-selected);
-  color: #1c1f24;
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--map-selected) 35%, transparent);
-}
-
-.path__node--done {
-  border-color: var(--map-correct-border);
-  background: var(--map-correct);
-  color: #10311a;
-}
-
-.path__node--locked {
-  color: var(--color-muted);
-  cursor: default;
-  opacity: 0.55;
-}
-
-.path__node-name {
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
-.path__soon {
-  margin: 0;
-  padding: 14px;
-  border: 1px dashed var(--color-border);
-  border-radius: 16px;
-  color: var(--color-muted);
-  text-align: center;
-}
-
-.path__continue {
-  position: sticky;
-  bottom: 12px;
-  display: flex;
-  justify-content: center;
-}
-
-.path__continue .button {
-  min-width: min(100%, 320px);
-  min-height: 52px;
-  font-size: 1.05rem;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+.path__cta:active {
+  box-shadow: 0 1px 0 var(--exp-amber-deep);
+  transform: translateY(4px);
 }
 
 .path__continue-node {
-  font-weight: 500;
+  font-family: var(--font-text);
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .path__finished {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--color-surface);
+  border: 1.5px solid var(--exp-line);
+  border-radius: 14px;
+  background: var(--exp-surface);
   text-align: center;
 }
 
