@@ -34,3 +34,29 @@ Solo la capa visual de la Ruta y la navegación. No cambia el motor de juego, el
 - **R6.** El mapa no cambia: `browser:perf` en el explorador y en la lección sin empeorar (la Ruta no dibuja el mapa).
 - **R7.** `npm run check`, `npm run build` y todas las comprobaciones de navegador (las existentes, `browser:path` incluida, más `browser:route`) pasan.
 - **R8.** Las fuentes añadidas suman menos de 150 KB y llevan su licencia.
+
+## Estado (2026-11-11)
+
+Corte ejecutado en `feat/s7-identidad`, con commits locales y sin push.
+
+- **Pruebas:** `npm run check` pasa 1151 tests y `npm run build` es correcto. En navegador: `browser:route` 29/29 (nueva), `browser:path` 50, `browser:atlas` 32, `browser:check` 36, `browser:place` 31, `browser:choice` 99 y `browser:seams` 9. `browser:locate` dio 32/34 una vez en el caso del Vaticano (semilla `x`) y 34/34 al repetirla; no hay cambios en Locate, el juego, el mapa ni `core`, así que es un fallo de temporización de la comprobación.
+- **Rendimiento del mapa (R6):** explorador y lección entre 0 y 0,3 % de fotogramas perdidos; no empeora.
+- **Tamaño:** el JavaScript principal crece de 123,0 a 126,6 KB gzip. Las fuentes suman 127 KB, servidas aparte.
+- **Revisión independiente:** 4 importantes, todas corregidas con su comprobación de regresión en `browser:route`, que falló antes del arreglo y pasa después:
+  - la pestaña activa en oscuro (1,90 → 8,47:1);
+  - la marca de «hecho» en oscuro (2,61 → 4,98:1);
+  - el globo del nodo actual, que se salía a 320 px;
+  - las fichas de la bienvenida, que habían cambiado de aspecto (vuelven al de S6).
+- **Menores corregidos:**
+  - el margen superior seguro en el desplazamiento inicial;
+  - la franja de «Continuar» deja pasar los toques;
+  - la vista no se desplaza si el nodo actual ya se ve;
+  - el examen ya no dice «lección 1 de 1»;
+  - la comprobación de fuentes, más estricta.
+- **Menores pendientes:**
+  - el foco de teclado puede quedar bajo las barras fijas (`scroll-padding`);
+  - en móvil horizontal la barra fija ocupa mucho;
+  - el emblema bloqueado de Anclas conserva su acento (latente);
+  - la lógica de número de etapa y de estado del emblema sigue en el componente, sin test;
+  - el contraste de algunos elementos no textuales (iconos de las fichas en oscuro 2,7:1; disco de nodo bloqueado);
+  - el espaciado de los puntos del sendero en Safari (por verificar en un iPhone real).

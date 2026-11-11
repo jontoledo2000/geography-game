@@ -70,18 +70,68 @@
   font-weight: 500;
 }
 
-/* Four practices on one row, also at 320 px: icon and count over the name, 50 px tall. */
+/* Skill chips. Base: the S6 look, kept on the welcome screen (not redesigned in this cut). */
 .chips {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .chips__chip {
   display: grid;
+  grid-template-rows: auto auto 4px;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chips__icon {
+  display: none;
+}
+
+.chips__name {
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chips__count {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.chips__bar {
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--map-land-context);
+}
+
+.chips__bar span {
+  display: block;
+  height: 100%;
+  background: var(--map-correct-border);
+}
+
+/* On the Ruta (S7 Expedición): icon and count over the name, 50 px tall, with relief. */
+.path .chips {
+  gap: 8px;
+}
+
+.path .chips__chip {
   grid-template-areas:
     'icon count'
     'name name';
+  grid-template-rows: none;
   grid-template-columns: auto 1fr;
   gap: 2px 4px;
   align-items: center;
@@ -92,24 +142,20 @@
   background: var(--exp-surface);
   box-shadow: 0 3px 0 var(--exp-line);
   color: var(--exp-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.chips__chip:active {
+.path .chips__chip:active {
   box-shadow: 0 1px 0 var(--exp-line);
   transform: translateY(2px);
 }
 
-.chips__icon {
+.path .chips__icon {
   display: grid;
   grid-area: icon;
-  color: var(--exp-ocean);
+  color: var(--exp-on-sea-soft);
 }
 
-.chips__count {
+.path .chips__count {
   grid-area: count;
   justify-self: end;
   color: var(--exp-muted);
@@ -117,13 +163,14 @@
   font-size: 0.7rem;
 }
 
-.chips__name {
+.path .chips__name {
   grid-area: name;
-  overflow: hidden;
   font-size: 0.74rem;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.path .chips__bar {
+  display: none;
 }
 
 .chips__chip:focus-visible,
@@ -198,7 +245,7 @@
 /* A stage: its header, then its trail. No card: the trail is the protagonist. */
 .path__unit {
   padding-top: 14px;
-  scroll-margin-top: 130px;
+  scroll-margin-top: calc(130px + env(safe-area-inset-top));
 }
 
 .path__unit + .path__unit {
@@ -359,8 +406,8 @@
 }
 
 .path__node--done {
-  background: var(--exp-green);
-  box-shadow: 0 5px 0 var(--exp-green-deep);
+  background: var(--exp-done);
+  box-shadow: 0 5px 0 var(--exp-done-deep);
   color: #ffffff;
 }
 
@@ -444,6 +491,27 @@
   align-items: flex-end;
 }
 
+.path__step--label-right .path__bubble[data-side='flip'] {
+  right: 60px;
+  left: auto;
+  align-items: flex-end;
+}
+
+.path__step--label-left .path__bubble[data-side='flip'] {
+  right: auto;
+  left: 60px;
+  align-items: flex-start;
+}
+
+.path__bubble[data-side='above'] {
+  top: auto;
+  right: auto;
+  bottom: 58px;
+  left: 0;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
 .path__bubble strong {
   font-size: 0.84rem;
   font-weight: 800;
@@ -472,6 +540,11 @@
   left: 100%;
   border-left-color: var(--exp-tooltip);
   border-right: 0;
+}
+
+.path__bubble[data-side='flip']::after,
+.path__bubble[data-side='above']::after {
+  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -504,6 +577,11 @@
   justify-content: center;
   padding: 22px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   background: linear-gradient(to bottom, transparent, var(--exp-bg) 45%);
+  pointer-events: none;
+}
+
+.path__continue > * {
+  pointer-events: auto;
 }
 
 .path__cta {

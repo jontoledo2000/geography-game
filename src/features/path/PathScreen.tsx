@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { GroupList } from '../../core/learning/groups.ts';
 import type { Skill } from '../../core/learning/skills.ts';
 import {
@@ -79,11 +79,40 @@ export function PathScreen({
   useEffect(() => {
     const node = currentRef.current;
     if (!node) return;
+    const top = () =>
+      node.closest('.path')?.querySelector('.path__top')?.getBoundingClientRect().bottom ?? 0;
+    const limit = () => ctaRef.current?.getBoundingClientRect().top ?? innerHeight;
+    const fits = () => {
+      const r = node.getBoundingClientRect();
+      return r.top >= top() && r.bottom <= limit() - 8;
+    };
+    if (fits()) return; // Already in view (e.g. a fresh path): keep the section intro visible.
     node.closest('.path__unit')?.scrollIntoView({ block: 'start', behavior: 'auto' });
-    const limit = ctaRef.current?.getBoundingClientRect().top ?? innerHeight;
-    if (node.getBoundingClientRect().bottom > limit - 8)
-      node.scrollIntoView({ block: 'center', behavior: 'auto' });
+    if (!fits()) node.scrollIntoView({ block: 'center', behavior: 'auto' });
   }, []);
+
+  // The current node's bubble goes beside it, on the side with room; on a narrow column where
+  // neither side fits, above it. Layout only: measured, never stored as app state.
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current;
+    const column = bubble?.closest('.path__trail');
+    if (!bubble || !column) return;
+    const place = () => {
+      const inside = () => {
+        const r = bubble.getBoundingClientRect();
+        const c = column.getBoundingClientRect();
+        return r.left >= c.left - 8 && r.right <= c.right + 8;
+      };
+      for (const side of ['beside', 'flip', 'above']) {
+        bubble.dataset.side = side;
+        if (inside()) return;
+      }
+    };
+    place();
+    addEventListener('resize', place);
+    return () => removeEventListener('resize', place);
+  });
 
   const trail = (own: readonly PathNode[]) => {
     const { points, height } = trailLayout(own.length, STEP, EDGE);
@@ -139,9 +168,9 @@ export function PathScreen({
                   </button>
                 </div>
                 {current ? (
-                  <span className="path__bubble" aria-hidden="true">
+                  <span className="path__bubble" aria-hidden="true" ref={bubbleRef}>
                     <strong>{p.nodes[node.kind]}</strong>
-                    <span>{p.lessonOf(i + 1, own.length)}</span>
+                    {own.length > 1 && <span>{p.lessonOf(i + 1, own.length)}</span>}
                   </span>
                 ) : (
                   <span className="path__node-name" aria-hidden="true">

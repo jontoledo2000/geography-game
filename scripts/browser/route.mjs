@@ -240,9 +240,78 @@ check(
 );
 await media([]);
 
-// Fonts.
+// Review I-1, I-2 · non-text indicators ≥ 3:1 in both themes: the active tab's icon on its pill,
+// and the check of a done node on its green.
+const nonText = () =>
+  js(`(() => {
+    const parse = (c) => c.match(/[\\d.]+/g).map(Number).slice(0, 3);
+    const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const ratio = (a, b) => { const x = lum(parse(a)), y = lum(parse(b)); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2); };
+    const pill = document.querySelector('.tabs__tab--current .tabs__icon');
+    const done = document.querySelector('.path__node--done');
+    return { tabIcon: ratio(getComputedStyle(pill).color, getComputedStyle(pill).backgroundColor), check: ratio(getComputedStyle(done).color, getComputedStyle(done).backgroundColor) };
+  })()`);
+for (const scheme of ['light', 'dark']) {
+  await viewport(390, 844);
+  await media([{ name: 'prefers-color-scheme', value: scheme }]);
+  await open();
+  const r = await nonText();
+  check(
+    `review I-1/I-2 ${scheme}: active tab icon and done check ≥ 3:1`,
+    r.tabIcon >= 3 && r.check >= 3,
+    JSON.stringify(r),
+  );
+}
+await media([{ name: 'prefers-color-scheme', value: 'light' }]);
+
+// Review I-3 · at 320 px, with the current node deeper in the stage, nothing leaves the column.
+const DEEP = {
+  schema: 2,
+  sessions: [
+    ...DOC.sessions,
+    session('eu.atlantic.2', 'lesson', 7),
+    session('eu.atlantic.3', 'lesson', 8),
+  ],
+};
+await viewport(320, 640);
+await b.send('Page.navigate', { url: base });
+await sleep(400);
+await js(`localStorage.setItem('geo-app:progress', ${JSON.stringify(JSON.stringify(DEEP))})`);
+await b.send('Page.reload');
+await waitFor('.path [aria-current="step"]');
+await js(`document.fonts.ready`);
+await sleep(300);
+const out = await js(
+  `[...document.querySelectorAll('.path__bubble, .path__node-name')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map((el) => el.innerText.trim())`,
+);
+check(
+  'review I-3 320×640, current «Todo junto»: no bubble or name leaves the screen',
+  out.length === 0,
+  JSON.stringify(out),
+);
+await shot('320');
+
+// Review I-4 · the welcome screen keeps its S6 chips (not redesigned in this cut).
+await viewport(390, 844);
+await b.send('Page.navigate', { url: base });
+await sleep(400);
+await js(`localStorage.clear()`);
+await b.send('Page.reload');
+await waitFor('.learning--welcome .chips__chip');
+const welcome = await js(
+  `(() => { const c = document.querySelector('.learning--welcome .chips__chip'); return { bar: !!c.querySelector('.chips__bar'), shadow: getComputedStyle(c).boxShadow }; })()`,
+);
+check(
+  'review I-4 the welcome keeps its S6 chips (bar, no relief)',
+  welcome.bar && welcome.shadow === 'none',
+  JSON.stringify(welcome),
+);
+
+// Fonts: on the Ruta, each self-hosted face is actually loaded (not a fallback).
+await viewport(390, 844);
+await open();
 const fonts = await js(
-  `['800 20px "Bricolage Grotesque"', '600 14px Figtree', '400 12px "DM Mono"'].map((f) => document.fonts.check(f))`,
+  `['Bricolage Grotesque', 'Figtree', 'DM Mono'].map((family) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === family && f.status === 'loaded'))`,
 );
 check(
   'fonts: Bricolage Grotesque, Figtree and DM Mono loaded',

@@ -46,6 +46,9 @@ export function SkillChips({
             <span className="chips__count">
               {seen}/{total}
             </span>
+            <span className="chips__bar" aria-hidden="true">
+              <span style={{ width: `${total > 0 ? (seen / total) * 100 : 0}%` }} />
+            </span>
           </button>
         );
       })}

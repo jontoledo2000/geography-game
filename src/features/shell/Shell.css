@@ -58,7 +58,7 @@
 
 .tabs__tab--current .tabs__icon {
   background: var(--exp-sea-soft);
-  color: var(--exp-ocean);
+  color: var(--exp-on-sea-soft);
 }
 
 .tabs__tab:focus-visible {

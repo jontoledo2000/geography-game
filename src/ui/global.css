@@ -83,6 +83,9 @@
   --exp-green-deep: #0e6f40;
   --exp-coral: #f05a47;
   --exp-seal: #0e6f40;
+  --exp-done: #1fa463;
+  --exp-done-deep: #0e6f40;
+  --exp-on-sea-soft: #0b3c5d;
   --exp-locked: #dbe5e1;
   --exp-locked-ink: #62777f;
   --exp-gold: #8a6200;
@@ -144,6 +147,9 @@
     --exp-green-deep: #13804a;
     --exp-coral: #f26b59;
     --exp-seal: #5fd497;
+    --exp-done: #13804a;
+    --exp-done-deep: #0a4d2c;
+    --exp-on-sea-soft: #cde7ee;
     --exp-locked: #1e3340;
     --exp-locked-ink: #8ba1ab;
     --exp-gold: #f0c44f;
