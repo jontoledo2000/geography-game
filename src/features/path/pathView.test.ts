@@ -102,3 +102,16 @@ describe('topConfusion', () => {
     expect(topConfusion([['ESP', 0, 0, 'tf', 0]])).toBeNull();
   });
 });
+
+describe('final review 1: confusions only between countries', () => {
+  it('a wrong capital option (country → capital) is not a confusion to name', () => {
+    expect(
+      topConfusion([
+        ['FRA', 1, ['cap:ITA'], 'ck', 0],
+        ['FRA', 1, ['city:Q23482'], 'ck', 0],
+        ['ESP', 1, ['PRT'], 'tf', 0],
+      ]),
+    ).toEqual({ entity: 'ESP', wrong: 'PRT' });
+    expect(topConfusion([['FRA', 1, ['cap:ITA'], 'ck', 0]])).toBeNull();
+  });
+});

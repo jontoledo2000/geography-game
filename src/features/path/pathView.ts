@@ -103,7 +103,8 @@ export function topConfusion(
 ): { readonly entity: string; readonly wrong: string } | null {
   const counts = new Map<string, { entity: string; wrong: string; n: number }>();
   for (const [entity, outcome, wrong] of answers) {
-    if (outcome === 0 || wrong === 0 || wrong.length === 0) continue;
+    // Only country for country: a wrong capital option (cap:…, city:…) is no confusion to name.
+    if (outcome === 0 || wrong === 0 || !/^[A-Z]{3}$/.test(wrong[0] ?? '')) continue;
     const key = `${entity}>${wrong[0]}`;
     const c = counts.get(key) ?? { entity, wrong: wrong[0]!, n: 0 };
     c.n += 1;

@@ -99,7 +99,10 @@ export function createSound(
       try {
         if (context === undefined) context = createContext();
         if (!context) return;
-        if (context.state === 'suspended') void context.resume?.();
+        // Not only 'suspended': WebKit leaves it 'interrupted' after a call or an app switch.
+        const state = context.state;
+        if (state !== undefined && state !== 'running' && state !== 'closed')
+          void context.resume?.();
         const now = context.currentTime;
         for (const [frequency, start, duration] of TONES[kind]) {
           const oscillator = context.createOscillator();

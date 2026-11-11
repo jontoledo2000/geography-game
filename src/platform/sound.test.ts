@@ -92,4 +92,14 @@ describe('sound', () => {
     expect(() => broken.play('stamp')).not.toThrow();
     expect(() => broken.play('stamp')).not.toThrow();
   });
+
+  it('final review 4: an interrupted context (iOS after a call or app switch) is resumed', () => {
+    for (const state of ['suspended', 'interrupted']) {
+      let resumed = 0;
+      const context = { ...fakeAudio().make(), state, resume: () => void resumed++ };
+      const sound = createSound(new FakeStorage(), () => context);
+      sound.play('right');
+      expect(resumed, state).toBe(1);
+    }
+  });
 });

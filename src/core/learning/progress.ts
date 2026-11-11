@@ -6,8 +6,13 @@ import type { ModeId } from './skills.ts';
  * truth; mastery is derived from it). Format and limits: spec §11.4.
  *
  * Migration policy: `schema` is an integer. A document with a higher schema than this code knows
- * is never written (read-only) and never imported. The first real migration (v1 → v2) will be a
- * pure function here, written when schema 2 exists.
+ * is never written (read-only) and never imported. Schema 1 → 2 (S6 Rutas) is additive: reading a
+ * schema 1 document is the whole migration; the store keeps its original text aside
+ * (`geo-app:progress:v1-backup`) before the first schema 2 write.
+ *
+ * Formats, contexts, origins and the lesson fields are closed lists: a value this code does not
+ * know makes the document invalid, not "newer". So any new format, context or origin needs a
+ * schema bump, or an older build would set the user's progress aside as unreadable.
  */
 
 /** 0: right at the first attempt · 1: right at a later attempt · 2: never right (revealed). */
