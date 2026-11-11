@@ -337,7 +337,7 @@ export const es = {
       title: (skill: string) => `${skill} de Europa`,
       summary: (seen: number, total: number, mastered: number) =>
         `${seen} de ${total} aprendidos · ${mastered} dominados`,
-      hint: 'Diez preguntas elegidas según lo que sabes. Sin puntuación.',
+      hint: 'Hasta diez países elegidos según lo que sabes. Sin puntuación.',
       practise: 'Practicar',
       arcade: 'Jugar por puntos',
       back: 'Volver a la ruta',

@@ -242,8 +242,9 @@ function pairedLesson(
 
   const order = shuffled(s.rng, unit);
   const plain = order.map((id, n) => unaided(s, id, skill, all, formats.plain[n % 2]!));
+  // Only countries whose location is already in the log (DT §13): otherwise a known flag fails.
   const onMap = order
-    .filter((id) => can(s, id, 'location'))
+    .filter((id) => can(s, id, 'location') && s.ctx.items.has(itemKey(id, 'location')))
     .slice(0, 2)
     .map((id) => tap(id, formats.map, null));
   out.push(...spread([...plain, ...onMap]));
@@ -319,7 +320,11 @@ function reviewLesson(s: Scope): Exercise[] {
   const questions = ASKED.flatMap((skill) =>
     picksOf(s, skill, share).map((id) => unaided(s, id, skill, s.earlier)),
   );
-  return spread(shuffled(s.rng, questions.slice(0, LESSON_RULES.reviewSize)));
+  // Shapes are only placed: without this block they would never be reviewed on the path and the
+  // unit could never turn gold there.
+  const placed = picksOf(s, 'shape', LESSON_RULES.reviewPlace);
+  const place: Exercise[] = placed.length > 0 ? [{ kind: 'place', entities: placed }] : [];
+  return [...place, ...spread(shuffled(s.rng, questions.slice(0, LESSON_RULES.reviewSize)))];
 }
 
 function exam(s: Scope): Exercise[] {

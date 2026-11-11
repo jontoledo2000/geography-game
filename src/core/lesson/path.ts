@@ -23,6 +23,8 @@ export const LESSON_RULES = {
   /** Questions about earlier units in a unit challenge. */
   earlierInChallenge: 3,
   reviewSize: 8,
+  /** Countries of earlier units placed at the start of a review (shapes are reviewed too). */
+  reviewPlace: 3,
   fixSize: 6,
 } as const;
 

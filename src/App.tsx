@@ -60,6 +60,7 @@ import {
 } from './features/path/flow.ts';
 import { LessonEnd, type EndAction } from './features/path/LessonEnd.tsx';
 import { PathScreen } from './features/path/PathScreen.tsx';
+import { SkillChips } from './features/path/SkillChips.tsx';
 import { allLevelChanges, skillCounts, stamps, topConfusion } from './features/path/pathView.ts';
 import { PlaceGame, type PlaceResult } from './features/place/PlaceGame.tsx';
 import { PlaceResults } from './features/place/PlaceResults.tsx';
@@ -466,6 +467,10 @@ function Screens() {
     return out;
   };
 
+  const counts = {} as Record<Skill, ReturnType<typeof skillCounts>>;
+  for (const skill of SKILLS) counts[skill] = skillCounts(summaries[skill]);
+  const openSkill = (skill: Skill) => setScreen({ name: 'practice', skill });
+
   if (screen.name === 'welcome') {
     const first = NODES[0]!;
     const exam = NODES.find((n) => n.kind === 'exam')!;
@@ -475,12 +480,11 @@ function Screens() {
         onExpert={() => startLesson(exam, 'welcome')}
         onRestore={() => setScreen({ name: 'data' })}
         notice={notice}
+        skills={<SkillChips counts={counts} onOpen={openSkill} />}
       />,
     );
   }
   if (screen.name === 'learn') {
-    const counts = {} as Record<Skill, ReturnType<typeof skillCounts>>;
-    for (const skill of SKILLS) counts[skill] = skillCounts(summaries[skill]);
     return shell(
       <PathScreen
         path={EUROPE_PATH}
@@ -489,7 +493,7 @@ function Screens() {
         counts={counts}
         notice={notice}
         onStart={(node) => startLesson(node, 'path')}
-        onSkill={(skill) => setScreen({ name: 'practice', skill })}
+        onSkill={openSkill}
       />,
     );
   }

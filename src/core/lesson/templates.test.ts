@@ -281,12 +281,19 @@ describe('unit templates: units with history', () => {
     expect(plannedAnswers(buildNode(node('eu.central.c'), ctx(afterAnchors())))).toBe(21);
   });
 
-  it('review of Atlántico: 8 unaided exercises, none about Atlántico', () => {
+  it('review of Atlántico: a place block of 3 and 8 unaided exercises, none about Atlántico', () => {
     const list = buildNode(node('eu.atlantic.r'), ctx(afterAnchors()));
-    expect(plannedAnswers(list)).toBe(LESSON_RULES.reviewSize);
+    expect(plannedAnswers(list)).toBe(LESSON_RULES.reviewSize + LESSON_RULES.reviewPlace);
     expect(list.every((e) => !assisted(e) && e.kind !== 'present')).toBe(true);
     expect(entitiesOf(list).every((id) => ANCHORS.includes(id))).toBe(true);
-    expect(new Set(list.map(skillOf))).toEqual(new Set(['location', 'flag', 'capital']));
+    expect(new Set(list.map(skillOf))).toEqual(new Set(['location', 'flag', 'capital', 'shape']));
+  });
+
+  it('review C-1: the review places earlier countries, so shapes can reach Dominado on the path', () => {
+    const list = buildNode(node('eu.central.r'), ctx(afterAnchors()));
+    const place = list.find((e) => e.kind === 'place');
+    expect(place && place.kind === 'place' && place.entities.length).toBe(LESSON_RULES.reviewPlace);
+    expect(list[0]!.kind).toBe('place');
   });
 
   it('review for a user who skipped ahead and has seen nothing still works', () => {
@@ -467,6 +474,20 @@ describe('buildPractice', () => {
 });
 
 describe('review B-1: flag/capital → map only after the location was asked', () => {
+  it('review C-3: lessons 2 and 3 ask flag/capital → map only of located countries', () => {
+    // E.g. a user who passed the exam: only Spain's location is in the log.
+    const items = itemsOf(answered(['ESP'], 'tf', 1));
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const id of ['eu.anchors.2', 'eu.anchors.3']) {
+        const map = buildNode(node(id), ctx(items, seed)).filter((e) => {
+          const f = formatOf(e);
+          return f === 'fm' || f === 'km';
+        });
+        expect(map.flatMap(answeredEntities).every((x) => x === 'ESP')).toBe(true);
+      }
+    }
+  });
+
   const mapFormats = (list: readonly Exercise[], located: ReadonlySet<string>) =>
     list.filter((e) => {
       const f = formatOf(e);

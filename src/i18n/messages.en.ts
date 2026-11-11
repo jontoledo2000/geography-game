@@ -332,7 +332,7 @@ export const en: Messages = {
       title: (skill: string) => `${skill} of Europe`,
       summary: (seen: number, total: number, mastered: number) =>
         `${seen} of ${total} learned · ${mastered} mastered`,
-      hint: 'Ten questions chosen from what you know. No score.',
+      hint: 'Up to ten countries chosen from what you know. No score.',
       practise: 'Practise',
       arcade: 'Play for points',
       back: 'Back to the path',

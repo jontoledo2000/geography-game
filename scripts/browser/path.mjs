@@ -357,6 +357,23 @@ await clickButton('Arcade');
 check('1. review B-3: a new user reaches Arcade from the welcome', await waitFor('.home', 3000));
 await clickButton('Aprender');
 await waitFor('.learning--welcome');
+// Review C-2: a brand-new user can practise a skill without starting the path.
+const welcomeFlags = `[...document.querySelectorAll('.chips__chip')].find((el) => el.getAttribute('aria-label').startsWith('Banderas'))`;
+check(
+  '1. review C-2: the welcome shows the four skill chips',
+  (await js(`document.querySelectorAll('.chips__chip').length`)) === 4,
+);
+await js(`${welcomeFlags}.click()`);
+const practiceOpen = await waitFor('.practice', 3000);
+await clickButton('Practicar');
+check(
+  '1. review C-2: Banderas → Practicar opens a lesson on a fresh profile',
+  practiceOpen && (await waitFor('.lesson', 4000)),
+);
+await clickButton('Salir');
+await waitFor('.practice', 3000);
+await clickButton('Volver a la ruta');
+await waitFor('.learning--welcome');
 await clickButton('Empezar');
 check('1. «Empezar» opens a lesson', await waitFor('.lesson'));
 await shot('lesson-1');

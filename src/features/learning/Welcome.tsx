@@ -8,12 +8,15 @@ export function Welcome({
   onExpert,
   onRestore,
   notice,
+  skills,
 }: {
   onStart: () => void;
   onExpert: () => void;
   /** Open the backup screen (a new or wiped browser restores without playing first). */
   onRestore: () => void;
   notice?: ReactNode;
+  /** The skill chips: a new user can practise one skill without starting the path. */
+  skills?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -32,6 +35,7 @@ export function Welcome({
           {t.learning.welcome.restore}
         </button>
       </div>
+      {skills}
     </main>
   );
 }
