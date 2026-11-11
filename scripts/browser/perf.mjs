@@ -3,7 +3,10 @@
 // anchor, so it also pans); a Chromium trace tells how many map updates reached the screen.
 //
 //   npm run build && npm run preview   (other terminal)
-//   node scripts/browser/perf.mjs [url] [explorer|locate|place]
+//   node scripts/browser/perf.mjs [url] [explorer|locate|place|lesson]
+//
+// lesson (S6 Rutas): on a fresh profile, the first lesson of the path. Measures the main-thread long
+// tasks while it opens and moves between exercises, then the wheel pan/zoom on the lesson's map.
 //
 // place: instead of wheel zoom, a mouse drags the piece for 5 s (continuous circles), then holds
 // it near the right edge for 3 s (edge auto-pan moves the camera every frame).
@@ -150,7 +153,60 @@ const GAME_URL = {
   place: `${URL_}?mode=place&set=europe-extended&seed=1x9k2q`,
 };
 
+/** Lesson: opens the first lesson on a fresh profile; returns the long tasks of each transition. */
+async function openLesson(cpuRate) {
+  await b.send('Page.navigate', { url: URL_ });
+  await sleep(500);
+  await b.evaluate(`localStorage.clear()`);
+  await b.send('Page.reload');
+  for (
+    let i = 0;
+    i < 75 && !(await b.evaluate(`!!document.querySelector('.learning--welcome')`));
+    i++
+  )
+    await sleep(200);
+  await b.evaluate(
+    `window.__long = []; new PerformanceObserver((l) => window.__long.push(...l.getEntries().map((e) => e.duration))).observe({ type: 'longtask', buffered: false });`,
+  );
+  await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+  const step = async (expr) => {
+    await b.evaluate(`window.__long.length = 0`);
+    await b.evaluate(expr);
+    await sleep(2000);
+    return b.evaluate(
+      `Math.max(0, ...window.__long).toFixed(0) + ' ms (' + window.__long.length + ')'`,
+    );
+  };
+  const click = (label) =>
+    `[...document.querySelectorAll('button')].find((el) => el.innerText.trim() === '${label}').click()`;
+  const transitions = {
+    open: await step(click('Empezar')),
+    present: await step(click('Siguiente')),
+    question: await step(click('Siguiente')),
+  };
+  await b.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  return transitions;
+}
+
 async function run(label, viewport, cpuRate, drive = driveInPage, ms = DURATION_MS) {
+  if (SCREEN === 'lesson') {
+    await b.send('Emulation.setDeviceMetricsOverride', viewport);
+    const t = await openLesson(cpuRate);
+    await b.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+    let n = 0;
+    const events = await trace(async () => {
+      n = await drive(ms);
+    });
+    await b.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    return {
+      label,
+      longOpen: t.open,
+      longPresent: t.present,
+      longQuestion: t.question,
+      cameraInputs: n,
+      ...analyse(events),
+    };
+  }
   await b.send('Emulation.setDeviceMetricsOverride', viewport);
   if (SCREEN in GAME_URL) {
     await b.send('Page.navigate', { url: GAME_URL[SCREEN] });

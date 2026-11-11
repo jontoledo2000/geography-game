@@ -12,7 +12,7 @@ npm run browser:choice   # Banderas y Capitales: direcciones, opciones, proporci
 npm run browser:seams    # mapa solo con costas (Place): ninguna costura entre países a 3 zooms, DPR 1/2/3, claro y oscuro
 npm run browser:atlas    # S6: bienvenida, presentación a su ritmo, aviso fuera de los resaltados, guardado inmediato, abandono, importación, avisos, móvil
 npm run browser:path     # S6 Rutas: «Anclas» completa, fallo que vuelve, recarga, abandono, desafío fallado y «Practicar estos», examen, práctica, Arcade, móvil
-npm run browser:perf     # fps durante 5 s de pan/zoom continuo en el explorador (node scripts/browser/perf.mjs <url> locate|place: durante una partida; place mide arrastre de la pieza y auto-pan)
+npm run browser:perf     # fps durante 5 s de pan/zoom continuo en el explorador (node scripts/browser/perf.mjs <url> locate|place|lesson: durante una partida; place mide arrastre de la pieza y auto-pan; lesson, tareas largas al abrir y entre ejercicios y pan/zoom en una lección)
 ```
 
 - `interact.mjs`: clics en países, mar, rueda y pinch de trackpad (ancla fija), arrastre, rueda durante un arrastre (re-anclaje), toque fuera de la cobertura, botones +/−/encuadrar, teclado, zoom contextual junto al Vaticano, taps en los 6 microestados en móvil, pinch con dos dedos, levantar un dedo sin salto, `touchcancel`, scroll de página, rotación, panel del explorador (territorio y reconocimiento limitado) y errores de consola. Sale con código 1 si algo falla.
