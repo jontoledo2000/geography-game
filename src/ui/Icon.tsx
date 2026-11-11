@@ -16,7 +16,9 @@ export type IconName =
   | 'review'
   | 'exam'
   | 'arcade'
-  | 'passport';
+  | 'passport'
+  | 'close'
+  | 'alert';
 
 const PATHS: Readonly<Record<IconName, string>> = {
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
@@ -32,6 +34,8 @@ const PATHS: Readonly<Record<IconName, string>> = {
   exam: 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4',
   arcade:
     'M8 7h8a5.5 5.5 0 0 1 0 11H8A5.5 5.5 0 0 1 8 7zM7.5 11v3M6 12.5h3M15.5 12h.01M17.5 13.5h.01',
+  close: 'M6 6l12 12M18 6L6 18',
+  alert: 'M12 7v6M12 17h.01',
   passport:
     'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 16h6',
 };

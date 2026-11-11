@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Exercise } from '../../core/lesson/exercise.ts';
 import type { Reply } from '../../core/lesson/lesson.ts';
 import {
+  feedbackOf,
   boundsOf,
   choiceOptionState,
   choiceQuestion,
@@ -155,5 +156,53 @@ describe('feedbackDelay and boundsOf', () => {
     } as unknown as Parameters<typeof boundsOf>[1];
     expect(boundsOf(['A', 'B', 'Z'], dataset)).toEqual([0, -1, 5, 2]);
     expect(boundsOf(['Z'], dataset)).toBeNull();
+  });
+});
+
+describe('feedbackOf (S7 feedback sheet)', () => {
+  const labels = {
+    country: (id: string) => ({ FRA: 'Francia', DEU: 'Alemania', ITA: 'Italia' })[id] ?? id,
+    option: (id: string) => ({ 'cap:FRA': 'París', 'cap:ITA': 'Roma' })[id] ?? id,
+  };
+  const wrongAt = (entity: string, picked: string): Reply => ({
+    entity,
+    outcome: 2,
+    wrong: [picked],
+  });
+  it('a right answer: short confirmation, nothing chosen, nothing comes back', () => {
+    expect(feedbackOf(tf, { entity: 'FRA', outcome: 0, wrong: [] }, true, labels)).toEqual({
+      kind: 'right',
+      answer: 'Francia',
+      chosen: null,
+      comesBack: false,
+    });
+  });
+  it('a wrong tap names the answer and the country tapped; in a lesson it comes back', () => {
+    expect(feedbackOf(tf, wrongAt('FRA', 'DEU'), true, labels)).toEqual({
+      kind: 'wrong',
+      answer: 'Francia',
+      chosen: { kind: 'country', name: 'Alemania' },
+      comesBack: true,
+    });
+  });
+  it('in a challenge (no requeue) nothing comes back', () => {
+    expect(feedbackOf(tf, wrongAt('FRA', 'DEU'), false, labels)?.comesBack).toBe(false);
+  });
+  it('country → capital: the capitals; country → flag: the flag of the country chosen', () => {
+    const ck = { ...choice('ck'), correctId: 'cap:FRA' } as Exercise;
+    expect(feedbackOf(ck, wrongAt('FRA', 'cap:ITA'), true, labels)).toMatchObject({
+      answer: 'París',
+      chosen: { kind: 'capital', name: 'Roma' },
+    });
+    expect(feedbackOf(choice('cf'), wrongAt('FRA', 'ITA'), true, labels)?.chosen).toEqual({
+      kind: 'flag',
+      name: 'Italia',
+    });
+  });
+  it('no sheet for presentations, matching and placing', () => {
+    expect(
+      feedbackOf({ kind: 'present', entities: ['FRA'], show: 'location' }, null, true, labels),
+    ).toBeNull();
+    expect(feedbackOf({ kind: 'place', entities: ['FRA'] }, null, true, labels)).toBeNull();
   });
 });

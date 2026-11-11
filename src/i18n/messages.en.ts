@@ -327,6 +327,10 @@ export const en: Messages = {
       matchRight: 'A pair!',
       flagOption: (n: number) => `Flag ${n}`,
       place: 'Put each country in its place',
+      tapped: (name: string) => `You tapped ${name}.`,
+      chose: (name: string) => `You chose ${name}.`,
+      choseFlag: (name: string) => `You chose the flag of ${name}.`,
+      comesBack: 'It will come back at the end of the lesson.',
     },
     end: {
       lessonTitle: 'Lesson completed',

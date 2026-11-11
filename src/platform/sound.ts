@@ -16,17 +16,28 @@ export interface Sound {
   setMuted(muted: boolean): void;
 }
 
-/** Notes of each tone: [frequency in Hz, start in s, duration in s]. */
+/**
+ * Notes of each tone: [frequency in Hz, start in s, duration in s]. Rumbo (S7 Expedición): one
+ * rising motif, G4–D5–G5. A right answer plays its first two notes; the end of a lesson, all three;
+ * a wrong answer, two soft low notes (never an alarm). The stamp keeps its S6 tone until its own
+ * phase.
+ */
+const G4 = 392;
+const D5 = 587.33;
+const G5 = 783.99;
 const TONES: Readonly<Record<SoundKind, readonly (readonly [number, number, number])[]>> = {
   right: [
-    [660, 0, 0.09],
-    [880, 0.08, 0.14],
+    [G4, 0, 0.12],
+    [D5, 0.09, 0.2],
   ],
-  wrong: [[196, 0, 0.22]],
+  wrong: [
+    [220, 0, 0.18],
+    [196, 0.13, 0.26],
+  ],
   done: [
-    [523, 0, 0.1],
-    [659, 0.1, 0.1],
-    [784, 0.2, 0.22],
+    [G4, 0, 0.14],
+    [D5, 0.11, 0.14],
+    [G5, 0.22, 0.34],
   ],
   stamp: [
     [392, 0, 0.08],
@@ -36,6 +47,15 @@ const TONES: Readonly<Record<SoundKind, readonly (readonly [number, number, numb
   ],
 };
 const VOLUME = 0.12;
+/** Rumbo's timbre: the same for every tone of the family. */
+const TIMBRE: Readonly<Record<SoundKind, string>> = {
+  right: 'triangle',
+  wrong: 'triangle',
+  done: 'triangle',
+  stamp: 'sine',
+};
+/** A new sound fades the one still playing out in this time (s): tones never overlap. */
+const FADE = 0.03;
 
 interface AudioLike {
   readonly currentTime: number;
@@ -82,6 +102,8 @@ export function createSound(
 ): Sound {
   let chosen = readMuted(storage);
   let context: AudioLike | null | undefined;
+  /** Master gain of the sound playing last (faded out when the next one starts). */
+  let last: ReturnType<AudioLike['createGain']> | null = null;
   const muted = () => chosen ?? quietByDefault;
 
   return {
@@ -104,16 +126,24 @@ export function createSound(
         if (state !== undefined && state !== 'running' && state !== 'closed')
           void context.resume?.();
         const now = context.currentTime;
+        if (last) {
+          last.gain.setValueAtTime(1, now);
+          last.gain.linearRampToValueAtTime(0, now + FADE);
+        }
+        const master = context.createGain();
+        master.gain.setValueAtTime(1, now);
+        master.connect(context.destination);
+        last = master;
         for (const [frequency, start, duration] of TONES[kind]) {
           const oscillator = context.createOscillator();
           const gain = context.createGain();
-          oscillator.type = kind === 'wrong' ? 'triangle' : 'sine';
+          oscillator.type = TIMBRE[kind];
           oscillator.frequency.value = frequency;
           gain.gain.setValueAtTime(0, now + start);
           gain.gain.linearRampToValueAtTime(VOLUME, now + start + 0.01);
           gain.gain.linearRampToValueAtTime(0, now + start + duration);
           oscillator.connect(gain);
-          gain.connect(context.destination);
+          gain.connect(master);
           oscillator.start(now + start);
           oscillator.stop(now + start + duration + 0.02);
         }

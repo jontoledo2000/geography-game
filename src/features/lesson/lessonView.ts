@@ -162,3 +162,36 @@ export function boundsOf(
   }
   return box;
 }
+
+/** What the feedback sheet says about an answer (S7): null when the exercise has no sheet. */
+export interface FeedbackView {
+  readonly kind: 'right' | 'wrong';
+  /** The right answer, as the user would name it. */
+  readonly answer: string;
+  /** What the user picked instead (a wrong answer only). */
+  readonly chosen: { readonly kind: 'country' | 'flag' | 'capital'; readonly name: string } | null;
+  /** A wrong answer in a lesson: the exercise comes back at the end. */
+  readonly comesBack: boolean;
+}
+
+export function feedbackOf(
+  exercise: Exercise,
+  reply: Reply | null,
+  requeue: boolean,
+  labels: { readonly country: (id: string) => string; readonly option: (id: string) => string },
+): FeedbackView | null {
+  if (exercise.kind !== 'tap' && exercise.kind !== 'choice') return null;
+  const capitals = exercise.kind === 'choice' && exercise.format.startsWith('ck');
+  const answer = capitals ? labels.option(exercise.correctId) : labels.country(exercise.entity);
+  const right = !reply || reply.outcome === 0;
+  if (right) return { kind: 'right', answer, chosen: null, comesBack: false };
+  const picked = reply.wrong[0];
+  const flags = exercise.kind === 'choice' && exercise.format.startsWith('cf');
+  const chosen =
+    picked === undefined
+      ? null
+      : capitals
+        ? { kind: 'capital' as const, name: labels.option(picked) }
+        : { kind: flags ? ('flag' as const) : ('country' as const), name: labels.country(picked) };
+  return { kind: 'wrong', answer, chosen, comesBack: requeue };
+}

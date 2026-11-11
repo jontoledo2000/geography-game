@@ -103,3 +103,60 @@ describe('sound', () => {
     }
   });
 });
+
+describe('Rumbo (S7): one family, no overlaps', () => {
+  /** An audio context that records oscillator types and every gain ramp. */
+  function recordingAudio() {
+    const types: string[] = [];
+    const gains: { ramps: [number, number][] }[] = [];
+    const context = {
+      currentTime: 2,
+      destination: {},
+      state: 'running',
+      createOscillator: () => {
+        const o = {
+          type: 'sine',
+          frequency: { value: 0 },
+          connect: () => undefined,
+          start: () => undefined,
+          stop: () => undefined,
+        };
+        queueMicrotask(() => types.push(o.type));
+        return o;
+      },
+      createGain: () => {
+        const g = { ramps: [] as [number, number][] };
+        gains.push(g);
+        return {
+          gain: {
+            setValueAtTime: () => undefined,
+            linearRampToValueAtTime: (v: number, t: number) => void g.ramps.push([v, t]),
+          },
+          connect: () => undefined,
+        };
+      },
+    };
+    return { types, gains, context };
+  }
+
+  it('right, wrong and the end of a lesson share one timbre', async () => {
+    const audio = recordingAudio();
+    const sound = createSound(new FakeStorage(), () => audio.context);
+    sound.play('right');
+    sound.play('wrong');
+    sound.play('done');
+    await Promise.resolve();
+    expect(new Set(audio.types)).toEqual(new Set(['triangle']));
+  });
+
+  it('a new sound fades the previous one out at once', () => {
+    const audio = recordingAudio();
+    const sound = createSound(new FakeStorage(), () => audio.context);
+    sound.play('done');
+    const master = audio.gains[0]!;
+    const before = master.ramps.length;
+    sound.play('right');
+    const fade = master.ramps.slice(before);
+    expect(fade).toEqual([[0, 2 + 0.03]]);
+  });
+});

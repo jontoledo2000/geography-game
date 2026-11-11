@@ -154,11 +154,13 @@ await fresh();
 await waitFor('.learning--welcome');
 await clickButton('Empezar');
 await waitFor('.lesson__ask');
-const p0 = await text('.lesson__ask');
+// The words, not their rendering: the eyebrow is uppercased by CSS (S7) and innerText follows it.
+const ask = () => js(`document.querySelector('.lesson__ask')?.textContent ?? null`);
+const p0 = await ask();
 await sleep(5000);
-check('3. the presentation never advances by itself', (await text('.lesson__ask')) === p0, p0);
+check('3. the presentation never advances by itself', (await ask()) === p0, p0);
 await clickButton('Siguiente');
-const p1 = await text('.lesson__ask');
+const p1 = await ask();
 await key('Enter');
 await sleep(300);
 const p2 = (await text('.lesson__question')) ?? '';

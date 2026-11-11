@@ -86,6 +86,13 @@
   --exp-done: #1fa463;
   --exp-done-deep: #0e6f40;
   --exp-on-sea-soft: #0b3c5d;
+  --exp-right-bg: #e3f6eb;
+  --exp-right-ink: #0b5a33;
+  --exp-wrong-bg: #fde9e5;
+  --exp-wrong-ink: #8a2416;
+  --exp-cta-right: #0e6f40;
+  --exp-cta-right-deep: #08452a;
+  --exp-press: rgb(16 34 45 / 85%);
   --exp-locked: #dbe5e1;
   --exp-locked-ink: #62777f;
   --exp-gold: #8a6200;
@@ -150,6 +157,13 @@
     --exp-done: #13804a;
     --exp-done-deep: #0a4d2c;
     --exp-on-sea-soft: #cde7ee;
+    --exp-right-bg: #10362a;
+    --exp-right-ink: #9fe8c0;
+    --exp-wrong-bg: #3b1a16;
+    --exp-wrong-ink: #ffb8ad;
+    --exp-cta-right: #13804a;
+    --exp-cta-right-deep: #0a4d2c;
+    --exp-press: rgb(0 0 0 / 60%);
     --exp-locked: #1e3340;
     --exp-locked-ink: #8ba1ab;
     --exp-gold: #f0c44f;

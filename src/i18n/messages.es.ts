@@ -333,6 +333,10 @@ export const es = {
       matchRight: '¡Pareja!',
       flagOption: (n: number) => `Bandera ${n}`,
       place: 'Coloca cada país en su sitio',
+      tapped: (name: string) => `Tocaste ${name}.`,
+      chose: (name: string) => `Elegiste ${name}.`,
+      choseFlag: (name: string) => `Elegiste la bandera de ${name}.`,
+      comesBack: 'Volverá al final de la lección.',
     },
     end: {
       lessonTitle: 'Lección completada',

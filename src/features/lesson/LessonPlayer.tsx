@@ -19,14 +19,16 @@ import type { SoundKind } from '../../platform/sound.ts';
 import { ChoiceQuestionView } from '../choice/ChoiceQuestionView.tsx';
 import { capitalPromptLabel, optionLabel } from '../choice/display.ts';
 import { FlagImage } from '../choice/FlagImage.tsx';
-import { GameFeedback } from '../game/GameFeedback.tsx';
 import { LOCATE_MARKER_SPAN_KM } from '../locate/LocateGame.tsx';
+import { Icon } from '../../ui/Icon.tsx';
+import { LessonFeedback } from './LessonFeedback.tsx';
 import {
   boundsOf,
   choiceOptionState,
   choiceQuestion,
   choiceReply,
   feedbackDelay,
+  feedbackOf,
   mapFrame,
   tapReply,
   type MapFrame,
@@ -242,29 +244,21 @@ export function LessonPlayer({
     }
   })();
 
-  const answerLabel = (e: Exercise): string => {
-    if (e.kind === 'choice' && e.format.startsWith('ck')) return optionLabel(e.correctId, locale);
-    return e.kind === 'tap' || e.kind === 'choice' ? countryName(e.entity) : '';
-  };
-  const single = exercise?.kind === 'tap' || exercise?.kind === 'choice';
-  const feedbackKind =
-    phase === 'feedback' && single ? (lesson.lastCorrect ? 'correct' : 'revealed') : null;
-  const feedbackText =
-    phase === 'feedback' && exercise && single
-      ? lesson.lastCorrect
-        ? m.right
-        : m.wrong(answerLabel(exercise))
-      : notice
-        ? m.notCandidate
-        : '';
-  const waiting = phase === 'feedback' && delay === null;
+  // The feedback sheet of a single answer (tap or choice); a match or a place block has none.
+  const sheet =
+    phase === 'feedback' && exercise
+      ? feedbackOf(exercise, reply, lesson.requeue, {
+          country: countryName,
+          option: (id) => optionLabel(id, locale),
+        })
+      : null;
   const mapChoice = exercise?.kind === 'choice' && frame !== null;
 
   return (
     <div className="lesson">
       <header className="lesson__bar">
         <button type="button" className="lesson__exit" aria-label={m.exit} onClick={requestExit}>
-          ✕
+          <Icon name="close" size={20} strokeWidth={2.6} />
         </button>
         <div
           className="lesson__progress"
@@ -279,6 +273,9 @@ export function LessonPlayer({
             style={{ width: `${(closed / planned) * 100}%` }}
           />
         </div>
+        <span className="lesson__count" aria-hidden="true">
+          {closed}/{planned}
+        </span>
         {confirmExit && (
           <div className="lesson__confirm" role="alertdialog" aria-label={m.exit}>
             <span>{m.confirmExit}</span>
@@ -298,7 +295,7 @@ export function LessonPlayer({
       </header>
 
       {exercise?.kind !== 'place' && (
-        <div className="lesson__prompt" aria-live="polite">
+        <div className="lesson__prompt" aria-live="polite" key={step}>
           {current?.retry && <span className="lesson__again">{m.again}</span>}
           <span className={presented ? 'lesson__ask' : 'lesson__question'}>{prompt}</span>
           {presented && (
@@ -383,13 +380,20 @@ export function LessonPlayer({
 
         {exercise?.kind !== 'place' && (
           <div className="lesson__feedback">
-            <GameFeedback kind={feedbackKind} text={feedbackText}>
-              {waiting && (
-                <button type="button" className="button button--primary" onClick={() => goOn(step)}>
-                  {t.game.continue}
-                </button>
-              )}
-            </GameFeedback>
+            {sheet ? (
+              <LessonFeedback
+                key={step}
+                view={sheet}
+                tapped={exercise?.kind === 'tap'}
+                onContinue={() => goOn(step)}
+              />
+            ) : (
+              notice && (
+                <p className="lesson__notice" role="status">
+                  {m.notCandidate}
+                </p>
+              )
+            )}
           </div>
         )}
       </div>
