@@ -231,6 +231,11 @@ check(
   mc.prompt,
 );
 await shot('iphone-choice');
+await viewport(375, 667);
+await sleep(300);
+await shot('se-choice');
+await viewport(390, 844);
+await sleep(300);
 await scheme('dark');
 await sleep(200);
 await shot('dark-choice');
