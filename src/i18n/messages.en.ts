@@ -356,7 +356,8 @@ export const en: Messages = {
       replay: 'Stamp again',
       passport: (continent: string) => `Passport · ${continent}`,
       page: (n: number) => `P. ${n}`,
-      title: (name: string, gold: boolean) => (gold ? `${name} mastered!` : `${name} stamped!`),
+      title: (name: string, gold: boolean, section: boolean) =>
+        `${section ? 'Section' : 'Stage'} ${name} ${gold ? 'mastered' : 'stamped'}!`,
       lead: (countries: number, gold: boolean) =>
         gold
           ? 'Every country, mastered on different days.'
@@ -373,10 +374,9 @@ export const en: Messages = {
       next: 'Next stage',
       exam: 'Section exam',
       toPassport: 'See passport',
-      stampLabel: (name: string, gold: boolean) =>
-        `${name} stamp: ${gold ? 'mastered' : 'completed'}`,
+      stampLabel: (name: string, gold: boolean) => `${name} stamp: ${gold ? 'gold' : 'earned'}`,
       slot: (name: string, state: 'pending' | 'earned' | 'gold') =>
-        `${name}: ${state === 'pending' ? 'to stamp' : state === 'gold' ? 'mastered' : 'stamped'}`,
+        `${name} stamp: ${state === 'pending' ? 'pending' : state === 'gold' ? 'gold' : 'earned'}`,
     },
     practice: {
       title: (skill: string) => `${skill} of Europe`,

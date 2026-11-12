@@ -136,6 +136,17 @@ describe('celebrationOf', () => {
     expect(c).toMatchObject({ kind: 'unit', id: 'anchors', level: 'gold', firstTry: null });
   });
 
+  it('a failed challenge or exam keeps its failure screen, even if it gilds a unit', () => {
+    const failed: LessonOutcome = { kind: 'failed', result: { ...result, passed: false } };
+    const before = progressOf({
+      anchors: 'completed',
+      atlantic: 'completed',
+      central: 'completed',
+    });
+    const after = progressOf({ anchors: 'gold', atlantic: 'completed', central: 'completed' });
+    expect(celebrationOf(input({ outcome: failed, before, after }))).toBeNull();
+  });
+
   it('nothing to celebrate: a plain lesson, a failed challenge, a gold that was already there', () => {
     const lesson: LessonOutcome = { kind: 'lesson' };
     expect(celebrationOf(input({ outcome: lesson, after: progressOf(OPEN) }))).toBeNull();

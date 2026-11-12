@@ -164,6 +164,21 @@ export function revealBounds(
   return main.every((v, i) => v === country.bbox[i]) ? null : main;
 }
 
+/**
+ * Bottom inset for framing on the lesson map: the part of it the feedback sheet covers, plus a
+ * `gap`; 0 when the sheet lies wholly below the map (an options panel under it). The sheet sits at
+ * the bottom of the stage (`stageBottom`), `sheetHeight` tall.
+ */
+export function sheetInset(
+  mapBottom: number,
+  stageBottom: number,
+  sheetHeight: number,
+  gap: number,
+): number {
+  const covered = mapBottom - (stageBottom - sheetHeight);
+  return covered > 0 ? covered + gap : 0;
+}
+
 /** The box around the countries it knows; by their main bodies (`revealBounds`) when `main`. */
 export function boundsOf(
   ids: readonly string[],

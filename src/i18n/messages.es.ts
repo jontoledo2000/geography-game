@@ -362,7 +362,8 @@ export const es = {
       replay: 'Repetir sello',
       passport: (continent: string) => `Pasaporte · ${continent}`,
       page: (n: number) => `P. ${n}`,
-      title: (name: string, gold: boolean) => (gold ? `¡${name} dominada!` : `¡${name} sellada!`),
+      title: (name: string, gold: boolean, section: boolean) =>
+        `¡${section ? 'Sección' : 'Etapa'} ${name} ${gold ? 'dominada' : 'sellada'}!`,
       lead: (countries: number, gold: boolean) =>
         gold ? 'Cada país, dominado en días distintos.' : `${countries} países en tu pasaporte.`,
       countries: (n: number): string => (n === 1 ? 'país' : 'países'),
@@ -378,9 +379,9 @@ export const es = {
       exam: 'Examen de sección',
       toPassport: 'Ver pasaporte',
       stampLabel: (name: string, gold: boolean) =>
-        `Sello de ${name}: ${gold ? 'dominada' : 'completada'}`,
+        `Sello de ${name}: ${gold ? 'dorado' : 'conseguido'}`,
       slot: (name: string, state: 'pending' | 'earned' | 'gold') =>
-        `${name}: ${state === 'pending' ? 'por sellar' : state === 'gold' ? 'dominada' : 'sellada'}`,
+        `Sello de ${name}: ${state === 'pending' ? 'pendiente' : state === 'gold' ? 'dorado' : 'conseguido'}`,
     },
     practice: {
       title: (skill: string) => `${skill} de Europa`,

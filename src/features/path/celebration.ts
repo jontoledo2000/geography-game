@@ -11,7 +11,7 @@ import type { LessonOutcome } from './flow.ts';
  *
  * - a passed unit challenge: the unit, completed, or gold when all of it is already mastered;
  * - a passed section exam: the section, completed, or gold when every unit is;
- * - any other session after which a completed unit turns gold: that unit, gold (gold is
+ * - any other session (never a failed one) after which a completed unit turns gold: that unit, gold (gold is
  *   recognised when it is really reached, not only at a challenge).
  *
  * The rules that complete and gild units are the path's own (core/lesson/path.ts): this only
@@ -62,6 +62,8 @@ export function celebrationOf(input: CelebrationInput): Celebration | null {
     const gold = section.unitIds.every((id) => after.units.get(id) === 'gold');
     return stage(input, 'section', section.id, gold ? 'gold' : 'completed', firstTry);
   }
+  // A failed challenge or exam keeps its own screen (its score and what to practise).
+  if (outcome.kind === 'failed') return null;
   for (const unitId of path.sections.flatMap((s) => s.unitIds)) {
     if (before.units.get(unitId) !== 'gold' && after.units.get(unitId) === 'gold')
       return stage(input, 'unit', unitId, 'gold', null);

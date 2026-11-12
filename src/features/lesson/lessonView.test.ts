@@ -10,6 +10,7 @@ import {
   feedbackDelay,
   mapFrame,
   revealBounds,
+  sheetInset,
   tapReply,
 } from './lessonView.ts';
 import { europe } from '../../data/europe.ts';
@@ -234,5 +235,18 @@ describe('revealBounds', () => {
   it('is null for a country that is all one body, and for an unknown id', () => {
     expect(revealBounds('DEU', europe)).toBeNull();
     expect(revealBounds('ZZZ', europe)).toBeNull();
+  });
+});
+
+describe('sheetInset', () => {
+  it('is how much of the map the sheet covers, plus the gap', () => {
+    // Map 90–478, sheet 161 px tall at the bottom of the stage (478): covers 317–478.
+    expect(sheetInset(478, 478, 161, 8)).toBe(169);
+  });
+
+  it('counts only the part over the map when the map ends above the stage (options below it)', () => {
+    // Map ends at 300, options 300–478, sheet 161 px: it covers 317–478, none of the map.
+    expect(sheetInset(300, 478, 161, 8)).toBe(0);
+    expect(sheetInset(340, 478, 161, 8)).toBe(31);
   });
 });

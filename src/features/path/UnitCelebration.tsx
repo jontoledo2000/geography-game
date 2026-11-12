@@ -125,7 +125,7 @@ export function UnitCelebration({
 
       <div className="celebration__summary">
         <h1 className="celebration__title" ref={titleRef} tabIndex={-1}>
-          {m.title(name, gold)}
+          {m.title(name, gold, c.kind === 'section')}
         </h1>
         <p className="celebration__lead">{m.lead(c.countries, gold)}</p>
         {notice}

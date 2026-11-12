@@ -25,6 +25,7 @@ import { LessonFeedback } from './LessonFeedback.tsx';
 import {
   boundsOf,
   revealBounds,
+  sheetInset,
   choiceOptionState,
   choiceQuestion,
   choiceReply,
@@ -98,8 +99,20 @@ export function LessonPlayer({
   // A revealed country is framed above the feedback sheet, which covers the bottom of the map.
   // offsetHeight, not the box: the sheet may still be sliding in.
   const frameInsets = useCallback(() => {
-    const sheet = rootRef.current?.querySelector<HTMLElement>('.lesson__feedback .feedback');
-    return { top: 0, right: 0, left: 0, bottom: sheet ? sheet.offsetHeight + SHEET_GAP_PX : 0 };
+    const root = rootRef.current;
+    const region = root?.querySelector<HTMLElement>('.lesson__feedback');
+    const sheet = region?.querySelector<HTMLElement>('.feedback');
+    const map = root?.querySelector<HTMLElement>('.lesson__map');
+    const bottom =
+      region && sheet && map
+        ? sheetInset(
+            map.getBoundingClientRect().bottom,
+            region.getBoundingClientRect().bottom,
+            sheet.offsetHeight,
+            SHEET_GAP_PX,
+          )
+        : 0;
+    return { top: 0, right: 0, left: 0, bottom };
   }, []);
 
   // A tap meant for the previous exercise (e.g. aimed at «Continuar» as the lesson moved on by

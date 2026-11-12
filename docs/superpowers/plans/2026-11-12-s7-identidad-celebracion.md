@@ -73,6 +73,7 @@ Implementación cuando se decida: `feedbackDelay(exercise, right)` (puro, en `le
 
 - En 375×667, cada país revelado queda entero por encima de la hoja.
 - En 320×568, Italia es la excepción. Está en el borde sur del mapa (Sicilia) y no puede subir entera sin que el mapa se salga de la pantalla. Se ve ≥ 80 %, con su punto de etiqueta (en tierra firme) por encima de la hoja.
+- Medido tras el arreglo: en 320×568, Italia 85 %, España 99 % y el resto 100 %; en 375×667, Italia 98 % y el resto 100 %.
 - Las banderas reveladas ya quedaban por encima de la hoja (comprobación del corte 2).
 
 ## Diferencias respecto al prototipo `Fin`
@@ -94,3 +95,26 @@ Implementación cuando se decida: `feedbackDelay(exercise, right)` (puro, en `le
 - **Cifra «días».** Cuenta los días con sesiones de los nodos de la etapa, no los de prácticas o Arcade.
 - **Accesibilidad.** La pantalla lleva el foco al título al abrirse. Falta verificarla con VoiceOver en el iPhone, junto con el sonido de nivel 4 en Safari.
 - **Sello pequeño del pasaporte.** A 72 px, los textos del sello son textura, no se leen. El nombre y el estado van en texto debajo.
+
+## Estado (2026-11-12)
+
+Corte ejecutado en `feat/s7-identidad`, con commits locales y sin push.
+
+- **Pruebas:**
+  - `npm run check` pasa 1181 tests y `npm run build` es correcto.
+  - En navegador: `browser:celebration` 44/44 (nueva), `lesson` 45/45, `path` 50, `route` 29, `check` 36, `atlas` 32, `locate` 34, `place` 31, `choice` 99 y `seams` 9.
+- **`browser:locate`:** sin las aserciones intermitentes (34/34).
+- **Revisión independiente:** ningún crítico y dos importantes, corregidos con un test que falló antes del arreglo:
+  - un desafío o examen fallido que de paso doraba una unidad perdía su pantalla de fallo; ahora un fallo nunca celebra (`celebration.test.ts`);
+  - en las preguntas de opción múltiple sobre el mapa, el margen de la hoja contaba también la parte que cubre las opciones, no el mapa; ahora es solo la parte sobre el mapa (`sheetInset`, `lessonView.test.ts`).
+- **Menores corregidos:**
+  - Arcade vuelve al encuadre de siempre (sin márgenes);
+  - concordancia de género: «¡Etapa Atlántico sellada!», «Sello de Centro: conseguido»;
+  - el botón principal dice explícitamente si vuelve a la ruta;
+  - el «antes» de la sesión se calcula una sola vez.
+- **Menores pendientes:**
+  - un examen que dora una unidad sin dorar la sección solo anuncia la sección;
+  - si la pantalla queda abierta al cambiar de día, la celebración puede recalcularse;
+  - con «reducir movimiento» y sonido activado, el golpe sigue esperando 0,5 s aunque el sello ya esté puesto;
+  - falta comprobar en el navegador un dorado alcanzado en una lección normal;
+  - el encuadre no se recalcula si la hoja cambia de alto después.

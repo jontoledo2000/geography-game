@@ -187,11 +187,11 @@ for (const [w, h, label, dark, link] of [
     `[...document.querySelectorAll('.celebration__figure')].map((f) => f.querySelector('dd').innerText + ' ' + f.querySelector('dt').innerText)`,
   );
   check(
-    `C1 ${label}: «¡Anclas sellada!», «Sección 1 · Etapa 1», stamp COMPLETADA`,
-    (await text('.celebration__title')) === '¡Anclas sellada!' &&
+    `C1 ${label}: «¡Etapa Anclas sellada!», «Sección 1 · Etapa 1», stamp COMPLETADA`,
+    (await text('.celebration__title')) === '¡Etapa Anclas sellada!' &&
       /^sección 1 · etapa 1$/i.test((await text('.celebration__eyebrow')) ?? '') &&
       (await js(
-        `!!document.querySelector('.celebration__hero svg[aria-label="Sello de Anclas: completada"]')`,
+        `!!document.querySelector('.celebration__hero svg[aria-label="Sello de Anclas: conseguido"]')`,
       )) &&
       (await js(`document.querySelector('.celebration__hero .stamp__band')?.textContent`)) ===
         'COMPLETADA',
@@ -214,7 +214,7 @@ for (const [w, h, label, dark, link] of [
   );
   check(
     `C1 ${label}: the other stages wait on the page`,
-    slots.join('|') === 'Atlántico: por sellar|Centro: por sellar',
+    slots.join('|') === 'Sello de Atlántico: pendiente|Sello de Centro: pendiente',
     slots.join('|'),
   );
   const c = await contrast();
@@ -347,10 +347,10 @@ check('C3 the Anclas challenge, already mastered, opens its celebration', await 
 await sleep(2200);
 const goldBody = await text('.celebration');
 check(
-  'C3 gold: «¡Anclas dominada!», stamp DOMINADA, «Dominada» card',
-  (await text('.celebration__title')) === '¡Anclas dominada!' &&
+  'C3 gold: «¡Etapa Anclas dominada!», stamp DOMINADA, «Dominada» card',
+  (await text('.celebration__title')) === '¡Etapa Anclas dominada!' &&
     (await js(
-      `!!document.querySelector('.celebration--gold .celebration__hero svg[aria-label="Sello de Anclas: dominada"]')`,
+      `!!document.querySelector('.celebration--gold .celebration__hero svg[aria-label="Sello de Anclas: dorado"]')`,
     )) &&
     /Dominada/.test(goldBody),
 );
@@ -390,10 +390,11 @@ const sectionSlots = await js(
   `[...document.querySelectorAll('.celebration__slots svg')].map((s) => s.getAttribute('aria-label'))`,
 );
 check(
-  'C4 «¡Europa esencial sellada!», «Sección 1 · Examen», the three units stamped',
-  (await text('.celebration__title')) === '¡Europa esencial sellada!' &&
+  'C4 «¡Sección Europa esencial sellada!», «Sección 1 · Examen», the three units stamped',
+  (await text('.celebration__title')) === '¡Sección Europa esencial sellada!' &&
     /^sección 1 · examen$/i.test((await text('.celebration__eyebrow')) ?? '') &&
-    sectionSlots.join('|') === 'Anclas: sellada|Atlántico: sellada|Centro: sellada',
+    sectionSlots.join('|') ===
+      'Sello de Anclas: conseguido|Sello de Atlántico: conseguido|Sello de Centro: conseguido',
   sectionSlots.join('|'),
 );
 await shot('celebration-iphone-section');

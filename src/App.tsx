@@ -593,11 +593,12 @@ function Screens() {
         : { ...toPath, primary: true };
       const asked = [...new Set(answers.map((a) => a[0]))];
       const levels = endLevels(summaries, entities, skill);
-      const changes = allLevelChanges(itemsWithout(meta.i), items, asked);
+
       const unitName = (id: string) => t.learning.groups[id] ?? id;
       const sectionName = (id: string) => t.routes.path.sections[id] ?? id;
       const perfect = answers.length > 0 && answers.every((a) => a[1] === 0);
       const before = itemsWithout(meta.i);
+      const changes = allLevelChanges(before, items, asked);
       const celebration = celebrationOf({
         outcome,
         before: pathProgress(EUROPE_PATH, EUROPE_GROUPS, without(progress, meta.i), before, pools),
@@ -623,7 +624,7 @@ function Screens() {
                 onClick: () => startLesson(next, 'path'),
               }
             : outcome.kind === 'passed' || !next
-              ? { label: e.toPath, onClick: goLearn }
+              ? { label: e.toPath, onClick: goLearn, toPath: true }
               : skill
                 ? { label: t.routes.practice.practise, onClick: () => startPractice(skill) }
                 : { label: e.next, onClick: () => startLesson(next, 'path') };
@@ -632,7 +633,7 @@ function Screens() {
             celebration={celebration}
             page={page}
             primary={primary}
-            onPath={primary.onClick === goLearn ? null : goLearn}
+            onPath={'toPath' in primary ? null : goLearn}
             onPassport={() => setScreen({ name: 'profile' })}
             notice={notice}
             onSound={play}

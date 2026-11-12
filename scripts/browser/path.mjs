@@ -220,9 +220,9 @@ await playLesson();
 check(
   '4. challenge passed: the celebration stamps Anclas',
   (await waitFor('.celebration', 4000)) &&
-    (await text('.celebration__title')) === '¡Anclas sellada!' &&
+    (await text('.celebration__title')) === '¡Etapa Anclas sellada!' &&
     (await js(
-      `!!document.querySelector('.celebration svg[aria-label="Sello de Anclas: completada"]')`,
+      `!!document.querySelector('.celebration svg[aria-label="Sello de Anclas: conseguido"]')`,
     )),
 );
 await shot('anchors-stamp');
@@ -412,7 +412,7 @@ await playLesson();
 check(
   '9. exam passed: the celebration stamps the section',
   (await waitFor('.celebration', 4000)) &&
-    (await text('.celebration__title')) === '¡Europa esencial sellada!',
+    (await text('.celebration__title')) === '¡Sección Europa esencial sellada!',
   `planned=${examPlanned}`,
 );
 await clickButton('Volver a la ruta');

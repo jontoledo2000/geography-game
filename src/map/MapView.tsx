@@ -391,7 +391,8 @@ export function MapView({
     const country = focusId ? byId.get(focusId) : undefined;
     const vp = viewportRef.current;
     if (!c || !country || vp.width === 0) return;
-    const insets = frameInsetsRef.current?.() ?? NO_INSETS;
+    const own = frameInsetsRef.current?.();
+    const insets = own ?? NO_INSETS;
     const open = {
       x0: insets.left,
       y0: insets.top,
@@ -407,7 +408,7 @@ export function MapView({
       const [bx1, by1] = mapToScreen(c, [bounds[2], bounds[3]]);
       const fits = within(bx0, by0, bx1, by1);
       if (fits && Math.max(bx1 - bx0, by1 - by0) >= FOCUS_MIN_SIZE_PX) return;
-      animateTo(frameBounds(bounds, vp, limits(), { paddingPx: FOCUS_PADDING_PX, insets }));
+      animateTo(frameBounds(bounds, vp, limits(), { paddingPx: FOCUS_PADDING_PX, insets: own }));
       return;
     }
     const policy = markerPolicyRef.current;
@@ -424,7 +425,9 @@ export function MapView({
     const minK = needsMarker(country, Math.min(fitK, lim.maxK), DEFAULT_HIT_OPTIONS)
       ? minKForMarkers(policy, vp)
       : undefined;
-    animateTo(frameBounds(country.bbox, vp, lim, { paddingPx: FOCUS_PADDING_PX, minK, insets }));
+    animateTo(
+      frameBounds(country.bbox, vp, lim, { paddingPx: FOCUS_PADDING_PX, minK, insets: own }),
+    );
   }, [focusNonce, focusId, byId, limits, animateTo]);
 
   // Viewport size: initial framing, then keep the centre on resize or rotation.
