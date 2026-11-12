@@ -38,12 +38,12 @@ Corte ejecutado en `feat/s7-identidad`, con commits locales y sin push.
 - **`browser:locate`:** las dos aserciones intermitentes del Vaticano no se han repetido en ninguna de las ejecuciones de esta fase (34/34 en todas). Siguen vigiladas.
 - **Rendimiento en lecciones (L5):** antes del cambio, 0–0,2 % de fotogramas perdidos; después, 0–0,2 % en la primera medida. Las medidas finales dieron 1–3 % en escritorio, pero un A/B alternando los dos builds en los mismos minutos dio rangos solapados (antes 1,4 / 0,9 %; después 2,7 / 0,9 %): es carga de la máquina, no un efecto de los cambios, que no tocan el mapa. El umbral de ≤ 0,2 % del corte 1 sigue sin cumplirse en escritorio con carga (ver `docs/perf/2026-11-11-s6-lecciones.md`).
 - **Tamaño:** JavaScript principal de 127,5 KB gzip (+0,9 KB).
-- **Revisión independiente:** 1 crítico y 4 importantes, todos corregidos con regresión en `browser:lesson`, que falló antes del arreglo y pasa después:
-  - emparejar con errores dejaba la lección sin «Continuar»;
-  - un toque al avanzar podía contestar el ejercicio siguiente (ahora hay 300 ms de protección);
-  - el lector de pantalla no anunciaba las preguntas ni la hoja;
-  - la bandera revelada podía quedar bajo la hoja;
-  - la comprobación de «sin solapes» de sonido no demostraba nada (ahora cuenta solo los niveles maestros).
+- **Revisión independiente:** 1 crítico y 4 importantes, todos corregidos:
+  - emparejar con errores dejaba la lección sin «Continuar»: regresión en `browser:lesson`, que falló antes del arreglo y pasa después;
+  - un toque al avanzar podía contestar el ejercicio siguiente (ahora hay 300 ms de protección): ídem;
+  - la bandera revelada podía quedar bajo la hoja: hay comprobación, pero ya pasaba antes del arreglo (el caso concreto no se reprodujo);
+  - el lector de pantalla no anunciaba las preguntas ni la hoja: sin prueba automática, solo revisión del código; hay que verificarlo con VoiceOver en el iPhone;
+  - la comprobación de «sin solapes» de sonido no demostraba nada: ahora cuenta solo los niveles maestros.
 
   Menores corregidos: la opción equivocada atenuada por debajo de AA, y el aviso de resaltados que se cortaba y robaba toques.
 
