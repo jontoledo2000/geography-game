@@ -70,8 +70,15 @@ export function celebrationOf(input: CelebrationInput): Celebration | null {
     outcome.kind === 'passed' && stampKey(hero) === passedKey
       ? { right: outcome.result.firstTry, total: outcome.result.total }
       : null;
-  // Beside it, the other golds: the units a section stamp includes are already on its page.
-  const also = achievements.filter((a) => a !== hero && a.level === 'gold');
+  // Beside it, everything else it recognises, except the units a section stamp just completed:
+  // those are stamped on its page already (their golds are still listed).
+  const inSection =
+    hero.kind === 'section'
+      ? new Set(input.path.sections.find((s) => s.id === hero.id)?.unitIds ?? [])
+      : new Set<string>();
+  const also = achievements.filter(
+    (a) => a !== hero && !(a.level === 'earned' && a.kind === 'unit' && inSection.has(a.id)),
+  );
   const c = stage(
     input,
     hero.kind,

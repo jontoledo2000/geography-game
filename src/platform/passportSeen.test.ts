@@ -54,3 +54,41 @@ describe('passport seen store', () => {
     expect(createSeenStore(null).get()).toBeNull();
   });
 });
+
+describe('passport seen store across tabs and imports', () => {
+  it('a write keeps what another tab recorded meanwhile (the higher level of each stamp)', () => {
+    const storage = new FakeStorage();
+    const a = createSeenStore(storage);
+    const b = createSeenStore(storage);
+    a.set({ 'unit:anchors': 'earned' });
+    b.set({ 'unit:atlantic': 'gold', 'unit:anchors': 'earned' });
+    a.set({ 'unit:anchors': 'gold' });
+    expect(createSeenStore(storage).get()).toEqual({
+      'unit:anchors': 'gold',
+      'unit:atlantic': 'gold',
+    });
+    expect(a.get()).toEqual({ 'unit:anchors': 'gold', 'unit:atlantic': 'gold' });
+  });
+
+  it('refresh reads what another tab wrote, and tells subscribers', () => {
+    const storage = new FakeStorage();
+    const a = createSeenStore(storage);
+    a.set({});
+    createSeenStore(storage).set({ 'unit:central': 'gold' });
+    let calls = 0;
+    a.subscribe(() => (calls += 1));
+    a.refresh();
+    expect(a.get()).toEqual({ 'unit:central': 'gold' });
+    expect(calls).toBe(1);
+  });
+
+  it('rebase (after an import) empties the snapshot; the next write still keeps the stored record', () => {
+    const storage = new FakeStorage();
+    const a = createSeenStore(storage);
+    a.set({ 'unit:anchors': 'gold' });
+    a.rebase();
+    expect(a.get()).toBeNull();
+    a.set({ 'unit:atlantic': 'earned' });
+    expect(a.get()).toEqual({ 'unit:anchors': 'gold', 'unit:atlantic': 'earned' });
+  });
+});

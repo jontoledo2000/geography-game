@@ -14,8 +14,23 @@ export const SEEN_KEY = 'geo-app:passport-seen';
 export interface SeenStore {
   /** null until a first record is set (a browser that never recorded one). */
   get(): SeenRecord | null;
+  /** Records `seen`, kept together with what is stored (another tab): the higher level wins. */
   set(seen: SeenRecord): void;
+  /** Reads the stored record again (another tab changed it). */
+  refresh(): void;
+  /** Forgets the snapshot (after an import): the app then sets a new starting point. */
+  rebase(): void;
   subscribe(listener: () => void): () => void;
+}
+
+const RANK = { earned: 1, gold: 2 } as const;
+
+/** Both records, with the higher level of each stamp. */
+function merge(a: SeenRecord, b: SeenRecord): SeenRecord {
+  const out: Record<string, 'earned' | 'gold'> = { ...a };
+  for (const [key, level] of Object.entries(b))
+    if (!out[key] || RANK[level] > RANK[out[key]]) out[key] = level;
+  return out;
 }
 
 function read(storage: KeyValueStorage | null): SeenRecord | null {
@@ -37,16 +52,29 @@ function read(storage: KeyValueStorage | null): SeenRecord | null {
 export function createSeenStore(storage: KeyValueStorage | null): SeenStore {
   let current = read(storage);
   const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
   return {
     get: () => current,
     set(seen) {
-      current = seen;
+      current = merge(merge(read(storage) ?? {}, current ?? {}), seen);
       try {
-        storage?.setItem(SEEN_KEY, JSON.stringify({ v: 1, seen }));
+        storage?.setItem(SEEN_KEY, JSON.stringify({ v: 1, seen: current }));
       } catch {
         // Still holds for this visit.
       }
-      for (const listener of listeners) listener();
+      notify();
+    },
+    refresh() {
+      const stored = read(storage);
+      if (!stored) return;
+      current = merge(current ?? {}, stored);
+      notify();
+    },
+    rebase() {
+      current = null;
+      notify();
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -63,5 +91,10 @@ export function browserSeenStore(): SeenStore {
   } catch {
     storage = null;
   }
-  return createSeenStore(storage);
+  const store = createSeenStore(storage);
+  // Another tab celebrated something: never celebrate it here again.
+  window.addEventListener('storage', (event) => {
+    if (event.key === SEEN_KEY) store.refresh();
+  });
+  return store;
 }

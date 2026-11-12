@@ -450,7 +450,9 @@
   gap: 10px 12px;
   align-items: center;
   max-width: 480px;
+  max-height: calc(100dvh - 24px);
   margin-inline: auto;
+  overflow-y: auto;
   padding: 14px 16px;
   border: 1.5px solid #1b5579;
   border-radius: 18px;
@@ -465,6 +467,14 @@
     border-color: #1a4560;
     background: #071f30;
   }
+}
+
+.achievement-room {
+  height: 190px;
+}
+
+.achievement__title:focus {
+  outline: none;
 }
 
 .achievement__emblems {

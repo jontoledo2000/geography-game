@@ -147,10 +147,14 @@ export function UnitCelebration({
             <li className="celebration__also-label">{m.also}</li>
             {c.also.map((a) => (
               <li key={`${a.kind}:${a.id}`}>
-                <Emblem unitId={a.kind === 'unit' ? a.id : null} state="gold" size={28} />
+                <Emblem
+                  unitId={a.kind === 'unit' ? a.id : null}
+                  state={a.level === 'gold' ? 'gold' : 'sealed'}
+                  size={28}
+                />
                 {m.title(
                   a.kind === 'section' ? sectionName(a.id) : unitName(a.id),
-                  true,
+                  a.level === 'gold',
                   a.kind === 'section',
                 )}
               </li>

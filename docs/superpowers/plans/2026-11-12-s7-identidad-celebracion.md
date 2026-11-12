@@ -136,3 +136,19 @@ Regla: un logro se reconoce dondequiera que se consiga, una sola vez.
 - **Pruebas:**
   - `achievements.test.ts`, `passportSeen.test.ts`, `celebration.test.ts` (examen que dora una unidad, examen que dora la sección, varios dorados) y `sound.test.ts` (inmediato);
   - en navegador, `browser:achievements` (21 comprobaciones).
+
+### Revisión independiente de los logros
+
+Ningún problema crítico. Tres importantes, corregidos; las comprobaciones de navegador nuevas fallaron en el build anterior y el último build está pendiente de comprobar:
+
+- **Aviso de la ruta:** se reconoce en cuanto se muestra y conserva su contenido hasta cerrarlo (`PendingAchievements`). Si se ignora, no vuelve a salir ni a sonar.
+- **Varias pestañas:** el registro de lo celebrado se fusiona con lo guardado al escribir (el nivel más alto gana) y se relee cuando otra pestaña lo cambia (`passportSeen.test.ts`).
+- **Importar una copia:** lo que trae se da por reconocido. Tras importar se toma un nuevo punto de partida, sin perder lo que el registro ya tenía.
+
+Menores corregidos:
+
+- un sello conseguido de la misma sesión aparece al lado aunque no sea dorado;
+- el aviso tiene altura máxima y deja sitio para desplazar lo que hay detrás;
+- el aviso lleva el foco a su título y se cierra con Escape.
+
+Menor aceptado: un logro antiguo aún no mostrado se suma al de la siguiente sesión, para no perderlo nunca.

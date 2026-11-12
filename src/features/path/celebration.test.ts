@@ -158,6 +158,16 @@ describe('celebrationOf', () => {
     expect(c?.also).toEqual([unit('atlantic', 'gold')]);
   });
 
+  it('nothing it recognises goes unshown: an earned stamp beside a gold is listed too', () => {
+    const c = celebrationOf(
+      input({
+        outcome: { kind: 'lesson' },
+        achievements: [unit('anchors', 'gold'), unit('atlantic', 'earned')],
+      }),
+    );
+    expect(c?.also).toEqual([unit('atlantic', 'earned')]);
+  });
+
   it('a failed challenge or exam keeps its failure screen, even if it gilds a unit', () => {
     const failed: LessonOutcome = { kind: 'failed', result: { ...result, passed: false } };
     expect(

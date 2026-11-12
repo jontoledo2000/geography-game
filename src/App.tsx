@@ -67,6 +67,7 @@ import {
   type LessonOutcome,
 } from './features/path/flow.ts';
 import { AchievementBanner } from './features/path/AchievementBanner.tsx';
+import { PendingAchievements } from './features/path/PendingAchievements.tsx';
 import {
   acknowledge,
   newAchievements,
@@ -575,20 +576,26 @@ function Screens() {
     }
     if (screen.name === 'learn') {
       // Achievements never shown (the app was closed or the game left before its end screen).
-      return withBanner(
-        pending,
-        shell(
-          <PathScreen
-            path={EUROPE_PATH}
-            groups={EUROPE_GROUPS}
-            progress={path}
-            counts={counts}
-            notice={notice}
-            onStart={(node) => startLesson(node, 'path')}
-            onSkill={openSkill}
-          />,
-        ),
-        () => acknowledgeAll(pending),
+      return (
+        <>
+          {shell(
+            <PathScreen
+              path={EUROPE_PATH}
+              groups={EUROPE_GROUPS}
+              progress={path}
+              counts={counts}
+              notice={notice}
+              onStart={(node) => startLesson(node, 'path')}
+              onSkill={openSkill}
+            />,
+          )}
+          <PendingAchievements
+            pending={pending}
+            onShown={acknowledgeAll}
+            onPassport={() => setScreen({ name: 'profile' })}
+            onSound={play}
+          />
+        </>
       );
     }
     if (screen.name === 'practice') {
@@ -627,7 +634,12 @@ function Screens() {
         <DataScreen
           progress={progress}
           notice={notice}
-          onImport={learning.importDoc}
+          onImport={(doc) => {
+            const result = learning.importDoc(doc);
+            // What the import brings was recognised where it was earned: a new starting point.
+            seenStore.rebase();
+            return result;
+          }}
           day={day}
           onBack={() =>
             progress.sessions.length === 0 ? goLearn() : setScreen({ name: 'profile' })

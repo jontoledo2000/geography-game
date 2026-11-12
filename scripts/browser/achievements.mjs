@@ -15,6 +15,7 @@
 //   node scripts/browser/achievements.mjs [outDir] [url]
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { launch, sleep } from './cdp.mjs';
 import { createLessonBot, data } from './lessonBot.mjs';
 
@@ -171,6 +172,30 @@ check(
 );
 check('A its sound is gold (with the octave)', octave(await tones()));
 await shot('achievement-reopen');
+check(
+  'A shown is recognised: the record has it before any button is pressed',
+  (await seenNow())?.['unit:anchors'] === 'gold',
+  JSON.stringify(await seenNow()),
+);
+// Ignoring the banner: to Perfil and back to the path, it does not come (nor sound) again.
+const heard = (await tones()).length;
+await clickButton('Perfil');
+await waitFor('.profile');
+await clickButton('Aprender');
+await waitFor('.path');
+await sleep(400);
+check(
+  'A ignored and back on the path: not shown nor heard again',
+  !(await has('.achievement')) && (await tones()).length === heard,
+);
+await b.send('Page.reload');
+await sleep(1200);
+await js(
+  `localStorage.setItem('geo-app:passport-seen', JSON.stringify({ v: 1, seen: { 'unit:anchors': 'earned' } }))`,
+);
+await b.send('Page.reload');
+await sleep(1200);
+await waitFor('.achievement', 3000);
 await clickButton('Cerrar');
 await sleep(200);
 check('A «Cerrar» recognises it', (await seenNow())?.['unit:anchors'] === 'gold');
@@ -403,6 +428,31 @@ check(
   (await js(`document.getAnimations().filter((a) => a.playState === 'running').length`)) === 0,
 );
 await media(false);
+
+// ---------- G. Importing a backup: what it brings was recognised where it was earned. ----------
+const backup = `${outDir}/achievements-backup.json`;
+writeFileSync(backup, JSON.stringify({ schema: 2, sessions: [...completed(), ...mastery(null)] }));
+await open([session('eu.practice.flag', 'practice', NOW - HOUR, [['POL', 0, 0, 'fc', 0]])]);
+await waitFor('.path');
+await clickButton('Perfil');
+await waitFor('.profile');
+await clickButton('Copia de seguridad');
+await waitFor('input[type=file]');
+const { root } = await b.send('DOM.getDocument');
+const { nodeId } = await b.send('DOM.querySelector', {
+  nodeId: root.nodeId,
+  selector: 'input[type=file]',
+});
+await b.send('DOM.setFileInputFiles', { nodeId, files: [join(process.cwd(), backup)] });
+await sleep(900);
+await clickButton('Aprender');
+await waitFor('.path');
+await sleep(500);
+check(
+  'G after importing a passport with Anclas gold: no banner, recognised as already seen',
+  !(await has('.achievement')) && (await seenNow())?.['unit:anchors'] === 'gold',
+  JSON.stringify(await seenNow()),
+);
 
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 const failed = results.filter((r) => r.startsWith('FAIL'));
