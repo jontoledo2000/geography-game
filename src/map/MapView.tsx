@@ -23,6 +23,7 @@ import {
   screenToMap,
   zoomAt,
   type Camera,
+  type ScreenInsets,
   type Viewport,
 } from '../core/camera/camera.ts';
 import {
@@ -97,17 +98,19 @@ export interface MapViewProps {
   readonly layer?: ReactNode;
   /** One draggable object (Place's piece); see MapGrab. */
   readonly grab?: MapGrab;
+  /**
+   * What covers the map when a focus request is framed (e.g. a feedback sheet): read at framing
+   * time, since such a sheet often appears in the same render as the request.
+   */
+  readonly frameInsets?: () => ScreenInsets;
   readonly ref?: Ref<MapHandle>;
   /** Every drawn camera (imperative, once per frame at most): for layers that depend on scale. */
   readonly onCameraChange?: (camera: Camera) => void;
 }
 
-export interface Insets {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
+export type Insets = ScreenInsets;
+
+const NO_INSETS: ScreenInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /**
  * A draggable object whose position is an offset in map units. The map decides which pointer
@@ -185,6 +188,7 @@ export function MapView({
   selectable = true,
   layer,
   grab,
+  frameInsets,
   ref,
   onCameraChange,
 }: MapViewProps) {
@@ -206,6 +210,7 @@ export function MapView({
   const grabStateRef = useRef(IDLE_GRAB);
   const focusBoundsRef = useRef<BBox | undefined>(undefined);
   const grabPropRef = useRef(grab);
+  const frameInsetsRef = useRef(frameInsets);
   const selectableRef = useRef(selectable);
   const onCameraRef = useRef(onCameraChange);
   /** Current drag: lift target and start time, edge auto-pan arming, last reported offset. */
@@ -357,8 +362,9 @@ export function MapView({
     grabPropRef.current = grab;
     selectableRef.current = selectable;
     focusBoundsRef.current = focusRequest?.bounds;
+    frameInsetsRef.current = frameInsets;
     onCameraRef.current = onCameraChange;
-  }, [grab, selectable, focusRequest, onCameraChange]);
+  }, [grab, selectable, focusRequest, frameInsets, onCameraChange]);
 
   useImperativeHandle(
     ref,
@@ -376,7 +382,8 @@ export function MapView({
     [endDrag],
   );
 
-  // Frame a requested country (e.g. a revealed answer) unless it is already well in view.
+  // Frame a requested country (e.g. a revealed answer) unless it is already well in view, in the
+  // part of the map that nothing covers.
   const focusNonce = focusRequest?.nonce;
   const focusId = focusRequest?.id;
   useEffect(() => {
@@ -384,21 +391,30 @@ export function MapView({
     const country = focusId ? byId.get(focusId) : undefined;
     const vp = viewportRef.current;
     if (!c || !country || vp.width === 0) return;
+    const insets = frameInsetsRef.current?.() ?? NO_INSETS;
+    const open = {
+      x0: insets.left,
+      y0: insets.top,
+      x1: vp.width - insets.right,
+      y1: vp.height - insets.bottom,
+    };
+    const within = (x0: number, y0: number, x1: number, y1: number) =>
+      x0 >= open.x0 && y0 >= open.y0 && x1 <= open.x1 && y1 <= open.y1;
     const bounds = focusBoundsRef.current;
     if (bounds) {
       // An explicit box (e.g. a piece): framed by size only, never by marker policy.
       const [bx0, by0] = mapToScreen(c, [bounds[0], bounds[1]]);
       const [bx1, by1] = mapToScreen(c, [bounds[2], bounds[3]]);
-      const fits = bx0 >= 0 && by0 >= 0 && bx1 <= vp.width && by1 <= vp.height;
+      const fits = within(bx0, by0, bx1, by1);
       if (fits && Math.max(bx1 - bx0, by1 - by0) >= FOCUS_MIN_SIZE_PX) return;
-      animateTo(frameBounds(bounds, vp, limits(), { paddingPx: FOCUS_PADDING_PX }));
+      animateTo(frameBounds(bounds, vp, limits(), { paddingPx: FOCUS_PADDING_PX, insets }));
       return;
     }
     const policy = markerPolicyRef.current;
     const [x0, y0] = mapToScreen(c, [country.bbox[0], country.bbox[1]]);
     const [x1, y1] = mapToScreen(c, [country.bbox[2], country.bbox[3]]);
     const small = needsMarker(country, c.k, DEFAULT_HIT_OPTIONS);
-    const inView = x0 >= 0 && y0 >= 0 && x1 <= vp.width && y1 <= vp.height;
+    const inView = within(x0, y0, x1, y1);
     const readable = small
       ? markersVisible(policy, c.k, vp)
       : Math.max(x1 - x0, y1 - y0) >= FOCUS_MIN_SIZE_PX;
@@ -408,7 +424,7 @@ export function MapView({
     const minK = needsMarker(country, Math.min(fitK, lim.maxK), DEFAULT_HIT_OPTIONS)
       ? minKForMarkers(policy, vp)
       : undefined;
-    animateTo(frameBounds(country.bbox, vp, lim, { paddingPx: FOCUS_PADDING_PX, minK }));
+    animateTo(frameBounds(country.bbox, vp, lim, { paddingPx: FOCUS_PADDING_PX, minK, insets }));
   }, [focusNonce, focusId, byId, limits, animateTo]);
 
   // Viewport size: initial framing, then keep the centre on resize or rotation.

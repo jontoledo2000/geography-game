@@ -1,4 +1,6 @@
 import type { ChoiceKind, ChoiceQuestion } from '../../core/game/choice.ts';
+import { PLACE_RULES } from '../../core/game/place.ts';
+import { pieceOf } from '../../core/geo/piece.ts';
 import type { BBox, MapDataset } from '../../core/geo/types.ts';
 import type { Exercise } from '../../core/lesson/exercise.ts';
 import type { Reply } from '../../core/lesson/lesson.ts';
@@ -60,7 +62,7 @@ export function mapFrame(
         activeIds: candidates ?? all,
         highlights: reply ? answerMarks(exercise.entity, reply) : idle,
         // After a miss on the open map, the camera goes to the answer.
-        focusIds: candidates ?? (reply && reply.outcome !== 0 ? [exercise.entity] : all),
+        focusIds: reply && reply.outcome !== 0 ? [exercise.entity] : (candidates ?? all),
         selectable: reply === null,
         showLabel: false,
         markersAlways: candidates !== null,
@@ -147,15 +149,32 @@ export function feedbackDelay(exercise: Exercise, correct: boolean): number | nu
 }
 
 /** The box around several countries (to frame them together), or null when none is known. */
+/**
+ * The box to frame a revealed country by: its main body (the rule of Place's pieces) when remote
+ * islands would otherwise make the box huge (Spain and the Canaries); null when the country is all
+ * one body, so the map frames it as usual (a microstate keeps its marker framing).
+ */
+export function revealBounds(
+  id: string,
+  dataset: Pick<MapDataset, 'countries' | 'projection'>,
+): BBox | null {
+  const country = dataset.countries.find((c) => c.id === id);
+  if (!country) return null;
+  const main = pieceOf(country, PLACE_RULES.piecePolicy, dataset.projection.kmPerUnit).bbox;
+  return main.every((v, i) => v === country.bbox[i]) ? null : main;
+}
+
+/** The box around the countries it knows; by their main bodies (`revealBounds`) when `main`. */
 export function boundsOf(
   ids: readonly string[],
-  dataset: Pick<MapDataset, 'countries'>,
+  dataset: Pick<MapDataset, 'countries' | 'projection'>,
+  main = false,
 ): BBox | null {
   const wanted = new Set(ids);
   let box: BBox | null = null;
   for (const c of dataset.countries) {
     if (!wanted.has(c.id)) continue;
-    const [x0, y0, x1, y1] = c.bbox;
+    const [x0, y0, x1, y1] = (main && revealBounds(c.id, dataset)) || c.bbox;
     box = box
       ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)]
       : [x0, y0, x1, y1];

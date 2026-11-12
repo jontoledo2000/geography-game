@@ -24,6 +24,7 @@ import { Icon } from '../../ui/Icon.tsx';
 import { LessonFeedback } from './LessonFeedback.tsx';
 import {
   boundsOf,
+  revealBounds,
   choiceOptionState,
   choiceQuestion,
   choiceReply,
@@ -55,6 +56,8 @@ export interface LessonPlayerProps {
 
 /** How long after a new exercise appears pointer answers are ignored (ms). */
 const INPUT_GUARD_MS = 300;
+/** Air between a revealed country and the feedback sheet over the map (px). */
+const SHEET_GAP_PX = 8;
 
 const HIDDEN_FRAME: MapFrame = {
   activeIds: [],
@@ -92,6 +95,12 @@ export function LessonPlayer({
   const [partial, setPartial] = useState<{ step: number; replies: readonly Reply[] } | null>(null);
   const noRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // A revealed country is framed above the feedback sheet, which covers the bottom of the map.
+  // offsetHeight, not the box: the sheet may still be sliding in.
+  const frameInsets = useCallback(() => {
+    const sheet = rootRef.current?.querySelector<HTMLElement>('.lesson__feedback .feedback');
+    return { top: 0, right: 0, left: 0, bottom: sheet ? sheet.offsetHeight + SHEET_GAP_PX : 0 };
+  }, []);
 
   // A tap meant for the previous exercise (e.g. aimed at «Continuar» as the lesson moved on by
   // itself) must not answer the next one: pointer answers wait a moment after each new step.
@@ -198,7 +207,13 @@ export function LessonPlayer({
   const focusRequest = useMemo(() => {
     const ids = focusKey ? focusKey.split(',') : [];
     if (ids.length === 0) return null;
-    const bounds = ids.length > 1 ? boundsOf(ids, dataset) : null;
+    const revealing = !!reply && reply.outcome !== 0;
+    const bounds =
+      ids.length > 1
+        ? boundsOf(ids, dataset, revealing)
+        : revealing
+          ? revealBounds(ids[0]!, dataset)
+          : null;
     // Pure nonce: a new framing whenever the exercise, the presented country or the reveal changes.
     const nonce = step * 1000 + presentIndex * 2 + (reply && reply.outcome !== 0 ? 1 : 0) + 1;
     return bounds ? { id: ids[0]!, nonce, bounds } : { id: ids[0]!, nonce };
@@ -357,6 +372,7 @@ export function LessonPlayer({
             showLabel={shown.showLabel}
             markers={shown.markersAlways ? 'always' : regional}
             focusRequest={focusRequest}
+            frameInsets={frameInsets}
             nameOf={countryName}
             selectable={shown.selectable}
             onSelect={onSelect}

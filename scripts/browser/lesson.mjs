@@ -10,6 +10,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch, sleep } from './cdp.mjs';
 import { createLessonBot, data } from './lessonBot.mjs';
+import { pieceOf } from '../../src/core/geo/piece.ts';
 
 const [outDir = 'scripts/browser/out', base = 'http://localhost:4173/'] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
@@ -383,6 +384,56 @@ await js(
   `[...document.querySelectorAll('.lesson__confirm button')].find((el) => el.innerText.trim() === 'Sí').click()`,
 );
 check('L3 «Sí» goes back to the path', await waitFor('.path', 3000));
+
+// S7 corte 3: on small screens, a country revealed on the map after a miss is framed above the
+// sheet. Every unaided tap of lesson 1 is missed on purpose; after the camera settles, the share of
+// the country's main body (Place's rule: without remote islands) above the sheet is measured. At
+// 320×568 Italy, at the bottom edge of the map, cannot clear the sheet whole (the map may not leave
+// the screen): there its label point, inside the mainland, must be above the sheet and ≥ 80 % of
+// the body visible; at 375×667 every country, whole.
+const MAIN = { kind: 'main-cluster', maxGapKm: 400 };
+for (const [w, h, min] of [
+  [320, 568, 0.8],
+  [375, 667, 0.99],
+]) {
+  await viewport(w, h);
+  await openLesson(0);
+  const seen = [];
+  for (let i = 0; i < 40; i++) {
+    const ex = await bot.exerciseNow();
+    if (ex.kind === 'none') break;
+    if (ex.kind !== 'tap' || ex.flag || ex.retry || /capital/i.test(ex.prompt)) {
+      await bot.playExercise();
+      continue;
+    }
+    const id = idByName[ex.prompt.slice(5)] ?? null;
+    const miss = await bot.visibleOther(id);
+    await sleep(320);
+    await bot.click(miss[1], miss[2]);
+    await sleep(200);
+    await bot.settled(bot.LESSON_MAP);
+    const country = data.d.countries.find((c) => c.id === id);
+    const box = pieceOf(country, MAIN, data.d.projection.kmPerUnit).bbox;
+    const c = await bot.camera(bot.LESSON_MAP);
+    const [map, sheet] = await js(
+      `[document.querySelector('.lesson__map').getBoundingClientRect().bottom, document.querySelector('.feedback')?.getBoundingClientRect().top ?? null]`,
+    );
+    if (sheet === null) continue;
+    const y0 = box[1] * c.k + c.y;
+    const y1 = Math.min(box[3] * c.k + c.y, map);
+    const above = Math.max(0, Math.min(y1, sheet) - y0) / Math.max(1, y1 - y0);
+    const label = country.labelPoint[1] * c.k + c.y < sheet;
+    seen.push([ex.prompt.slice(5), +above.toFixed(2), label]);
+    await bot.continueFeedback();
+    await sleep(300);
+  }
+  check(
+    `reveal ${w}×${h}: each country revealed after a miss is framed above the sheet (≥ ${min * 100} %)`,
+    seen.length >= 3 && seen.every(([, a, label]) => a >= min && label),
+    seen.map(([n, a, l]) => `${n} ${a}${l ? '' : ' (label hidden)'}`).join(', '),
+  );
+}
+await viewport(390, 844);
 
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 const failed = results.filter((r) => r.startsWith('FAIL'));

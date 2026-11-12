@@ -274,4 +274,48 @@ describe('frameBounds', () => {
     expect(clampCamera(c, phoneLimits, phone)).toEqual(c);
     expect(respectsBounds(c, phone)).toBe(true);
   });
+
+  it('with a bottom inset, frames the bounds in the area above it', () => {
+    // A sheet covers the lowest 200 px: the box is centred, and fits, in the 644 px above.
+    const box: BBox = [700, 300, 760, 340];
+    const insets = { top: 0, right: 0, bottom: 200, left: 0 };
+    const c = frameBounds(box, phone, phoneLimits, { paddingPx: 48, insets });
+    expectPointClose(mapToScreen(c, [730, 320]), [195, 322], 3);
+    const [, y1] = mapToScreen(c, [760, 340]);
+    expect(y1).toBeLessThanOrEqual(phone.height - 200);
+    expect(c.k).toBeCloseTo(
+      fitBounds(box, { width: phone.width, height: phone.height - 200 }, 48).k,
+    );
+  });
+
+  it('near the edge of the map, zooms in further rather than leave the bounds under the inset', () => {
+    // At its padded fit this box would sit under a 300 px sheet, and the camera may not pull the
+    // map's bottom edge into view: it zooms in until the box lies above the sheet.
+    const low: BBox = [470, 740, 530, 800];
+    const insets = { top: 0, right: 0, bottom: 300, left: 0 };
+    const plain = frameBounds(low, phone, phoneLimits, { paddingPx: 48 });
+    expect(mapToScreen(plain, [530, 800])[1]).toBeGreaterThan(phone.height - 300);
+    const c = frameBounds(low, phone, phoneLimits, { paddingPx: 48, insets });
+    const [x0, y0] = mapToScreen(c, [low[0], low[1]]);
+    const [x1, y1] = mapToScreen(c, [low[2], low[3]]);
+    expect(clampCamera(c, phoneLimits, phone)).toEqual(c);
+    expect(y0).toBeGreaterThanOrEqual(0);
+    expect(y1).toBeLessThanOrEqual(phone.height - 300);
+    expect(x0).toBeGreaterThanOrEqual(0);
+    expect(x1).toBeLessThanOrEqual(phone.width);
+  });
+
+  it('when the bounds can never clear the inset, zooms in as far as they still fit', () => {
+    // Tall and at the bottom edge: no zoom lifts it whole above a 300 px sheet. Centred at its
+    // padded fit, 38 % shows; at the largest zoom that still fits the open area, half of it.
+    const edge: BBox = [450, 650, 550, 840];
+    const insets = { top: 0, right: 0, bottom: 300, left: 0 };
+    const c = frameBounds(edge, phone, phoneLimits, { paddingPx: 48, insets });
+    const [, y0] = mapToScreen(c, [edge[0], edge[1]]);
+    const [, y1] = mapToScreen(c, [edge[2], edge[3]]);
+    const visible = (Math.min(y1, phone.height - 300) - y0) / (y1 - y0);
+    expect(visible).toBeGreaterThan(0.45);
+    expect(y1 - y0).toBeLessThanOrEqual(phone.height - 300 + 1e-6);
+    expect(clampCamera(c, phoneLimits, phone)).toEqual(c);
+  });
 });

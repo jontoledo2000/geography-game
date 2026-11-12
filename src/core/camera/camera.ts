@@ -149,23 +149,63 @@ export function interpolateCamera(a: Camera, b: Camera, t: number, viewport: Vie
   return { k, x: centre[0] - mx * k, y: centre[1] - my * k };
 }
 
+/** Screen pixels at each edge covered by something drawn over the map (e.g. a bottom sheet). */
+export interface ScreenInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
 /**
  * Camera that shows `bounds` centred and as large as fits with `paddingPx`, zoomed in at least
- * to `minK` when given (e.g. so a small country's marker appears), within the limits.
+ * to `minK` when given (e.g. so a small country's marker appears), within the limits. With
+ * `insets`, it frames them in the part of the viewport left uncovered.
  */
 export function frameBounds(
   bounds: BBox,
   viewport: Viewport,
   limits: CameraLimits,
-  opts: { readonly paddingPx: number; readonly minK?: number },
+  opts: { readonly paddingPx: number; readonly minK?: number; readonly insets?: ScreenInsets },
 ): Camera {
-  const fit = fitBounds(bounds, viewport, opts.paddingPx);
-  const k = Math.min(limits.maxK, Math.max(limits.minK, fit.k, opts.minK ?? 0));
+  const { top = 0, right = 0, bottom = 0, left = 0 } = opts.insets ?? {};
+  const open = {
+    width: Math.max(1, viewport.width - left - right),
+    height: Math.max(1, viewport.height - top - bottom),
+  };
+  const fit = fitBounds(bounds, open, opts.paddingPx);
   const cx = (bounds[0] + bounds[2]) / 2;
   const cy = (bounds[1] + bounds[3]) / 2;
-  return clampCamera(
-    { k, x: viewport.width / 2 - cx * k, y: viewport.height / 2 - cy * k },
-    limits,
-    viewport,
-  );
+  const at = (k: number) =>
+    clampCamera(
+      { k, x: left + open.width / 2 - cx * k, y: top + open.height / 2 - cy * k },
+      limits,
+      viewport,
+    );
+  const k0 = Math.min(limits.maxK, Math.max(limits.minK, fit.k, opts.minK ?? 0));
+  const camera = at(k0);
+  if (!opts.insets) return camera;
+  // Near the edge of the map the clamp can keep the bounds under an inset (the map may not leave
+  // the viewport): zoom in, step by step, until they lie in the open part; when they never do
+  // (a country with remote islands at the edge of the map), keep the zoom that shows most of them.
+  const shown = (c: Camera) => {
+    const [x0, y0] = mapToScreen(c, [bounds[0], bounds[1]]);
+    const [x1, y1] = mapToScreen(c, [bounds[2], bounds[3]]);
+    const w = Math.max(0, Math.min(x1, viewport.width - right) - Math.max(x0, left));
+    const h = Math.max(0, Math.min(y1, viewport.height - bottom) - Math.max(y0, top));
+    return (w * h) / Math.max(1e-9, (x1 - x0) * (y1 - y0));
+  };
+  const kMax = Math.min(limits.maxK, fitBounds(bounds, open, 0).k);
+  const steps: number[] = [];
+  for (let k = k0 * 1.1; k < kMax; k *= 1.1) steps.push(k);
+  steps.push(kMax);
+  let best = camera;
+  let bestShown = shown(camera);
+  for (const k of steps) {
+    if (bestShown >= 1 || k <= k0) break;
+    const c = at(k);
+    const f = shown(c);
+    if (f > bestShown) [best, bestShown] = [c, f];
+  }
+  return best;
 }

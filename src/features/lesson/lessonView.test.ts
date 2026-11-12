@@ -9,8 +9,10 @@ import {
   choiceReply,
   feedbackDelay,
   mapFrame,
+  revealBounds,
   tapReply,
 } from './lessonView.ts';
+import { europe } from '../../data/europe.ts';
 
 const ALL = ['ESP', 'FRA', 'ITA', 'DEU', 'GBR', 'PRT'];
 const th = { kind: 'tap', entity: 'FRA', candidates: ['ESP', 'FRA'], format: 'th' } as const;
@@ -62,6 +64,11 @@ describe('mapFrame', () => {
       ['FRA', 'revealed'],
     ]);
     expect(f.focusIds).toEqual(['FRA']);
+  });
+
+  it('th: after a wrong tap only the answer is framed (the candidates may not fit above the sheet)', () => {
+    expect(mapFrame(th, wrong, 0, ALL)!.focusIds).toEqual(['FRA']);
+    expect(mapFrame(th, right, 0, ALL)!.focusIds).toEqual(['ESP', 'FRA']);
   });
 
   it('present: frames the entity at presentIndex; its name shows only when teaching location', () => {
@@ -204,5 +211,28 @@ describe('feedbackOf (S7 feedback sheet)', () => {
       feedbackOf({ kind: 'present', entities: ['FRA'], show: 'location' }, null, true, labels),
     ).toBeNull();
     expect(feedbackOf({ kind: 'place', entities: ['FRA'] }, null, true, labels)).toBeNull();
+  });
+});
+
+describe('revealBounds', () => {
+  const box = (id: string) => europe.countries.find((c) => c.id === id)!.bbox;
+
+  it('frames a revealed country without its remote islands (Spain without the Canaries)', () => {
+    const b = revealBounds('ESP', europe);
+    expect(b).not.toBeNull();
+    expect(b![0]).toBeGreaterThan(box('ESP')[0]);
+    expect(b![3]).toBeLessThan(box('ESP')[3]);
+  });
+
+  it('boundsOf by main bodies leaves remote islands out of a group of candidates', () => {
+    const plain = boundsOf(['ESP', 'FRA'], europe)!;
+    const main = boundsOf(['ESP', 'FRA'], europe, true)!;
+    expect(main[0]).toBeGreaterThan(plain[0]);
+    expect(main[3]).toBeLessThan(plain[3]);
+  });
+
+  it('is null for a country that is all one body, and for an unknown id', () => {
+    expect(revealBounds('DEU', europe)).toBeNull();
+    expect(revealBounds('ZZZ', europe)).toBeNull();
   });
 });
