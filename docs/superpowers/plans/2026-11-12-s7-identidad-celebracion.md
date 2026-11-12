@@ -152,3 +152,33 @@ Menores corregidos:
 - el aviso lleva el foco a su título y se cierra con Escape.
 
 Menor aceptado: un logro antiguo aún no mostrado se suma al de la siguiente sesión, para no perderlo nunca.
+
+## Validación final (2026-11-12)
+
+Sobre el build final (`index-yG_9UuPI.js`, servido por el preview local). Cada suite se ejecutó de una en una y su navegador se cerró antes de la siguiente.
+
+| Comprobación           | Resultado  |
+| ---------------------- | ---------- |
+| `npm run check`        | 1196 tests |
+| `npm run build`        | correcto   |
+| `browser:lesson`       | 45/45      |
+| `browser:celebration`  | 44/44      |
+| `browser:achievements` | 24/24      |
+| `browser:check`        | pasa       |
+| `browser:atlas`        | pasa       |
+| `browser:path`         | 50/50      |
+| `browser:route`        | 29/29      |
+
+`locate`, `place`, `choice` y `seams` pasaron sobre el build de esta fase anterior a los logros, que no toca sus pantallas.
+
+Decisiones de producto aprobadas:
+
+- el registro local de lo ya celebrado;
+- no volver a celebrar logros recuperados;
+- agrupar los logros simultáneos;
+- congelar la celebración al terminar la sesión;
+- dar por vistos los logros importados.
+
+Los logros pendientes de sesiones anteriores se agrupan en un solo aviso o en «También en esta sesión».
+
+Pendiente en un iPhone real: VoiceOver, el sonido Rumbo en Safari y el arrastre de Colocar dentro de la lección.
