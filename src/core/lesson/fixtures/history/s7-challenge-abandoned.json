@@ -1,0 +1,143 @@
+{
+ "captured": "s7 build, scenario: lesson 1 + Anclas challenge left after 5 answers",
+ "doc": {
+  "schema": 2,
+  "sessions": [
+   {
+    "i": "0zbuqjc06oxvv0",
+    "t": 1794493839399,
+    "z": -60,
+    "m": "mixed",
+    "g": "europe-extended",
+    "s": "kzyo3f",
+    "v": 1,
+    "x": "lesson",
+    "o": "welcome",
+    "n": "eu.anchors.1",
+    "q": 10,
+    "a": [
+     [
+      "FRA",
+      0,
+      0,
+      "th",
+      0
+     ],
+     [
+      "ITA",
+      0,
+      0,
+      "th",
+      0
+     ],
+     [
+      "ESP",
+      0,
+      0,
+      "th",
+      0
+     ],
+     [
+      "DEU",
+      0,
+      0,
+      "th",
+      0
+     ],
+     [
+      "GBR",
+      0,
+      0,
+      "mn2",
+      0
+     ],
+     [
+      "ESP",
+      0,
+      0,
+      "tf",
+      0
+     ],
+     [
+      "GBR",
+      0,
+      0,
+      "tf",
+      0
+     ],
+     [
+      "DEU",
+      0,
+      0,
+      "tf",
+      0
+     ],
+     [
+      "FRA",
+      0,
+      0,
+      "tf",
+      0
+     ],
+     [
+      "ITA",
+      0,
+      0,
+      "tf",
+      0
+     ]
+    ]
+   },
+   {
+    "i": "0tgx7ta14dlyts",
+    "t": 1794493865750,
+    "z": -60,
+    "m": "mixed",
+    "g": "europe-extended",
+    "s": "1qyhfqn",
+    "v": 1,
+    "x": "challenge",
+    "o": "path",
+    "n": "eu.anchors.c",
+    "q": 15,
+    "a": [
+     [
+      "DEU",
+      0,
+      0,
+      "km",
+      0
+     ],
+     [
+      "GBR",
+      0,
+      0,
+      "ck",
+      0
+     ],
+     [
+      "DEU",
+      0,
+      0,
+      "cf",
+      0
+     ],
+     [
+      "ESP",
+      0,
+      0,
+      "km",
+      0
+     ],
+     [
+      "GBR",
+      0,
+      0,
+      "fm",
+      0
+     ]
+    ]
+   }
+  ]
+ }
+}
