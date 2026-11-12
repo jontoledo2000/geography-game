@@ -225,6 +225,7 @@ export function createLessonBot(b, { shot = async () => {} } = {}) {
       return ex;
     }
     if (ex.kind === 'match') {
+      await sleep(320);
       const right = (l) =>
         ex.right.findIndex((r) =>
           r.src ? flagIdOf(r.src) === idByName[l.text] : r.text === capitalOf(idByName[l.text]),
@@ -263,6 +264,7 @@ export function createLessonBot(b, { shot = async () => {} } = {}) {
           : idByName[o.text] === a.id;
     let n = ex.options.findIndex((o) => (wrong ? !isRight(o) : isRight(o)));
     if (n < 0) n = 0;
+    await sleep(320); // like a person: the player ignores taps in the first 300 ms of an exercise
     await js(`document.querySelectorAll('.choice__option')[${n}].click()`);
     await sleep(wrong ? 400 : 1300);
     if (wrong || (await has('.lesson__feedback button'))) await continueFeedback();

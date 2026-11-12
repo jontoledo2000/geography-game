@@ -201,8 +201,14 @@
   font-weight: 600;
 }
 
+.lesson__prompt-in {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .lesson__prompt {
+  .lesson__prompt-in {
     animation: lesson-in 0.18s ease-out;
   }
 
@@ -318,6 +324,13 @@
   border-color: var(--exp-coral);
   background: var(--exp-wrong-bg);
   box-shadow: 0 4px 0 var(--exp-coral);
+  /* Arcade dims a wrong option; here it must stay readable (AA). */
+  opacity: 1;
+}
+
+/* Room to scroll the options clear of the feedback sheet. */
+.lesson .choice__body {
+  padding-bottom: 260px;
 }
 
 .lesson .choice__key {
@@ -352,6 +365,17 @@
   border-color: var(--exp-green);
   background: var(--exp-right-bg);
   color: var(--exp-right-ink);
+}
+
+.feedback--plain {
+  border-color: var(--exp-line);
+  background: var(--exp-surface);
+}
+
+.feedback--plain .feedback__continue {
+  background: var(--exp-tooltip);
+  box-shadow: 0 4px 0 var(--exp-press);
+  color: var(--exp-on-tooltip);
 }
 
 .feedback--wrong {
@@ -452,10 +476,14 @@
   border-radius: 999px;
   background: var(--exp-tooltip);
   color: var(--exp-on-tooltip);
+  width: max-content;
+  max-width: calc(100% - 32px);
   font-size: 0.9rem;
   font-weight: 700;
-  white-space: nowrap;
+  text-align: center;
   transform: translateX(-50%);
+  /* A hint, not a control: taps go through to the map. */
+  pointer-events: none;
 }
 
 /* Matching. */

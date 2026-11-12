@@ -62,7 +62,7 @@ await b.send('Page.addScriptToEvaluateOnNewDocument', {
       constructor() { this.currentTime = 0; this.destination = {}; this.state = 'running'; }
       resume() {}
       createOscillator() { const o = { type: 'sine', frequency: { value: 0 }, connect() {}, start() { log.push({ osc: o.type, f: o.frequency.value, t: performance.now() }); }, stop() {} }; return o; }
-      createGain() { const g = { gain: { setValueAtTime() {}, linearRampToValueAtTime(v) { if (v === 0) g.fades = (g.fades || 0) + 1; } }, connect() {} }; (window.__gains = window.__gains || []).push(g); return g; }
+      createGain() { const ctx = this; const g = { gain: { setValueAtTime() {}, linearRampToValueAtTime(v) { if (v === 0) g.fades = (g.fades || 0) + 1; } }, connect(to) { if (to === ctx.destination) g.master = true; } }; (window.__gains = window.__gains || []).push(g); return g; }
     }
     window.AudioContext = FakeContext;
     window.webkitAudioContext = FakeContext;
@@ -207,7 +207,10 @@ for (const [w, h, label, dark] of [
       tones.length > 0 && tones.every((t) => t === 'triangle'),
       `${tones.length} notes`,
     );
-    const fades = await js(`(window.__gains || []).filter((g) => g.fades).length`);
+    // Masters only: a note's own gain also ramps to 0 when it ends.
+    const fades = await js(
+      `(() => { const m = (window.__gains || []).filter((g) => g.master); return m.length > 1 && m.slice(0, -1).every((g) => g.fades === 1) ? m.length - 1 : 0; })()`,
+    );
     check(
       'L4 lesson 1: each new sound fades the previous one (no overlaps)',
       fades > 0,
@@ -241,9 +244,99 @@ check(
 await bot.playExercise();
 const match = await until((e) => e.kind === 'match');
 check('L3 lesson 2: matching flags', match.kind === 'match' && match.left.length >= 2);
+// Review C1: one wrong pair, then the rest solved: «Continuar» must appear and move on.
+await js(`document.querySelector('.match__column:first-child .match__item').click()`);
+await sleep(80);
+await js(`(() => { const first = document.querySelector('.match__column:first-child .match__item').innerText.trim();
+  const rights = [...document.querySelectorAll('.match__column:last-child .match__item')];
+  rights[rights.length - 1].click(); })()`);
+await sleep(500);
 await bot.playExercise();
+await sleep(400);
+const afterMatch = await bot.exerciseNow();
+check(
+  'review C1: after a match with a mistake, «Continuar» appears and the lesson moves on',
+  afterMatch.kind !== 'match',
+  afterMatch.kind,
+);
 await bot.playLesson();
 check('L3 lesson 2 ends on its end screen', await waitFor('.ending', 4000));
+
+// Review I1: right after «Continuar», a tap on the next exercise is ignored for a moment.
+{
+  const { idByName, idByFlag, capitalOf } = data;
+  const flagOf = (src) => idByFlag[src?.replace(/^.*?(flags\/)/, '$1')] ?? null;
+  let tested = false;
+  // Walk the lesson until a choice follows a choice (reopen it only when it ends).
+  for (let attempt = 0; attempt < 14 && !tested; attempt++) {
+    if (attempt === 0 || !(await has('.lesson'))) await openLesson(1);
+    const ex = await until((e) => e.kind === 'choice' && !e.retry);
+    if (ex.kind !== 'choice') continue;
+    const a = bot.answerOf(ex);
+    const n = ex.options.findIndex((o) =>
+      a.by === 'flag'
+        ? flagOf(o.src) === a.id
+        : a.by === 'capital'
+          ? o.text === capitalOf(a.id)
+          : idByName[o.text] === a.id,
+    );
+    await sleep(320); // a person's pace: past the player's 300 ms guard
+    await js(`document.querySelectorAll('.choice__option')[${n}].click()`);
+    await sleep(200);
+    if (!(await has('.feedback__continue'))) continue;
+    const before =
+      (await js(`JSON.parse(localStorage.getItem('geo-app:progress')).sessions.at(-1).a.length`)) ??
+      0;
+    await js(`document.querySelector('.feedback__continue').click()`);
+    await sleep(40); // the next exercise renders on the next frame (still inside the guard)
+    const next = await js(`!!document.querySelector('.choice__option:not(:disabled)')`);
+    if (!next) continue;
+    await js(`document.querySelector('.choice__option:not(:disabled)').click()`);
+    await sleep(500);
+    const after = await js(
+      `JSON.parse(localStorage.getItem('geo-app:progress')).sessions.at(-1).a.length`,
+    );
+    check(
+      'review I1: a tap on the next question right after «Continuar» records nothing',
+      after === before && !(await has('.feedback')),
+      `${before} → ${after}`,
+    );
+    tested = true;
+  }
+  if (!tested) check('review I1: found a choice after a choice to test', false);
+}
+
+// Review I3: on a small screen, after a wrong country → flag, the revealed flag is above the sheet.
+{
+  await viewport(320, 568);
+  let tested = false;
+  for (let attempt = 0; attempt < 4 && !tested; attempt++) {
+    await openLesson(1);
+    const ex = await until(
+      (e) => e.kind === 'choice' && e.options.length === 4 && e.options.every((o) => o.src),
+    );
+    if (ex.kind !== 'choice') continue;
+    const a = bot.answerOf(ex);
+    const { idByFlag } = data;
+    const wrong = ex.options.findIndex(
+      (o) => idByFlag[o.src.replace(/^.*?(flags\/)/, '$1')] !== a.id,
+    );
+    await js(`document.querySelectorAll('.choice__option')[${wrong}].click()`);
+    await sleep(700);
+    const g = await js(
+      `(() => { const r = document.querySelector('.choice__option--revealed').getBoundingClientRect(); const s = document.querySelector('.feedback').getBoundingClientRect(); return [Math.round(r.bottom), Math.round(s.top)]; })()`,
+    );
+    check(
+      'review I3 320×568: the revealed flag stays above the feedback sheet',
+      g[0] <= g[1],
+      g.join(' ≤ '),
+    );
+    await shot('320-flag-wrong');
+    tested = true;
+  }
+  if (!tested) check('review I3: found a four-flag question to test', false);
+  await viewport(390, 844);
+}
 
 // ---------- 3. Lesson 3: capital multiple choice and capital → map. ----------
 await openLesson(2);

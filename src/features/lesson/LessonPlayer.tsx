@@ -53,6 +53,9 @@ export interface LessonPlayerProps {
   readonly onSound?: (kind: SoundKind) => void;
 }
 
+/** How long after a new exercise appears pointer answers are ignored (ms). */
+const INPUT_GUARD_MS = 300;
+
 const HIDDEN_FRAME: MapFrame = {
   activeIds: [],
   highlights: new Map(),
@@ -88,6 +91,15 @@ export function LessonPlayer({
   /** Pieces placed so far in a place block (its answers are saved before the block ends). */
   const [partial, setPartial] = useState<{ step: number; replies: readonly Reply[] } | null>(null);
   const noRef = useRef<HTMLButtonElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // A tap meant for the previous exercise (e.g. aimed at «Continuar» as the lesson moved on by
+  // itself) must not answer the next one: pointer answers wait a moment after each new step.
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, [lesson.step]);
+  const settling = () => performance.now() - shownAt.current < INPUT_GUARD_MS;
 
   const current = currentExercise(lesson);
   const exercise = current?.exercise ?? null;
@@ -197,6 +209,7 @@ export function LessonPlayer({
   );
 
   const onSelect = (id: string | null) => {
+    if (settling()) return;
     if (!exercise || phase !== 'active') return;
     if (exercise.kind === 'present') {
       if (id === exercise.entities[presentIndex]) nextPresented();
@@ -252,10 +265,21 @@ export function LessonPlayer({
           option: (id) => optionLabel(id, locale),
         })
       : null;
+  /** Waiting for «Continuar» (a wrong answer, or a match with mistakes). */
+  const waiting = phase === 'feedback' && delay === null;
   const mapChoice = exercise?.kind === 'choice' && frame !== null;
 
+  // I3: after an answer in an option panel, the revealed or right option stays above the sheet.
+  const answered = phase === 'feedback' && exercise?.kind === 'choice';
+  useEffect(() => {
+    if (!answered) return;
+    rootRef.current
+      ?.querySelector('.choice__option--revealed, .choice__option--correct')
+      ?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  }, [answered, step]);
+
   return (
-    <div className="lesson">
+    <div className="lesson" ref={rootRef}>
       <header className="lesson__bar">
         <button type="button" className="lesson__exit" aria-label={m.exit} onClick={requestExit}>
           <Icon name="close" size={20} strokeWidth={2.6} />
@@ -295,30 +319,32 @@ export function LessonPlayer({
       </header>
 
       {exercise?.kind !== 'place' && (
-        <div className="lesson__prompt" aria-live="polite" key={step}>
-          {current?.retry && <span className="lesson__again">{m.again}</span>}
-          <span className={presented ? 'lesson__ask' : 'lesson__question'}>{prompt}</span>
-          {presented && (
-            <div className="lesson__card">
-              <strong className="lesson__name">{countryName(presented)}</strong>
-              {exercise?.kind === 'present' && exercise.show === 'flag' && (
-                <span className="lesson__card-flag">
-                  <FlagImage key={presented} countryId={presented} alt={t.choice.flagAlt} />
-                </span>
-              )}
-              {exercise?.kind === 'present' && exercise.show === 'capital' && (
-                <span className="lesson__capital">{m.capitalOf(capitalOf(presented))}</span>
-              )}
-              <button type="button" className="button button--primary" onClick={nextPresented}>
-                {m.next}
-              </button>
-            </div>
-          )}
-          {exercise?.kind === 'tap' && exercise.format === 'fm' && (
-            <span className="lesson__prompt-flag">
-              <FlagImage key={step} countryId={exercise.entity} alt={t.choice.flagAlt} />
-            </span>
-          )}
+        <div className="lesson__prompt" aria-live="polite">
+          <div className="lesson__prompt-in" key={step}>
+            {current?.retry && <span className="lesson__again">{m.again}</span>}
+            <span className={presented ? 'lesson__ask' : 'lesson__question'}>{prompt}</span>
+            {presented && (
+              <div className="lesson__card">
+                <strong className="lesson__name">{countryName(presented)}</strong>
+                {exercise?.kind === 'present' && exercise.show === 'flag' && (
+                  <span className="lesson__card-flag">
+                    <FlagImage key={presented} countryId={presented} alt={t.choice.flagAlt} />
+                  </span>
+                )}
+                {exercise?.kind === 'present' && exercise.show === 'capital' && (
+                  <span className="lesson__capital">{m.capitalOf(capitalOf(presented))}</span>
+                )}
+                <button type="button" className="button button--primary" onClick={nextPresented}>
+                  {m.next}
+                </button>
+              </div>
+            )}
+            {exercise?.kind === 'tap' && exercise.format === 'fm' && (
+              <span className="lesson__prompt-flag">
+                <FlagImage key={step} countryId={exercise.entity} alt={t.choice.flagAlt} />
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -346,6 +372,7 @@ export function LessonPlayer({
                 stateOf={(optionId) => choiceOptionState(exercise, reply, optionId)}
                 answered={phase !== 'active'}
                 onChoose={(optionId) => {
+                  if (settling()) return;
                   const picked = choiceReply(exercise, optionId);
                   if (picked) submit([picked]);
                 }}
@@ -379,7 +406,7 @@ export function LessonPlayer({
         )}
 
         {exercise?.kind !== 'place' && (
-          <div className="lesson__feedback">
+          <div className="lesson__feedback" role="status" aria-live="polite">
             {sheet ? (
               <LessonFeedback
                 key={step}
@@ -387,12 +414,14 @@ export function LessonPlayer({
                 tapped={exercise?.kind === 'tap'}
                 onContinue={() => goOn(step)}
               />
+            ) : waiting ? (
+              <div className="feedback feedback--plain">
+                <button type="button" className="feedback__continue" onClick={() => goOn(step)}>
+                  {t.game.continue}
+                </button>
+              </div>
             ) : (
-              notice && (
-                <p className="lesson__notice" role="status">
-                  {m.notCandidate}
-                </p>
-              )
+              notice && <p className="lesson__notice">{m.notCandidate}</p>
             )}
           </div>
         )}

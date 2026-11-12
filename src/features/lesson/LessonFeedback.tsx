@@ -31,7 +31,7 @@ export function LessonFeedback({
         : m.chose(view.chosen.name)
     : null;
   return (
-    <div className={`feedback feedback--${view.kind}`} role="status">
+    <div className={`feedback feedback--${view.kind}`}>
       <div className="feedback__head">
         <span className="feedback__icon">
           <Icon name={right ? 'check' : 'alert'} size={24} strokeWidth={3} />
