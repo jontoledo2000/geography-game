@@ -53,3 +53,56 @@ npx wrangler@4.150.0 deployments list --name geo-app                  # geo-app 
 ```
 
 Comprobación posterior: `node scripts/browser/path.mjs scripts/browser/out https://geo-app-rutas.jontoledo2000.workers.dev/`. Volver atrás: `npx wrangler@4.150.0 rollback --config wrangler.rutas.jsonc` (solo afecta a la beta).
+
+## Beta S7 Expedición (Worker aparte `geo-app-identidad`)
+
+Beta privada de S7 Expedición en un Worker **independiente**. No tocan nada de `geo-app` (versión de prueba anterior, `2ee8f65a`) ni de `geo-app-rutas` (beta S6, `bf9c433e`). Primer despliegue: 2026-11-12, desde `feat/s7-identidad` (`8946e5a`, build `index-yG_9UuPI.js`), versión `8ed12ec6-ba43-4977-a683-5c13ed193a35`.
+
+- **URL:** https://geo-app-identidad.jontoledo2000.workers.dev. Es pública aunque no se anuncie; para restringirla, Cloudflare Access.
+- **Configuración:** `wrangler.identidad.jsonc`.
+  - Nombre fijo `geo-app-identidad`, solo `workers.dev`.
+  - Sin rutas, dominios propios, triggers ni bindings, y sin URLs de vista previa por versión.
+  - El workflow de GitHub Actions y `wrangler.jsonc` siguen apuntando solo a `geo-app`; `wrangler.rutas.jsonc`, solo a `geo-app-rutas`.
+- **Progreso:** es un origen propio, con su propio progreso y su propio registro de logros celebrados (`geo-app:passport-seen`) en el navegador. Para traer el progreso de la beta S6: Copia de seguridad → Exportar allí e Importar aquí. Lo importado se da por ya celebrado.
+
+Actualizar la beta (a mano, desde la máquina de desarrollo):
+
+```sh
+git status                      # rama feat/s7-identidad (u otra a probar), árbol limpio
+npm run check && npm run build
+npx wrangler@4.150.0 whoami     # si no hay sesión: npx wrangler@4.150.0 login
+npx wrangler@4.150.0 deploy --config wrangler.identidad.jsonc --dry-run   # nombre geo-app-identidad, sin bindings
+npx wrangler@4.150.0 deploy --config wrangler.identidad.jsonc
+npx wrangler@4.150.0 deployments list --name geo-app        # sin cambios
+npx wrangler@4.150.0 deployments list --name geo-app-rutas  # sin cambios
+```
+
+Volver a la versión anterior de la beta:
+
+```sh
+npx wrangler@4.150.0 rollback --config wrangler.identidad.jsonc
+```
+
+Solo afecta a `geo-app-identidad`. Para una versión concreta: `deployments list --name geo-app-identidad` y luego `rollback <version-id>`. Para retirar la beta: `npx wrangler@4.150.0 delete --config wrangler.identidad.jsonc`.
+
+Comprobación posterior, contra la URL de la beta:
+
+```sh
+node scripts/browser/<suite>.mjs <outDir> https://geo-app-identidad.jontoledo2000.workers.dev/
+```
+
+Con `path`, `celebration`, `achievements`, `atlas` e `interact`, de una en una.
+
+`<outDir>` debe ser relativo, p. ej. `scripts/browser/out/deployed`. `atlas` y `achievements` resuelven el archivo de copia de seguridad respecto al directorio de trabajo, así que una ruta de Git Bash como `/c/Users/...` hace fallar sus importaciones con `NotFoundError`.
+
+Pruebas del primer despliegue (2026-11-12):
+
+- **Antes de desplegar**, sobre el build local: `npm run check` (1196 tests), `npm run build`, `browser:locate` 34, `browser:place` 31, `browser:choice` 99 y `browser:seams` 9, de una en una.
+- **Contra la URL de la beta:**
+  - `path` 50/50: Aprender, ruta, lecciones y Arcade desde la ruta;
+  - `celebration` 44/44: celebraciones y pasaporte;
+  - `achievements` 24/24: logros desde Arcade, prácticas, lección, examen e importación;
+  - `atlas` 32/32: Perfil, almacenamiento del progreso en el nuevo origen, copia de seguridad e importación;
+  - `interact` 36/36: mapa y Arcade.
+- **Recursos:** la página, el JavaScript y las cuatro fuentes de Expedición (Bricolage Grotesque, Figtree, DM Mono 400 y 500) responden 200 con su tipo. Una ruta desconocida da 404.
+- **Aislamiento:** después del despliegue, `geo-app` sigue en la versión `2ee8f65a` (build `index-CyxFssLA.js`) y `geo-app-rutas` en la `bf9c433e` (build `index-axRca5ln.js`).

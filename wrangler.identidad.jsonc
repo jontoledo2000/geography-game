@@ -1,0 +1,16 @@
+// Private beta of S7 Expedición: a separate Worker, "geo-app-identidad", that serves the Vite
+// build (dist/) on its own workers.dev URL. It never touches "geo-app" (wrangler.jsonc) nor
+// "geo-app-rutas" (wrangler.rutas.jsonc). No routes, custom domains, triggers or bindings: nothing
+// else is affected. Deployed by hand only (see docs/deploy.md, "Beta S7 Expedición"):
+//   npm run build && npx wrangler@4.150.0 deploy --config wrangler.identidad.jsonc
+{
+  "name": "geo-app-identidad",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    // Single-page app without client-side routes: unknown paths get a plain 404.
+    "not_found_handling": "none",
+  },
+}
