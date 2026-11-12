@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { Emblem } from './Emblem.tsx';
 import { formatCoordinate, STAMP_PLACES, type Celebration } from './celebration.ts';
 import { PassportPage } from './PassportPage.tsx';
 import { PassportStamp } from './PassportStamp.tsx';
@@ -36,7 +37,7 @@ export function UnitCelebration({
   onPath: (() => void) | null;
   onPassport: () => void;
   notice?: ReactNode;
-  onSound: (kind: 'stamp' | 'gold') => void;
+  onSound: (kind: 'stamp' | 'gold', options: { readonly immediate: boolean }) => void;
 }) {
   const { t } = useI18n();
   const m = t.routes.celebration;
@@ -59,7 +60,11 @@ export function UnitCelebration({
     sound.current = onSound;
   });
   useEffect(() => {
-    sound.current(gold ? 'gold' : 'stamp');
+    // With reduced motion the stamp is already down: its thump need not wait for it to land.
+    const still =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sound.current(gold ? 'gold' : 'stamp', { immediate: still });
   }, [landing, gold]);
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
@@ -137,6 +142,21 @@ export function UnitCelebration({
             </div>
           ))}
         </dl>
+        {c.also.length > 0 && (
+          <ul className="celebration__also">
+            <li className="celebration__also-label">{m.also}</li>
+            {c.also.map((a) => (
+              <li key={`${a.kind}:${a.id}`}>
+                <Emblem unitId={a.kind === 'unit' ? a.id : null} state="gold" size={28} />
+                {m.title(
+                  a.kind === 'section' ? sectionName(a.id) : unitName(a.id),
+                  true,
+                  a.kind === 'section',
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="celebration__state">
           <p className="celebration__badge">
             <span className="celebration__badge-icon" aria-hidden="true">

@@ -11,7 +11,11 @@ export type SoundKind = 'right' | 'wrong' | 'done' | 'stamp' | 'gold';
 export const SETTINGS_KEY = 'geo-app:settings';
 
 export interface Sound {
-  play(kind: SoundKind): void;
+  /**
+   * `immediate`: start at once, without waiting for an animation (the stamp's thump waits for the
+   * stamp to land unless the stamp is not animated, e.g. with reduced motion).
+   */
+  play(kind: SoundKind, options?: { readonly immediate?: boolean }): void;
   muted(): boolean;
   setMuted(muted: boolean): void;
 }
@@ -134,7 +138,7 @@ export function createSound(
         // The setting still holds for this visit.
       }
     },
-    play(kind) {
+    play(kind, options) {
       if (muted()) return;
       try {
         if (context === undefined) context = createContext();
@@ -152,8 +156,10 @@ export function createSound(
         master.gain.setValueAtTime(1, now);
         master.connect(context.destination);
         last = master;
-        for (const voice of TONES[kind]) {
-          const start = now + voice.at;
+        const voices = TONES[kind];
+        const shift = options?.immediate ? Math.min(...voices.map((v) => v.at)) : 0;
+        for (const voice of voices) {
+          const start = now + voice.at - shift;
           const end = start + voice.dur;
           const oscillator = context.createOscillator();
           const gain = context.createGain();

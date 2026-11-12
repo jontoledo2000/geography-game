@@ -118,3 +118,21 @@ Corte ejecutado en `feat/s7-identidad`, con commits locales y sin push.
   - con «reducir movimiento» y sonido activado, el golpe sigue esperando 0,5 s aunque el sello ya esté puesto;
   - falta comprobar en el navegador un dorado alcanzado en una lección normal;
   - el encuadre no se recalcula si la hoja cambia de alto después.
+
+## Pendientes resueltos antes de la beta (2026-11-12)
+
+Regla: un logro se reconoce dondequiera que se consiga, una sola vez.
+
+- **Fuente de verdad única.** Los sellos y el dorado se siguen derivando del registro con las reglas de la ruta (`pathProgress`, `stamps`). Lo único nuevo es `geo-app:passport-seen`, que guarda lo ya celebrado en este navegador: el nivel más alto mostrado por sello, que nunca baja (`platform/passportSeen.ts`, `features/path/achievements.ts`). No es progreso: no se exporta ni se fusiona. Si se pierde, en el peor caso no se celebra lo que ya estaba al empezar el registro.
+  - Un navegador sin registro parte de lo que su pasaporte muestra ya, para no celebrar tarde lo de la beta.
+  - Un dorado perdido por un fallo y recuperado no se celebra de nuevo.
+- **Cuándo se calcula.** Al terminar la sesión, sobre el documento ya con sus respuestas (`recordAnswers`). La pantalla final lo guarda y se marca como reconocido en ese momento, así que un cambio de día local no recalcula nada.
+- **Dónde se muestra:**
+  - **Sesión de la ruta** (lección, desafío, examen, repaso de fallos): la celebración completa. Los demás dorados de la misma sesión van al lado («También en esta sesión»).
+  - **Examen:** sella la sección, dorada si toda ella lo está. Las unidades que dore van al lado aunque la sección no esté dorada.
+  - **Arcade, prácticas y desafíos fallidos:** un aviso breve sobre la pantalla final, con el emblema y el nombre, «Ver pasaporte» y «Cerrar». Agrupa varios logros en una sola tarjeta. Nunca aparece durante las preguntas.
+  - **Cierre antes de verlo** (o partida abandonada): el mismo aviso aparece en la ruta al volver, hasta que se cierra o se abre el pasaporte.
+- **Reducir movimiento.** El sello aparece ya puesto y su golpe suena al instante (`play(kind, { immediate })`), con el silencio respetado. El aviso breve nunca espera a una animación.
+- **Pruebas:**
+  - `achievements.test.ts`, `passportSeen.test.ts`, `celebration.test.ts` (examen que dora una unidad, examen que dora la sección, varios dorados) y `sound.test.ts` (inmediato);
+  - en navegador, `browser:achievements` (21 comprobaciones).

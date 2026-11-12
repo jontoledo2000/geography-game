@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { itemKey, type ItemState } from '../../core/learning/mastery.ts';
 import type { LessonAnswer, ProgressDoc } from '../../core/learning/progress.ts';
 import { SKILLS, type Skill } from '../../core/learning/skills.ts';
-import type { PathProgress, UnitState } from '../../core/lesson/path.ts';
 import { EUROPE_GROUPS } from '../../data/didacticGroups.ts';
 import { EUROPE_PATH } from '../../data/paths.ts';
+import type { Achievement } from './achievements.ts';
 import {
   celebrationOf,
   formatCoordinate,
@@ -22,12 +22,6 @@ const pools = Object.fromEntries(SKILLS.map((s) => [s, ALL])) as unknown as Reco
   readonly string[]
 >;
 
-const progressOf = (units: Record<string, UnitState>): PathProgress => ({
-  nodes: new Map(),
-  units: new Map(Object.entries(units)),
-  next: null,
-});
-const OPEN = { anchors: 'open', atlantic: 'locked', central: 'locked' } as const;
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 10, 10, 10);
 const session = (n: string, t: number, x = 'lesson') => ({
@@ -61,10 +55,10 @@ const mastered: ItemState = {
 const result = { passed: true, firstTry: 13, needed: 12, total: 15, failed: [] };
 const passedUnit: LessonOutcome = { kind: 'passed', unitId: 'anchors', sectionId: 's1', result };
 
+const unit = (id: string, level: 'earned' | 'gold'): Achievement => ({ kind: 'unit', id, level });
 const input = (over: Partial<CelebrationInput>): CelebrationInput => ({
   outcome: passedUnit,
-  before: progressOf(OPEN),
-  after: progressOf({ ...OPEN, anchors: 'completed', atlantic: 'open' }),
+  achievements: [unit('anchors', 'earned')],
   path: EUROPE_PATH,
   groups: EUROPE_GROUPS,
   doc: doc([session('eu.anchors.1', T0), session('eu.anchors.c', T0 + DAY)]),
@@ -72,6 +66,7 @@ const input = (over: Partial<CelebrationInput>): CelebrationInput => ({
   pools,
   ...over,
 });
+const exam: LessonOutcome = { kind: 'passed', unitId: null, sectionId: 's1', result };
 
 describe('celebrationOf', () => {
   it('a passed unit challenge celebrates the unit as completed, with its three figures', () => {
@@ -86,6 +81,7 @@ describe('celebrationOf', () => {
       days: 2,
       mastered: 0,
       items: 20,
+      also: [],
     });
   });
 
@@ -115,45 +111,63 @@ describe('celebrationOf', () => {
   });
 
   it('a passed challenge of a unit that is all mastered celebrates it as gold', () => {
-    const c = celebrationOf(input({ after: progressOf({ ...OPEN, anchors: 'gold' }) }));
+    const c = celebrationOf(input({ achievements: [unit('anchors', 'gold')] }));
     expect(c?.level).toBe('gold');
   });
 
-  it('a passed section exam celebrates the section, completed unless every unit is gold', () => {
-    const exam: LessonOutcome = { kind: 'passed', unitId: null, sectionId: 's1', result };
-    const completed = progressOf({ anchors: 'gold', atlantic: 'completed', central: 'completed' });
-    const c = celebrationOf(input({ outcome: exam, after: completed }));
-    expect(c).toMatchObject({ kind: 'section', id: 's1', section: 1, stage: null });
-    expect(c).toMatchObject({ level: 'completed', countries: ALL.length });
-    const gold = progressOf({ anchors: 'gold', atlantic: 'gold', central: 'gold' });
-    expect(celebrationOf(input({ outcome: exam, after: gold }))?.level).toBe('gold');
+  it('an exam that gilds a unit but not the section: the section completed, the unit gold beside it', () => {
+    const c = celebrationOf(
+      input({
+        outcome: exam,
+        achievements: [
+          unit('anchors', 'gold'),
+          unit('atlantic', 'earned'),
+          unit('central', 'earned'),
+          { kind: 'section', id: 's1', level: 'earned' },
+        ],
+      }),
+    );
+    expect(c).toMatchObject({ kind: 'section', id: 's1', stage: null, level: 'completed' });
+    expect(c).toMatchObject({ countries: ALL.length, firstTry: { right: 13, total: 15 } });
+    expect(c?.also).toEqual([unit('anchors', 'gold')]);
   });
 
-  it('any other session that turns a completed unit gold celebrates that gold', () => {
-    const before = progressOf({ anchors: 'completed', atlantic: 'open', central: 'locked' });
-    const after = progressOf({ anchors: 'gold', atlantic: 'open', central: 'locked' });
-    const c = celebrationOf(input({ outcome: { kind: 'lesson' }, before, after }));
+  it('an exam that gilds the whole section: the section gold, the units gilded now beside it', () => {
+    const c = celebrationOf(
+      input({
+        outcome: exam,
+        achievements: [
+          unit('atlantic', 'gold'),
+          unit('central', 'gold'),
+          { kind: 'section', id: 's1', level: 'gold' },
+        ],
+      }),
+    );
+    expect(c?.level).toBe('gold');
+    expect(c?.also).toEqual([unit('atlantic', 'gold'), unit('central', 'gold')]);
+  });
+
+  it('a lesson that gilds two units: the first is the celebration, the other beside it', () => {
+    const c = celebrationOf(
+      input({
+        outcome: { kind: 'lesson' },
+        achievements: [unit('anchors', 'gold'), unit('atlantic', 'gold')],
+      }),
+    );
     expect(c).toMatchObject({ kind: 'unit', id: 'anchors', level: 'gold', firstTry: null });
+    expect(c?.also).toEqual([unit('atlantic', 'gold')]);
   });
 
   it('a failed challenge or exam keeps its failure screen, even if it gilds a unit', () => {
     const failed: LessonOutcome = { kind: 'failed', result: { ...result, passed: false } };
-    const before = progressOf({
-      anchors: 'completed',
-      atlantic: 'completed',
-      central: 'completed',
-    });
-    const after = progressOf({ anchors: 'gold', atlantic: 'completed', central: 'completed' });
-    expect(celebrationOf(input({ outcome: failed, before, after }))).toBeNull();
+    expect(
+      celebrationOf(input({ outcome: failed, achievements: [unit('anchors', 'gold')] })),
+    ).toBeNull();
   });
 
-  it('nothing to celebrate: a plain lesson, a failed challenge, a gold that was already there', () => {
-    const lesson: LessonOutcome = { kind: 'lesson' };
-    expect(celebrationOf(input({ outcome: lesson, after: progressOf(OPEN) }))).toBeNull();
-    const failed: LessonOutcome = { kind: 'failed', result: { ...result, passed: false } };
-    expect(celebrationOf(input({ outcome: failed, after: progressOf(OPEN) }))).toBeNull();
-    const gold = progressOf({ anchors: 'gold', atlantic: 'open', central: 'locked' });
-    expect(celebrationOf(input({ outcome: lesson, before: gold, after: gold }))).toBeNull();
+  it('nothing new, nothing to celebrate: a plain lesson, or a challenge passed again', () => {
+    expect(celebrationOf(input({ outcome: { kind: 'lesson' }, achievements: [] }))).toBeNull();
+    expect(celebrationOf(input({ achievements: [] }))).toBeNull();
   });
 });
 

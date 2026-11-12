@@ -33,7 +33,8 @@
     "browser:path": "node scripts/browser/path.mjs",
     "browser:route": "node scripts/browser/route.mjs",
     "browser:lesson": "node scripts/browser/lesson.mjs",
-    "browser:celebration": "node scripts/browser/celebration.mjs"
+    "browser:celebration": "node scripts/browser/celebration.mjs",
+    "browser:achievements": "node scripts/browser/achievements.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

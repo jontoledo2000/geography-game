@@ -437,3 +437,146 @@
     transform: translateX(300px);
   }
 }
+
+/* A short recognition over another screen (AchievementBanner): one card at the bottom. */
+.achievement {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  align-items: center;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 14px 16px;
+  border: 1.5px solid #1b5579;
+  border-radius: 18px;
+  background: #0b3c5d;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  color: #ffffff;
+  font-family: var(--font-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .achievement {
+    border-color: #1a4560;
+    background: #071f30;
+  }
+}
+
+.achievement__emblems {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement__emblems li + li {
+  margin-left: -14px;
+}
+
+.achievement__emblems .emblem {
+  display: block;
+}
+
+.achievement__text {
+  min-width: 0;
+}
+
+.achievement__eyebrow {
+  margin: 0;
+  color: #a9d3de;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.achievement__title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.achievement__list {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+  color: #cde7ee;
+  font-size: 0.9rem;
+}
+
+.achievement__actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.achievement__passport,
+.achievement__close {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.achievement__passport {
+  background: var(--exp-amber);
+  box-shadow: 0 4px 0 var(--exp-amber-deep);
+  color: var(--exp-on-amber);
+}
+
+.achievement__passport:active {
+  box-shadow: 0 1px 0 var(--exp-amber-deep);
+  transform: translateY(3px);
+}
+
+.achievement__close {
+  background: #123f5c;
+  color: #ffffff;
+}
+
+.achievement__passport:focus-visible,
+.achievement__close:focus-visible {
+  outline: 3px solid var(--exp-amber);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .achievement {
+    animation: stamp-rise 0.22s ease-out both;
+  }
+}
+
+/* «También en esta sesión» on a celebration. */
+.celebration__also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cel-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.celebration__also li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.celebration__also-label {
+  color: var(--cel-muted);
+  font-weight: 600;
+}

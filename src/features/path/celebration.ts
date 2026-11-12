@@ -3,7 +3,8 @@ import type { GroupList } from '../../core/learning/groups.ts';
 import { itemKey, levelOf, type ItemState } from '../../core/learning/mastery.ts';
 import { isLessonSession, type ProgressDoc } from '../../core/learning/progress.ts';
 import { SKILLS, type Skill } from '../../core/learning/skills.ts';
-import { pathNodes, type ContinentPath, type PathProgress } from '../../core/lesson/path.ts';
+import { pathNodes, type ContinentPath } from '../../core/lesson/path.ts';
+import { stampKey, type Achievement } from './achievements.ts';
 import type { LessonOutcome } from './flow.ts';
 
 /**
@@ -11,11 +12,11 @@ import type { LessonOutcome } from './flow.ts';
  *
  * - a passed unit challenge: the unit, completed, or gold when all of it is already mastered;
  * - a passed section exam: the section, completed, or gold when every unit is;
- * - any other session (never a failed one) after which a completed unit turns gold: that unit, gold (gold is
- *   recognised when it is really reached, not only at a challenge).
+ * - any other session of the path (never a failed one) that gilds a unit: that unit, gold;
+ * - the other golds of the same session go beside it (`also`).
  *
- * The rules that complete and gild units are the path's own (core/lesson/path.ts): this only
- * compares the path's state before and after the session.
+ * What is new comes from `achievements` (stamps above what was already celebrated); the rules that
+ * complete and gild units are the path's own (core/lesson/path.ts).
  */
 export interface Celebration {
   readonly kind: 'unit' | 'section';
@@ -34,13 +35,14 @@ export interface Celebration {
   /** Items (country × skill) of the stage already mastered, out of `items`. */
   readonly mastered: number;
   readonly items: number;
+  /** Other achievements of the same session, shown beside it (golds only). */
+  readonly also: readonly Achievement[];
 }
 
 export interface CelebrationInput {
   readonly outcome: LessonOutcome;
-  /** The path before the session and after it. */
-  readonly before: PathProgress;
-  readonly after: PathProgress;
+  /** What the session achieved for the first time (achievements.ts), in passport order. */
+  readonly achievements: readonly Achievement[];
   readonly path: ContinentPath;
   readonly groups: GroupList;
   /** Progress including the session. */
@@ -50,25 +52,34 @@ export interface CelebrationInput {
 }
 
 export function celebrationOf(input: CelebrationInput): Celebration | null {
-  const { outcome, before, after, path } = input;
-  if (outcome.kind === 'passed') {
-    const firstTry = { right: outcome.result.firstTry, total: outcome.result.total };
-    if (outcome.unitId) {
-      const level = after.units.get(outcome.unitId) === 'gold' ? 'gold' : 'completed';
-      return stage(input, 'unit', outcome.unitId, level, firstTry);
-    }
-    const section = path.sections.find((s) => s.id === outcome.sectionId);
-    if (!section) return null;
-    const gold = section.unitIds.every((id) => after.units.get(id) === 'gold');
-    return stage(input, 'section', section.id, gold ? 'gold' : 'completed', firstTry);
-  }
+  const { outcome, achievements } = input;
   // A failed challenge or exam keeps its own screen (its score and what to practise).
-  if (outcome.kind === 'failed') return null;
-  for (const unitId of path.sections.flatMap((s) => s.unitIds)) {
-    if (before.units.get(unitId) !== 'gold' && after.units.get(unitId) === 'gold')
-      return stage(input, 'unit', unitId, 'gold', null);
-  }
-  return null;
+  if (outcome.kind === 'failed' || achievements.length === 0) return null;
+  // The stage the session passed, when it is new; otherwise a section, otherwise the first.
+  const passedKey =
+    outcome.kind === 'passed'
+      ? outcome.unitId
+        ? stampKey({ kind: 'unit', id: outcome.unitId })
+        : stampKey({ kind: 'section', id: outcome.sectionId })
+      : null;
+  const hero =
+    achievements.find((a) => stampKey(a) === passedKey) ??
+    achievements.find((a) => a.kind === 'section') ??
+    achievements[0]!;
+  const firstTry =
+    outcome.kind === 'passed' && stampKey(hero) === passedKey
+      ? { right: outcome.result.firstTry, total: outcome.result.total }
+      : null;
+  // Beside it, the other golds: the units a section stamp includes are already on its page.
+  const also = achievements.filter((a) => a !== hero && a.level === 'gold');
+  const c = stage(
+    input,
+    hero.kind,
+    hero.id,
+    hero.level === 'gold' ? 'gold' : 'completed',
+    firstTry,
+  );
+  return c && { ...c, also };
 }
 
 function stage(
@@ -77,7 +88,7 @@ function stage(
   id: string,
   level: Celebration['level'],
   firstTry: Celebration['firstTry'],
-): Celebration | null {
+): Omit<Celebration, 'also'> | null {
   const { path, groups, doc, items, pools } = input;
   const sectionIndex = path.sections.findIndex((s) =>
     kind === 'section' ? s.id === id : s.unitIds.includes(id),

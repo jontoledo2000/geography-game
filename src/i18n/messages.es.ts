@@ -357,6 +357,10 @@ export const es = {
       tomorrow: 'Lo aprendido hoy se afianza repasándolo otro día.',
     },
     celebration: {
+      newAchievement: (n: number): string => (n === 1 ? 'Logro nuevo' : 'Logros nuevos'),
+      many: (n: number) => `¡${n} logros nuevos!`,
+      also: 'También en esta sesión',
+      close: 'Cerrar',
       eyebrow: (section: number, stage: number | null) =>
         stage === null ? `Sección ${section} · Examen` : `Sección ${section} · Etapa ${stage}`,
       replay: 'Repetir sello',

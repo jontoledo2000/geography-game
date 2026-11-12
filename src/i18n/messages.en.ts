@@ -351,6 +351,10 @@ export const en: Messages = {
       tomorrow: 'What you learned today settles when you review it another day.',
     },
     celebration: {
+      newAchievement: (n: number): string => (n === 1 ? 'New achievement' : 'New achievements'),
+      many: (n: number) => `${n} new achievements!`,
+      also: 'Also in this session',
+      close: 'Close',
       eyebrow: (section: number, stage: number | null) =>
         stage === null ? `Section ${section} · Exam` : `Section ${section} · Stage ${stage}`,
       replay: 'Stamp again',

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { CAPITALS_RULES } from './core/game/capitals.ts';
 import type { Direction } from './core/game/choice.ts';
 import { FLAGS_RULES } from './core/game/flags.ts';
@@ -42,7 +50,7 @@ import { initialScreenKind } from './features/learning/copy.ts';
 import { DataScreen } from './features/learning/DataScreen.tsx';
 import { LearningLine } from './features/learning/LearningLine.tsx';
 import { atlasSummary, type AtlasSummary } from './features/learning/levels.ts';
-import { sessionMeta } from './features/learning/recording.ts';
+import { recordAnswers, sessionMeta } from './features/learning/recording.ts';
 import { SaveNotice } from './features/learning/SaveNotice.tsx';
 import { useProgress } from './features/learning/useProgress.ts';
 import { Welcome } from './features/learning/Welcome.tsx';
@@ -58,7 +66,14 @@ import {
   type LessonContext,
   type LessonOutcome,
 } from './features/path/flow.ts';
-import { celebrationOf } from './features/path/celebration.ts';
+import { AchievementBanner } from './features/path/AchievementBanner.tsx';
+import {
+  acknowledge,
+  newAchievements,
+  seenOf,
+  type Achievement,
+} from './features/path/achievements.ts';
+import { celebrationOf, type Celebration } from './features/path/celebration.ts';
 import { LessonEnd, type EndAction } from './features/path/LessonEnd.tsx';
 import { PathScreen } from './features/path/PathScreen.tsx';
 import { SkillChips } from './features/path/SkillChips.tsx';
@@ -78,6 +93,7 @@ import { ScreenBoundary } from './features/shell/ScreenBoundary.tsx';
 import { ScreenView } from './features/shell/ScreenView.tsx';
 import { TabBar, type Tab } from './features/shell/TabBar.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
+import { browserSeenStore } from './platform/passportSeen.ts';
 import { browserSound, type SoundKind } from './platform/sound.ts';
 
 export type Screen =
@@ -105,12 +121,17 @@ export type Screen =
       readonly answers: readonly LessonAnswer[];
       readonly entities: readonly string[];
       readonly outcome: LessonOutcome;
+      /** What the session achieved, fixed when it ended (a later day change never redoes it). */
+      readonly celebration: Celebration | null;
+      /** Achievements for the short banner, when there is no celebration (practice, failure). */
+      readonly achievements: readonly Achievement[];
     }
   | {
       /** End of a shape practice (a classic Place game without score). */
       readonly name: 'practice-end';
       readonly meta: SessionMeta;
       readonly entities: readonly string[];
+      readonly achievements: readonly Achievement[];
     }
   | {
       readonly name: 'setup';
@@ -139,12 +160,14 @@ export type Screen =
       readonly setId: string;
       readonly session: SessionState;
       readonly meta: SessionMeta;
+      readonly achievements: readonly Achievement[];
     }
   | {
       readonly name: 'place-results';
       readonly setId: string;
       readonly result: PlaceResult;
       readonly meta: SessionMeta;
+      readonly achievements: readonly Achievement[];
     }
   | {
       readonly name: 'choice-results';
@@ -153,6 +176,7 @@ export type Screen =
       readonly direction: Direction;
       readonly result: ChoiceResult;
       readonly meta: SessionMeta;
+      readonly achievements: readonly Achievement[];
     };
 
 export function App() {
@@ -296,6 +320,30 @@ function Screens() {
     [progress, items, pools],
   );
 
+  // What this browser already celebrated of the passport. A browser without a record starts from
+  // what its passport shows now, so nothing earned before is celebrated late.
+  const seenStore = useMemo(() => browserSeenStore(), []);
+  const seen = useSyncExternalStore(seenStore.subscribe, seenStore.get);
+  useEffect(() => {
+    if (seen === null && path) seenStore.set(seenOf(stamps(EUROPE_PATH, path)));
+  }, [seen, path, seenStore]);
+  /** Achievements still to celebrate (e.g. the app was closed before its end screen). */
+  const pending = useMemo(
+    () => (seen && path ? newAchievements(seen, stamps(EUROPE_PATH, path)) : []),
+    [seen, path],
+  );
+  const acknowledgeAll = useCallback(
+    (list: readonly Achievement[]) => {
+      const current = seenStore.get();
+      if (current && list.length > 0) seenStore.set(acknowledge(current, list));
+    },
+    [seenStore],
+  );
+  const clearBanner = useCallback(
+    () => setScreen((s) => ('achievements' in s ? ({ ...s, achievements: [] } as Screen) : s)),
+    [],
+  );
+
   const gameCounter = useRef(0);
   const goLearn = useCallback(
     () => setScreen(progress.sessions.length === 0 ? { name: 'welcome' } : { name: 'learn' }),
@@ -303,8 +351,8 @@ function Screens() {
   );
   const goArcade = useCallback(() => setScreen({ name: 'arcade' }), []);
   const play = useCallback(
-    (kind: SoundKind) => {
-      if (!muted) sound.play(kind);
+    (kind: SoundKind, options?: { readonly immediate?: boolean }) => {
+      if (!muted) sound.play(kind, options);
     },
     [muted, sound],
   );
@@ -422,6 +470,39 @@ function Screens() {
       day,
       seed,
     });
+    /**
+     * What a finished session achieved, computed once on the progress including its answers, and
+     * recognised at once: the end screen keeps it, so it is shown once and never recomputed.
+     */
+    const achievedBy = (doc: ProgressDoc) => {
+      const itemsAfter = deriveItems(doc, MASTERY_RULES, day);
+      const pathAfter = pathProgress(EUROPE_PATH, EUROPE_GROUPS, doc, itemsAfter, pools);
+      const current = seenStore.get();
+      const achievements = current ? newAchievements(current, stamps(EUROPE_PATH, pathAfter)) : [];
+      acknowledgeAll(achievements);
+      return { achievements, itemsAfter };
+    };
+    /** A screen with the short banner of `achievements` over it, when there are any. */
+    const withBanner = (
+      achievements: readonly Achievement[],
+      content: ReactNode,
+      onClose: () => void = clearBanner,
+    ) => (
+      <>
+        {content}
+        {achievements.length > 0 && (
+          <AchievementBanner
+            achievements={achievements}
+            onPassport={() => {
+              onClose();
+              setScreen({ name: 'profile' });
+            }}
+            onClose={onClose}
+            onSound={play}
+          />
+        )}
+      </>
+    );
     /** Starts a path node, a practice of a challenge's failures, or a skill practice. */
     const startLesson = (
       node: PathNode | null,
@@ -493,16 +574,21 @@ function Screens() {
       );
     }
     if (screen.name === 'learn') {
-      return shell(
-        <PathScreen
-          path={EUROPE_PATH}
-          groups={EUROPE_GROUPS}
-          progress={path}
-          counts={counts}
-          notice={notice}
-          onStart={(node) => startLesson(node, 'path')}
-          onSkill={openSkill}
-        />,
+      // Achievements never shown (the app was closed or the game left before its end screen).
+      return withBanner(
+        pending,
+        shell(
+          <PathScreen
+            path={EUROPE_PATH}
+            groups={EUROPE_GROUPS}
+            progress={path}
+            counts={counts}
+            notice={notice}
+            onStart={(node) => startLesson(node, 'path')}
+            onSkill={openSkill}
+          />,
+        ),
+        () => acknowledgeAll(pending),
       );
     }
     if (screen.name === 'practice') {
@@ -573,10 +659,37 @@ function Screens() {
           onFinish={(answers) => {
             record(meta, answers);
             const outcome = lessonOutcome(node, meta.x as LessonContext, answers, meta.q);
-            // A passed challenge or exam: its celebration plays the stamp when it lands.
-            if (outcome.kind !== 'passed') play(outcome.kind === 'failed' ? 'wrong' : 'done');
+            const doc = recordAnswers(progress, meta, answers).doc;
+            const { achievements, itemsAfter } = achievedBy(doc);
+            // A session of the path gets the full celebration; a practice, the short banner.
+            const celebration =
+              meta.x === 'practice'
+                ? null
+                : celebrationOf({
+                    outcome,
+                    achievements,
+                    path: EUROPE_PATH,
+                    groups: EUROPE_GROUPS,
+                    doc,
+                    items: itemsAfter,
+                    pools,
+                  });
+            const short = celebration ? [] : achievements;
+            // A celebration or a banner plays its own sound when it appears.
+            if (!celebration && short.length === 0)
+              play(outcome.kind === 'failed' ? 'wrong' : 'done');
             const entities = [...new Set(exercises.flatMap(answeredEntities))];
-            setScreen({ name: 'lesson-end', node, skill, meta, answers, entities, outcome });
+            setScreen({
+              name: 'lesson-end',
+              node,
+              skill,
+              meta,
+              answers,
+              entities,
+              outcome,
+              celebration,
+              achievements: short,
+            });
           }}
           onExit={back}
           onSound={(kind) => play(kind)}
@@ -584,7 +697,7 @@ function Screens() {
       );
     }
     if (screen.name === 'lesson-end') {
-      const { node, skill, meta, answers, entities, outcome } = screen;
+      const { node, skill, meta, answers, entities, outcome, celebration } = screen;
       const e = t.routes.end;
       const toPath: EndAction = { label: e.toPath, onClick: goLearn };
       const next = path.next;
@@ -599,16 +712,6 @@ function Screens() {
       const perfect = answers.length > 0 && answers.every((a) => a[1] === 0);
       const before = itemsWithout(meta.i);
       const changes = allLevelChanges(before, items, asked);
-      const celebration = celebrationOf({
-        outcome,
-        before: pathProgress(EUROPE_PATH, EUROPE_GROUPS, without(progress, meta.i), before, pools),
-        after: path,
-        path: EUROPE_PATH,
-        groups: EUROPE_GROUPS,
-        doc: progress,
-        items,
-        pools,
-      });
       if (celebration) {
         const m = t.routes.celebration;
         const section = EUROPE_PATH.sections[celebration.section - 1];
@@ -644,7 +747,8 @@ function Screens() {
         const title = outcome.unitId
           ? e.unitTitle(unitName(outcome.unitId))
           : e.sectionTitle(sectionName(outcome.sectionId));
-        return (
+        return withBanner(
+          screen.achievements,
           <LessonEnd
             dataset={dataset}
             title={title}
@@ -657,7 +761,7 @@ function Screens() {
             saving={saving}
             notice={notice}
             actions={next ? [onwards, toPath] : [onwards]}
-          />
+          />,
         );
       }
       if (outcome.kind === 'failed' && node) {
@@ -672,7 +776,8 @@ function Screens() {
           });
         }
         actions.push({ label: e.retry, onClick: () => startLesson(node, 'path') }, toPath);
-        return (
+        return withBanner(
+          screen.achievements,
           <LessonEnd
             dataset={dataset}
             title={e.failedTitle}
@@ -683,7 +788,7 @@ function Screens() {
             saving={saving}
             notice={notice}
             actions={actions}
-          />
+          />,
         );
       }
       const title = meta.x === 'fix' ? e.fixTitle : perfect ? e.perfect : e.lessonTitle;
@@ -701,7 +806,8 @@ function Screens() {
           : next
             ? [onwards, toPath]
             : [onwards];
-      return (
+      return withBanner(
+        screen.achievements,
         <LessonEnd
           dataset={dataset}
           title={title}
@@ -710,12 +816,13 @@ function Screens() {
           saving={saving}
           notice={notice}
           actions={actions}
-        />
+        />,
       );
     }
     if (screen.name === 'practice-end') {
       const { meta, entities } = screen;
-      return (
+      return withBanner(
+        screen.achievements,
         <LessonEnd
           dataset={dataset}
           title={t.routes.end.lessonTitle}
@@ -731,7 +838,7 @@ function Screens() {
             },
             { label: t.routes.end.toPath, onClick: goLearn },
           ]}
-        />
+        />,
       );
     }
     if (screen.name === 'setup') {
@@ -807,9 +914,23 @@ function Screens() {
             {...common}
             mode={mode}
             direction={direction}
-            onFinish={(result) =>
-              setScreen({ name: 'choice-results', mode, setId, direction, result, meta })
-            }
+            onFinish={(result) => {
+              const doc = recordAnswers(
+                progress,
+                meta,
+                answersFromChoice(result.questions, result.session),
+              ).doc;
+              const { achievements } = achievedBy(doc);
+              setScreen({
+                name: 'choice-results',
+                mode,
+                setId,
+                direction,
+                result,
+                meta,
+                achievements,
+              });
+            }}
             onAnswer={(r) => record(meta, answersFromChoice(r.questions, r.session))}
           />
         );
@@ -817,16 +938,28 @@ function Screens() {
       return mode === 'locate' ? (
         <LocateGame
           {...common}
-          onFinish={(session) => setScreen({ name: 'locate-results', setId, session, meta })}
+          onFinish={(session) => {
+            const doc = recordAnswers(progress, meta, answersFromLocate(session)).doc;
+            const { achievements } = achievedBy(doc);
+            setScreen({ name: 'locate-results', setId, session, meta, achievements });
+          }}
           onAnswer={(session) => record(meta, answersFromLocate(session))}
         />
       ) : (
         <PlaceGame
           {...common}
           onFinish={(result) => {
-            if (!practice) return setScreen({ name: 'place-results', setId, result, meta });
-            play('done');
-            setScreen({ name: 'practice-end', meta, entities: result.session.questions });
+            const doc = recordAnswers(progress, meta, answersFromPlace(result.session)).doc;
+            const { achievements } = achievedBy(doc);
+            if (!practice)
+              return setScreen({ name: 'place-results', setId, result, meta, achievements });
+            if (achievements.length === 0) play('done');
+            setScreen({
+              name: 'practice-end',
+              meta,
+              entities: result.session.questions,
+              achievements,
+            });
           }}
           onAnswer={(r) => record(meta, answersFromPlace(r.session))}
         />
@@ -834,7 +967,8 @@ function Screens() {
     }
     if (screen.name === 'choice-results') {
       const { mode, setId, direction, result, meta } = screen;
-      return (
+      return withBanner(
+        screen.achievements,
         <ChoiceResults
           mode={mode}
           dataset={dataset}
@@ -847,11 +981,12 @@ function Screens() {
             startGame(mode, setId, result.session.seed, direction, { origin: 'play' })
           }
           onHome={goArcade}
-        />
+        />,
       );
     }
     if (screen.name === 'place-results') {
-      return (
+      return withBanner(
+        screen.achievements,
         <PlaceResults
           dataset={dataset}
           set={gameSetById(screen.setId)}
@@ -862,10 +997,11 @@ function Screens() {
             startGame('place', screen.setId, screen.result.session.seed, 'mix', { origin: 'play' })
           }
           onHome={goArcade}
-        />
+        />,
       );
     }
-    return (
+    return withBanner(
+      screen.achievements,
       <LocateResults
         dataset={dataset}
         set={gameSetById(screen.setId)}
@@ -876,7 +1012,7 @@ function Screens() {
           startGame('locate', screen.setId, screen.session.seed, 'mix', { origin: 'play' })
         }
         onHome={goArcade}
-      />
+      />,
     );
   };
 

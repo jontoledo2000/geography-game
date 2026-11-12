@@ -220,6 +220,24 @@ describe('Rumbo, level 4: the stamp and gold', () => {
     expect(notes(audio.list)).toEqual([392, 587, 784, 1568]);
   });
 
+  it('immediate (reduced motion): the thump starts now, the motif keeps its spacing after it', () => {
+    const later = voices();
+    createSound(new FakeStorage(), later.make).play('gold');
+    const now = voices();
+    createSound(new FakeStorage(), now.make).play('gold', { immediate: true });
+    const thump = (l: typeof now.list) => l.find((v) => v.type === 'sine')!.at;
+    expect(thump(later.list)).toBeGreaterThan(0.3);
+    expect(thump(now.list)).toBe(0);
+    const gaps = (l: typeof now.list) => l.map((v) => +(v.at - thump(l)).toFixed(3));
+    expect(gaps(now.list)).toEqual(gaps(later.list));
+  });
+
+  it('immediate changes nothing for the other sounds', () => {
+    const a = voices();
+    createSound(new FakeStorage(), a.make).play('right', { immediate: true });
+    expect(a.list.map((v) => v.at)).toEqual([0, 0.09]);
+  });
+
   it('a context without pitch glides still plays the stamp', () => {
     const audio = fakeAudio();
     createSound(new FakeStorage(), audio.make).play('stamp');
