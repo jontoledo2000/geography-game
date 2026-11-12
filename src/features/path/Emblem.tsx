@@ -153,6 +153,15 @@ const MOTIFS: Readonly<
 };
 const ROSE = { fill: '#fff1c2', accent: '#ffb627', motif: rose };
 
+/**
+ * A region's motif drawn in one ink only (the stamp of the passport), on the same 64 grid as the
+ * emblem; `unitId` null or unknown gives the compass rose.
+ */
+export function inkMotif(unitId: string | null, ink: string): ReactNode {
+  const base = (unitId && MOTIFS[unitId]) || ROSE;
+  return base.motif({ ink, fill: 'none', accent: 'none', ground: 'none' });
+}
+
 export function Emblem({
   unitId,
   state = 'normal',

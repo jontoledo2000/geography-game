@@ -719,35 +719,6 @@
   font-size: 1.1rem;
 }
 
-.profile__stamps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile__stamp {
-  padding: 8px 12px;
-  border: 2px dashed var(--color-border);
-  border-radius: 8px;
-  color: var(--color-muted);
-  font-weight: 600;
-}
-
-.profile__stamp--earned {
-  border: 3px double var(--map-correct-border);
-  color: var(--map-correct-border);
-  transform: rotate(-2deg);
-}
-
-.profile__stamp--gold {
-  border: 3px double #b8860b;
-  color: #8a6508;
-  transform: rotate(-2deg);
-}
-
 .profile__lenses {
   display: flex;
   flex-wrap: wrap;

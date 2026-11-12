@@ -4,6 +4,9 @@ import { SKILLS, type Skill } from '../../core/learning/skills.ts';
 import { useI18n } from '../../i18n/I18nProvider.tsx';
 import { MapView, type HighlightKind } from '../../map/MapView.tsx';
 import { fillsOf, type AtlasSummary } from '../learning/levels.ts';
+import { formatCoordinate, STAMP_PLACES } from '../path/celebration.ts';
+import { PassportPage } from '../path/PassportPage.tsx';
+import { PassportStamp } from '../path/PassportStamp.tsx';
 import type { Stamp } from '../path/pathView.ts';
 import '../path/Path.css';
 
@@ -13,6 +16,7 @@ const NO_HIGHLIGHTS: ReadonlyMap<string, HighlightKind> = new Map();
 export function Profile({
   dataset,
   stamps,
+  sections,
   summaries,
   muted,
   notice,
@@ -22,6 +26,8 @@ export function Profile({
 }: {
   dataset: MapDataset;
   stamps: readonly Stamp[];
+  /** The path's sections: one passport page each, in order. */
+  sections: readonly { readonly id: string; readonly unitIds: readonly string[] }[];
   summaries: Readonly<Record<Skill, AtlasSummary>>;
   muted: boolean;
   notice?: ReactNode;
@@ -44,17 +50,43 @@ export function Profile({
       <h1 className="profile__title">{p.title}</h1>
       {notice}
       <h2 className="profile__subtitle">{p.passport}</h2>
-      <ul className="profile__stamps">
-        {stamps.map((s) => (
-          <li
-            key={`${s.kind}:${s.id}`}
-            className={`profile__stamp${s.state === 'pending' ? '' : ` profile__stamp--${s.state}`}`}
-            aria-label={p.stamp(name(s), p.stampState[s.state])}
-          >
-            {name(s)}
-          </li>
-        ))}
-      </ul>
+      <div className="passport">
+        {sections.map((section, n) => {
+          const own = stamps.filter(
+            (s) => (s.kind === 'section' && s.id === section.id) || section.unitIds.includes(s.id),
+          );
+          return (
+            <PassportPage
+              key={section.id}
+              title={t.routes.path.section(n + 1, t.routes.path.sections[section.id] ?? section.id)}
+              page={t.routes.celebration.page(n + 1)}
+              className="passport__page"
+            >
+              <ul className="passport__stamps">
+                {own.map((s) => {
+                  const place = STAMP_PLACES[s.id];
+                  return (
+                    <li
+                      key={`${s.kind}:${s.id}`}
+                      className={`profile__stamp passport__stamp passport__stamp--${s.state}`}
+                    >
+                      <PassportStamp
+                        unitId={s.kind === 'unit' ? s.id : null}
+                        state={s.state}
+                        top={name(s)}
+                        bottom={place ? formatCoordinate(place.lat, place.lon) : undefined}
+                        size={72}
+                      />
+                      <span className="passport__name">{name(s)}</span>
+                      <span className="passport__state">{p.stampState[s.state]}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PassportPage>
+          );
+        })}
+      </div>
 
       <h2 className="profile__subtitle">{p.lens}</h2>
       <div className="profile__lenses" role="group" aria-label={p.lens}>

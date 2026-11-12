@@ -160,3 +160,69 @@ describe('Rumbo (S7): one family, no overlaps', () => {
     expect(fade).toEqual([[0, 2 + 0.03]]);
   });
 });
+
+describe('Rumbo, level 4: the stamp and gold', () => {
+  /** Records every oscillator: its type, its frequency (and any glide) and when it starts. */
+  function voices() {
+    const list: { type: string; f: number; to: number | null; at: number }[] = [];
+    const context = {
+      currentTime: 0,
+      destination: {},
+      state: 'running',
+      createOscillator: () => {
+        const v = { type: 'sine', f: 0, to: null as number | null, at: -1 };
+        list.push(v);
+        return {
+          get type() {
+            return v.type;
+          },
+          set type(value: string) {
+            v.type = value;
+          },
+          frequency: {
+            set value(f: number) {
+              v.f = f;
+            },
+            setValueAtTime: (f: number) => void (v.f = f),
+            exponentialRampToValueAtTime: (f: number) => void (v.to = f),
+          },
+          connect: () => undefined,
+          start: (when: number) => void (v.at = when),
+          stop: () => undefined,
+        };
+      },
+      createGain: () => ({
+        gain: { setValueAtTime: () => undefined, linearRampToValueAtTime: () => undefined },
+        connect: () => undefined,
+      }),
+    };
+    return { list, make: () => context };
+  }
+  const notes = (list: ReturnType<typeof voices>['list']) =>
+    list.filter((v) => v.type === 'triangle').map((v) => Math.round(v.f));
+
+  it('a stamp is a thump falling in pitch on the impact, then the whole motif', () => {
+    const audio = voices();
+    createSound(new FakeStorage(), audio.make).play('stamp');
+    const thump = audio.list.filter((v) => v.type === 'sine');
+    expect(thump).toHaveLength(1);
+    expect(thump[0]!.to).not.toBeNull();
+    expect(thump[0]!.to!).toBeLessThan(thump[0]!.f);
+    expect(notes(audio.list)).toEqual([392, 587, 784]);
+    const firstNote = Math.min(...audio.list.filter((v) => v.type === 'triangle').map((v) => v.at));
+    expect(firstNote).toBeGreaterThan(thump[0]!.at);
+  });
+
+  it('gold adds the octave to the same stamp', () => {
+    const audio = voices();
+    createSound(new FakeStorage(), audio.make).play('gold');
+    expect(audio.list.filter((v) => v.type === 'sine')).toHaveLength(1);
+    expect(notes(audio.list)).toEqual([392, 587, 784, 1568]);
+  });
+
+  it('a context without pitch glides still plays the stamp', () => {
+    const audio = fakeAudio();
+    createSound(new FakeStorage(), audio.make).play('stamp');
+    expect(audio.started).toHaveLength(4);
+  });
+});

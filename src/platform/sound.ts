@@ -6,7 +6,7 @@ import type { KeyValueStorage } from './progressStore.ts';
  * starts audio then). Without Web Audio, with the user's "muted" setting, or when the system asks
  * for reduced motion and the user never chose, nothing sounds.
  */
-export type SoundKind = 'right' | 'wrong' | 'done' | 'stamp';
+export type SoundKind = 'right' | 'wrong' | 'done' | 'stamp' | 'gold';
 
 export const SETTINGS_KEY = 'geo-app:settings';
 
@@ -17,42 +17,56 @@ export interface Sound {
 }
 
 /**
- * Notes of each tone: [frequency in Hz, start in s, duration in s]. Rumbo (S7 Expedición): one
- * rising motif, G4–D5–G5. A right answer plays its first two notes; the end of a lesson, all three;
- * a wrong answer, two soft low notes (never an alarm). The stamp keeps its S6 tone until its own
- * phase.
+ * Voices of each sound. Rumbo (S7 Expedición): one rising motif, G4–D5–G5, in one timbre
+ * (triangle). A right answer plays its first two notes; the end of a lesson, all three; a wrong
+ * answer, two soft low notes (never an alarm). Level 4, a milestone: the stamp's thump (a low sine
+ * falling in pitch, timed with the stamp's impact on screen) and then the whole motif; gold adds
+ * the octave.
  */
+interface Voice {
+  readonly f: number;
+  /** Start and duration (s). */
+  readonly at: number;
+  readonly dur: number;
+  readonly type?: 'triangle' | 'sine';
+  /** Frequency the voice falls to (a glide), when there is one. */
+  readonly to?: number;
+  /** Peak level; VOLUME by default. */
+  readonly level?: number;
+}
 const G4 = 392;
 const D5 = 587.33;
 const G5 = 783.99;
-const TONES: Readonly<Record<SoundKind, readonly (readonly [number, number, number])[]>> = {
+const G6 = 1567.98;
+/** When the stamp lands on screen (s): its CSS animation is timed to match (Celebration.css). */
+export const STAMP_IMPACT_S = 0.5;
+const VOLUME = 0.12;
+const thump: Voice = { f: 150, to: 50, at: STAMP_IMPACT_S, dur: 0.16, type: 'sine', level: 0.3 };
+const motif = (at: number): Voice[] => [
+  { f: G4, at, dur: 0.16 },
+  { f: D5, at: at + 0.11, dur: 0.16 },
+  { f: G5, at: at + 0.22, dur: 0.42 },
+];
+const TONES: Readonly<Record<SoundKind, readonly Voice[]>> = {
   right: [
-    [G4, 0, 0.12],
-    [D5, 0.09, 0.2],
+    { f: G4, at: 0, dur: 0.12 },
+    { f: D5, at: 0.09, dur: 0.2 },
   ],
   wrong: [
-    [220, 0, 0.18],
-    [196, 0.13, 0.26],
+    { f: 220, at: 0, dur: 0.18 },
+    { f: 196, at: 0.13, dur: 0.26 },
   ],
   done: [
-    [G4, 0, 0.14],
-    [D5, 0.11, 0.14],
-    [G5, 0.22, 0.34],
+    { f: G4, at: 0, dur: 0.14 },
+    { f: D5, at: 0.11, dur: 0.14 },
+    { f: G5, at: 0.22, dur: 0.34 },
   ],
-  stamp: [
-    [392, 0, 0.08],
-    [523, 0.09, 0.08],
-    [659, 0.18, 0.08],
-    [1047, 0.27, 0.3],
+  stamp: [thump, ...motif(STAMP_IMPACT_S + 0.1)],
+  gold: [
+    thump,
+    ...motif(STAMP_IMPACT_S + 0.1),
+    { f: G6, at: STAMP_IMPACT_S + 0.44, dur: 0.6, level: 0.08 },
   ],
-};
-const VOLUME = 0.12;
-/** Rumbo's timbre: the same for every tone of the family. */
-const TIMBRE: Readonly<Record<SoundKind, string>> = {
-  right: 'triangle',
-  wrong: 'triangle',
-  done: 'triangle',
-  stamp: 'sine',
 };
 /** A new sound fades the one still playing out in this time (s): tones never overlap. */
 const FADE = 0.03;
@@ -64,7 +78,11 @@ interface AudioLike {
   resume?(): unknown;
   createOscillator(): {
     type: string;
-    frequency: { value: number };
+    frequency: {
+      value: number;
+      setValueAtTime?(value: number, when: number): unknown;
+      exponentialRampToValueAtTime?(value: number, when: number): unknown;
+    };
     connect(node: unknown): unknown;
     start(when: number): void;
     stop(when: number): void;
@@ -134,18 +152,24 @@ export function createSound(
         master.gain.setValueAtTime(1, now);
         master.connect(context.destination);
         last = master;
-        for (const [frequency, start, duration] of TONES[kind]) {
+        for (const voice of TONES[kind]) {
+          const start = now + voice.at;
+          const end = start + voice.dur;
           const oscillator = context.createOscillator();
           const gain = context.createGain();
-          oscillator.type = TIMBRE[kind];
-          oscillator.frequency.value = frequency;
-          gain.gain.setValueAtTime(0, now + start);
-          gain.gain.linearRampToValueAtTime(VOLUME, now + start + 0.01);
-          gain.gain.linearRampToValueAtTime(0, now + start + duration);
+          oscillator.type = voice.type ?? 'triangle';
+          oscillator.frequency.value = voice.f;
+          if (voice.to !== undefined && oscillator.frequency.exponentialRampToValueAtTime) {
+            oscillator.frequency.setValueAtTime?.(voice.f, start);
+            oscillator.frequency.exponentialRampToValueAtTime(voice.to, end);
+          }
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(voice.level ?? VOLUME, start + 0.01);
+          gain.gain.linearRampToValueAtTime(0, end);
           oscillator.connect(gain);
           gain.connect(master);
-          oscillator.start(now + start);
-          oscillator.stop(now + start + duration + 0.02);
+          oscillator.start(start);
+          oscillator.stop(end + 0.02);
         }
       } catch {
         // Sound is decoration: a failure here must never reach the lesson.

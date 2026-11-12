@@ -18,7 +18,8 @@ export type IconName =
   | 'arcade'
   | 'passport'
   | 'close'
-  | 'alert';
+  | 'alert'
+  | 'replay';
 
 const PATHS: Readonly<Record<IconName, string>> = {
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
@@ -27,6 +28,7 @@ const PATHS: Readonly<Record<IconName, string>> = {
   flag: 'M5 21V4M5 4h12l-2 4 2 4H5',
   capital: 'M4 20h16M6 17v-6M10 17v-6M14 17v-6M18 17v-6M3 11h18L12 4z',
   mix: 'M4 7h4l8 10h4M4 17h4l2.5-3.1M13.5 10.1 16 7h4M18 4l3 3-3 3M18 14l3 3-3 3',
+  replay: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',

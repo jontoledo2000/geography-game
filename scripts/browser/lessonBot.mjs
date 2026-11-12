@@ -304,7 +304,8 @@ export function createLessonBot(b, { shot = async () => {} } = {}) {
         );
       played.push(await playExercise({ wrong: policy(ex, i) }));
     }
-    await waitFor('.ending', 4000);
+    // A lesson's end screen, or a stage's celebration (a passed challenge or exam).
+    await waitFor('.ending, .celebration', 4000);
     return played;
   }
 

@@ -1,0 +1,439 @@
+/* End of a stage (S7 Expedición): an ocean night, the passport page and the stamp landing on it.
+   No map on this screen; only transform and opacity animate, and every animation is skipped with
+   reduced motion. The stamp's impact (0.2 s delay + 55 % of 0.62 s) matches the thump in
+   platform/sound.ts (STAMP_IMPACT_S). */
+
+.celebration {
+  --cel-bg: #0b3c5d;
+  --cel-panel: #123f5c;
+  --cel-line: #1b5579;
+  --cel-ink: #ffffff;
+  --cel-soft: #cde7ee;
+  --cel-muted: #a9d3de;
+  --cel-gold: #ffd27a;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--cel-bg);
+  color: var(--cel-ink);
+  font-family: var(--font-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .celebration {
+    --cel-bg: #071f30;
+    --cel-panel: #0d2c42;
+    --cel-line: #1a4560;
+  }
+}
+
+.celebration > * {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.celebration__rays {
+  position: absolute;
+  inset: 0 0 auto;
+  max-width: none;
+  height: 520px;
+  fill: none;
+  stroke: var(--cel-line);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.celebration__rays circle {
+  stroke-dasharray: 2 8;
+}
+
+.celebration__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.celebration__eyebrow {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--cel-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.celebration__replay,
+.celebration__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--cel-soft);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The page of the passport, tilted, with the stamp on the left and the other stages on the right. */
+.celebration__page {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  height: clamp(190px, 33dvh, 276px);
+  max-width: 330px;
+  transform: rotate(-2deg);
+}
+
+.celebration__page .passport-page__head {
+  grid-column: 1 / -1;
+}
+
+.celebration__hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.celebration__stamp {
+  width: min(200px, calc(clamp(190px, 33dvh, 276px) - 58px));
+  height: auto;
+  transform: rotate(-8deg);
+}
+
+.celebration__splash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(200px, calc(clamp(190px, 33dvh, 276px) - 58px));
+  aspect-ratio: 1;
+  border: 6px solid #0e6f40;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.celebration--gold .celebration__splash {
+  border-color: #b07d00;
+}
+
+.celebration__slots {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 14px 0 4px;
+  list-style: none;
+}
+
+.celebration__slot .stamp {
+  width: clamp(48px, 8dvh, 64px);
+  height: auto;
+}
+
+.celebration__slot--earned .stamp,
+.celebration__slot--gold .stamp {
+  transform: rotate(-8deg);
+}
+
+.celebration__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.celebration__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 8vw, 2.15rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.celebration__title:focus {
+  outline: none;
+}
+
+.celebration__lead {
+  margin: -4px 0 0;
+  color: var(--cel-soft);
+  text-align: center;
+}
+
+.celebration__figures {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.celebration__figure {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1.5px solid var(--cel-line);
+  border-radius: 14px;
+  background: var(--cel-panel);
+  text-align: center;
+}
+
+.celebration__figure dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.celebration__figure dt {
+  color: var(--cel-muted);
+  font-size: 0.75rem;
+}
+
+.celebration__state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--cel-line);
+  border-radius: 16px;
+  background: var(--cel-panel);
+}
+
+.celebration--gold .celebration__state {
+  border-color: #b07d00;
+}
+
+.celebration__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 800;
+}
+
+.celebration__badge-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1fa463;
+  color: #ffffff;
+}
+
+.celebration--gold .celebration__badge-icon {
+  background: #ffb627;
+  color: #2b1700;
+}
+
+.celebration__note {
+  margin: 0;
+  color: var(--cel-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.celebration__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.celebration__next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--exp-amber);
+  box-shadow: 0 5px 0 var(--exp-amber-deep);
+  color: var(--exp-on-amber);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.celebration__next:active {
+  box-shadow: 0 1px 0 var(--exp-amber-deep);
+  transform: translateY(4px);
+}
+
+.celebration__next-detail {
+  font-family: var(--font-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.celebration__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.celebration__replay:focus-visible,
+.celebration__link:focus-visible,
+.celebration__next:focus-visible {
+  outline: 3px solid var(--exp-amber);
+  outline-offset: 3px;
+}
+
+.celebration__replay {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Narrow screens: «Repetir sello» keeps only its icon (and its name for assistive technology). */
+@media (max-width: 360px) {
+  .celebration__replay {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .celebration__replay-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Short screens (iPhone SE 1st gen, 320×568): a smaller page and tighter gaps, so the way on
+   stays on screen without scrolling. */
+@media (max-height: 620px) {
+  .celebration {
+    gap: 10px;
+  }
+
+  .celebration__page {
+    height: 168px;
+  }
+
+  .celebration__stamp,
+  .celebration__splash {
+    width: 116px;
+  }
+
+  .celebration__slot .stamp {
+    width: 44px;
+  }
+
+  .celebration__summary {
+    gap: 8px;
+  }
+
+  .celebration__title {
+    font-size: 1.6rem;
+  }
+
+  .celebration__figure {
+    padding: 6px;
+  }
+
+  .celebration__state {
+    padding: 10px 12px;
+  }
+
+  .celebration__next {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebration__stamp {
+    animation: stamp-land 0.62s cubic-bezier(0.2, 0.8, 0.25, 1.15) 0.2s both;
+  }
+
+  .celebration__splash {
+    animation: stamp-splash 0.7s ease-out 0.52s both;
+  }
+
+  .celebration__summary {
+    animation: stamp-rise 0.4s ease-out 0.8s both;
+  }
+
+  .celebration--gold .stamp__shine {
+    animation: stamp-shine 0.6s ease-in-out 0.95s both;
+  }
+}
+
+@keyframes stamp-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-70px) scale(2.1) rotate(-24deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(0.9) rotate(-6deg);
+  }
+  75% {
+    transform: scale(1.05) rotate(-9deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@keyframes stamp-splash {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+}
+
+@keyframes stamp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes stamp-shine {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(300px);
+  }
+}

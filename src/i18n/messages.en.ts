@@ -350,6 +350,34 @@ export const en: Messages = {
       next: 'Continue',
       tomorrow: 'What you learned today settles when you review it another day.',
     },
+    celebration: {
+      eyebrow: (section: number, stage: number | null) =>
+        stage === null ? `Section ${section} · Exam` : `Section ${section} · Stage ${stage}`,
+      replay: 'Stamp again',
+      passport: (continent: string) => `Passport · ${continent}`,
+      page: (n: number) => `P. ${n}`,
+      title: (name: string, gold: boolean) => (gold ? `${name} mastered!` : `${name} stamped!`),
+      lead: (countries: number, gold: boolean) =>
+        gold
+          ? 'Every country, mastered on different days.'
+          : `${countries} countries in your passport.`,
+      countries: (n: number) => (n === 1 ? 'country' : 'countries'),
+      firstTry: 'at the first try',
+      days: (n: number) => (n === 1 ? 'day' : 'days'),
+      completed: 'Completed',
+      gold: 'Mastered',
+      band: (gold: boolean) => (gold ? 'MASTERED' : 'COMPLETED'),
+      goal: 'Next goal: the gold stamp. It comes when you get every country right unaided on different days.',
+      already: (mastered: number, items: number) => `${mastered} of ${items} already mastered.`,
+      goldNote: 'The gold stamp is the highest recognition of a stage.',
+      next: 'Next stage',
+      exam: 'Section exam',
+      toPassport: 'See passport',
+      stampLabel: (name: string, gold: boolean) =>
+        `${name} stamp: ${gold ? 'mastered' : 'completed'}`,
+      slot: (name: string, state: 'pending' | 'earned' | 'gold') =>
+        `${name}: ${state === 'pending' ? 'to stamp' : state === 'gold' ? 'mastered' : 'stamped'}`,
+    },
     practice: {
       title: (skill: string) => `${skill} of Europe`,
       summary: (seen: number, total: number, mastered: number) =>

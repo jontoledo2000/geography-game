@@ -218,9 +218,12 @@ for (const id of ['eu.anchors.2', 'eu.anchors.3', 'eu.anchors.4']) {
 check('4. «Continuar» after lesson 4 opens the challenge', await waitFor('.lesson', 4000));
 await playLesson();
 check(
-  '4. challenge passed: unit completed with its stamp',
-  (await text('.ending__title')) === 'Anclas: unidad completada' &&
-    (await text('.ending__stamp')) === 'Sello conseguido: Anclas',
+  '4. challenge passed: the celebration stamps Anclas',
+  (await waitFor('.celebration', 4000)) &&
+    (await text('.celebration__title')) === '¡Anclas sellada!' &&
+    (await js(
+      `!!document.querySelector('.celebration svg[aria-label="Sello de Anclas: completada"]')`,
+    )),
 );
 await shot('anchors-stamp');
 log = await stored();
@@ -259,7 +262,9 @@ check(
 );
 check(
   '4. profile: the Anclas stamp is earned',
-  await js(`!!document.querySelector('.profile__stamp--earned[aria-label="Anclas: conseguido"]')`),
+  await js(
+    `[...document.querySelectorAll('.passport__stamp--earned')].some((li) => li.querySelector('.passport__name')?.innerText === 'Anclas' && li.querySelector('.passport__state')?.innerText === 'conseguido')`,
+  ),
 );
 
 // 5. Abandoning a lesson keeps its answers and completes nothing.
@@ -405,8 +410,9 @@ check('9. «Ya sé geografía» opens the section exam', await waitFor('.lesson'
 const examPlanned = (await exerciseNow()).planned;
 await playLesson();
 check(
-  '9. exam passed: section completed',
-  (await text('.ending__title')) === 'Europa esencial: sección completada',
+  '9. exam passed: the celebration stamps the section',
+  (await waitFor('.celebration', 4000)) &&
+    (await text('.celebration__title')) === '¡Europa esencial sellada!',
   `planned=${examPlanned}`,
 );
 await clickButton('Volver a la ruta');

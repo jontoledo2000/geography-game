@@ -1,0 +1,104 @@
+/* The passport (S7 Expedición): paper pages and rubber stamps, shared by the end of a stage and by
+   Perfil. Paper and inks are fixed colours: a passport looks the same in both themes. */
+
+.passport-page {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #f4f0e4;
+  box-shadow: 0 5px 0 rgb(6 38 59 / 55%);
+  color: #10222d;
+}
+
+.passport-page__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-bottom: 1.5px dashed #cdbfa0;
+  color: #5e4f30;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.stamp {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.stamp__ring {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+}
+
+.stamp__band {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* Perfil: one page per section, every stamp of it with its name and state under it. */
+.passport {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.passport__page {
+  transform: rotate(-0.6deg);
+}
+
+.passport__stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 14px 6px;
+  margin: 0;
+  padding: 16px 14px 18px;
+  list-style: none;
+}
+
+.passport__stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.passport__stamp .stamp {
+  width: 72px;
+  height: 72px;
+}
+
+.passport__stamp--earned .stamp,
+.passport__stamp--gold .stamp {
+  transform: rotate(-8deg);
+}
+
+.passport__name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.passport__state {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5e4f30;
+}
+
+.passport__stamp--earned .passport__state {
+  color: #0e6f40;
+}
+
+.passport__stamp--gold .passport__state {
+  color: #855a00;
+}

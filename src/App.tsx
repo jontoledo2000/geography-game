@@ -58,9 +58,11 @@ import {
   type LessonContext,
   type LessonOutcome,
 } from './features/path/flow.ts';
+import { celebrationOf } from './features/path/celebration.ts';
 import { LessonEnd, type EndAction } from './features/path/LessonEnd.tsx';
 import { PathScreen } from './features/path/PathScreen.tsx';
 import { SkillChips } from './features/path/SkillChips.tsx';
+import { UnitCelebration } from './features/path/UnitCelebration.tsx';
 import {
   allLevelChanges,
   endLevels,
@@ -76,7 +78,7 @@ import { ScreenBoundary } from './features/shell/ScreenBoundary.tsx';
 import { ScreenView } from './features/shell/ScreenView.tsx';
 import { TabBar, type Tab } from './features/shell/TabBar.tsx';
 import { I18nProvider, useI18n } from './i18n/I18nProvider.tsx';
-import { browserSound } from './platform/sound.ts';
+import { browserSound, type SoundKind } from './platform/sound.ts';
 
 export type Screen =
   | { readonly name: 'welcome' }
@@ -301,7 +303,7 @@ function Screens() {
   );
   const goArcade = useCallback(() => setScreen({ name: 'arcade' }), []);
   const play = useCallback(
-    (kind: 'right' | 'wrong' | 'done' | 'stamp') => {
+    (kind: SoundKind) => {
       if (!muted) sound.play(kind);
     },
     [muted, sound],
@@ -521,6 +523,7 @@ function Screens() {
         <Profile
           dataset={dataset}
           stamps={stamps(EUROPE_PATH, path)}
+          sections={EUROPE_PATH.sections}
           summaries={summaries}
           muted={muted}
           notice={notice}
@@ -570,9 +573,8 @@ function Screens() {
           onFinish={(answers) => {
             record(meta, answers);
             const outcome = lessonOutcome(node, meta.x as LessonContext, answers, meta.q);
-            play(
-              outcome.kind === 'passed' ? 'stamp' : outcome.kind === 'failed' ? 'wrong' : 'done',
-            );
+            // A passed challenge or exam: its celebration plays the stamp when it lands.
+            if (outcome.kind !== 'passed') play(outcome.kind === 'failed' ? 'wrong' : 'done');
             const entities = [...new Set(exercises.flatMap(answeredEntities))];
             setScreen({ name: 'lesson-end', node, skill, meta, answers, entities, outcome });
           }}
@@ -595,6 +597,48 @@ function Screens() {
       const unitName = (id: string) => t.learning.groups[id] ?? id;
       const sectionName = (id: string) => t.routes.path.sections[id] ?? id;
       const perfect = answers.length > 0 && answers.every((a) => a[1] === 0);
+      const before = itemsWithout(meta.i);
+      const celebration = celebrationOf({
+        outcome,
+        before: pathProgress(EUROPE_PATH, EUROPE_GROUPS, without(progress, meta.i), before, pools),
+        after: path,
+        path: EUROPE_PATH,
+        groups: EUROPE_GROUPS,
+        doc: progress,
+        items,
+        pools,
+      });
+      if (celebration) {
+        const m = t.routes.celebration;
+        const section = EUROPE_PATH.sections[celebration.section - 1];
+        const page = stamps(EUROPE_PATH, path).filter(
+          (s) => s.id === section?.id || !!section?.unitIds.includes(s.id),
+        );
+        // After a pass the way on is the next stage; a gold reached elsewhere keeps its way on.
+        const primary =
+          outcome.kind === 'passed' && next
+            ? {
+                label: next.unitId ? m.next : m.exam,
+                detail: next.unitId ? unitName(next.unitId) : undefined,
+                onClick: () => startLesson(next, 'path'),
+              }
+            : outcome.kind === 'passed' || !next
+              ? { label: e.toPath, onClick: goLearn }
+              : skill
+                ? { label: t.routes.practice.practise, onClick: () => startPractice(skill) }
+                : { label: e.next, onClick: () => startLesson(next, 'path') };
+        return (
+          <UnitCelebration
+            celebration={celebration}
+            page={page}
+            primary={primary}
+            onPath={primary.onClick === goLearn ? null : goLearn}
+            onPassport={() => setScreen({ name: 'profile' })}
+            notice={notice}
+            onSound={play}
+          />
+        );
+      }
       if (outcome.kind === 'passed') {
         const title = outcome.unitId
           ? e.unitTitle(unitName(outcome.unitId))

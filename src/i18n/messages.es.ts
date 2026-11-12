@@ -356,6 +356,32 @@ export const es = {
       next: 'Continuar',
       tomorrow: 'Lo aprendido hoy se afianza repasándolo otro día.',
     },
+    celebration: {
+      eyebrow: (section: number, stage: number | null) =>
+        stage === null ? `Sección ${section} · Examen` : `Sección ${section} · Etapa ${stage}`,
+      replay: 'Repetir sello',
+      passport: (continent: string) => `Pasaporte · ${continent}`,
+      page: (n: number) => `P. ${n}`,
+      title: (name: string, gold: boolean) => (gold ? `¡${name} dominada!` : `¡${name} sellada!`),
+      lead: (countries: number, gold: boolean) =>
+        gold ? 'Cada país, dominado en días distintos.' : `${countries} países en tu pasaporte.`,
+      countries: (n: number): string => (n === 1 ? 'país' : 'países'),
+      firstTry: 'a la primera',
+      days: (n: number): string => (n === 1 ? 'día' : 'días'),
+      completed: 'Completada',
+      gold: 'Dominada',
+      band: (gold: boolean): string => (gold ? 'DOMINADA' : 'COMPLETADA'),
+      goal: 'Siguiente meta: el sello dorado. Llega cuando aciertas cada país sin ayuda en días distintos.',
+      already: (mastered: number, items: number) => `Ya tienes ${mastered} de ${items} dominados.`,
+      goldNote: 'El sello dorado es el reconocimiento más alto de una etapa.',
+      next: 'Siguiente etapa',
+      exam: 'Examen de sección',
+      toPassport: 'Ver pasaporte',
+      stampLabel: (name: string, gold: boolean) =>
+        `Sello de ${name}: ${gold ? 'dominada' : 'completada'}`,
+      slot: (name: string, state: 'pending' | 'earned' | 'gold') =>
+        `${name}: ${state === 'pending' ? 'por sellar' : state === 'gold' ? 'dominada' : 'sellada'}`,
+    },
     practice: {
       title: (skill: string) => `${skill} de Europa`,
       summary: (seen: number, total: number, mastered: number) =>
